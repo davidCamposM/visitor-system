@@ -32,5 +32,14 @@ Route::middleware('auth')->group(function () {
         Route::post('usuarios', [UserController::class, 'store'])
             ->name('users.store')
             ->can('create', User::class);
+
+        // {user} se convierte en la cuenta (404 si no existe) antes de revisar el permiso.
+        Route::get('usuarios/{user}/editar', [UserController::class, 'edit'])
+            ->name('users.edit')
+            ->can('update', 'user');
+
+        Route::put('usuarios/{user}', [UserController::class, 'update'])
+            ->name('users.update')
+            ->can('update', 'user');
     });
 });

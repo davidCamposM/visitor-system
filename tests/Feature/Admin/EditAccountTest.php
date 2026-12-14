@@ -1,0 +1,240 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Enums\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+/**
+ * RF-02: el administrador edita el nombre, el correo y el rol de las cuentas.
+ */
+class EditAccountTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function editUrl(User $account): string
+    {
+        return "/admin/usuarios/{$account->id}/editar";
+    }
+
+    private function updateUrl(User $account): string
+    {
+        return "/admin/usuarios/{$account->id}";
+    }
+
+    public function test_administrators_see_the_form_filled_with_the_current_data(): void
+    {
+        $account = User::factory()->authority()->create([
+            'name' => 'Bruno Díaz',
+            'email' => 'bruno@example.com',
+        ]);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get($this->editUrl($account))
+            ->assertOk()
+            ->assertSee('<title>Editar cuenta | ', false)
+            ->assertSee('value="Bruno Díaz"', false)
+            ->assertSee('value="bruno@example.com"', false)
+            ->assertSee('value="authority" checked', false)
+            ->assertSee('Guardar cambios');
+    }
+
+    public function test_the_account_list_links_to_each_edit_form(): void
+    {
+        $account = User::factory()->create(['name' => 'Bruno Díaz']);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get('/admin/usuarios')
+            ->assertSee('href="'.url($this->editUrl($account)).'"', false)
+            ->assertSee('Editar <span class="sr-only">la cuenta de Bruno Díaz</span>', false);
+    }
+
+    #[DataProvider('nonAdminRoles')]
+    public function test_only_administrators_can_edit_accounts(Role $role): void
+    {
+        $user = User::factory()->create(['role' => $role]);
+        $account = User::factory()->teacher()->create(['name' => 'Bruno Díaz']);
+
+        $this->actingAs($user)->get($this->editUrl($account))->assertForbidden();
+
+        $this->actingAs($user)
+            ->put($this->updateUrl($account), [
+                'name' => 'Cambiado',
+                'email' => 'cambiado@example.com',
+                'role' => Role::Admin->value,
+            ])
+            ->assertForbidden();
+
+        $account->refresh();
+        $this->assertSame('Bruno Díaz', $account->name);
+        $this->assertSame(Role::Teacher, $account->role);
+    }
+
+    /**
+     * @return array<string, array{Role}>
+     */
+    public static function nonAdminRoles(): array
+    {
+        return [
+            'autoridad' => [Role::Authority],
+            'docente' => [Role::Teacher],
+        ];
+    }
+
+    public function test_editing_an_account_that_does_not_exist_gives_404(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->get('/admin/usuarios/999/editar')
+            ->assertNotFound();
+    }
+
+    public function test_an_administrator_updates_name_email_and_role(): void
+    {
+        $account = User::factory()->teacher()->create();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put($this->updateUrl($account), [
+                'name' => 'Bruno Díaz Soto',
+                'email' => 'bruno.diaz@example.com',
+                'role' => Role::Authority->value,
+            ])
+            ->assertRedirect('/admin/usuarios')
+            ->assertSessionHas('status', 'Cuenta actualizada: Bruno Díaz Soto.');
+
+        $account->refresh();
+        $this->assertSame('Bruno Díaz Soto', $account->name);
+        $this->assertSame('bruno.diaz@example.com', $account->email);
+        $this->assertSame(Role::Authority, $account->role);
+    }
+
+    /**
+     * El cambio de rol se aplica de inmediato: un docente ascendido a administrador
+     * ya puede entrar a la administración de cuentas.
+     */
+    public function test_a_role_change_takes_effect_immediately(): void
+    {
+        $account = User::factory()->teacher()->create();
+
+        $this->actingAs($account)->get('/admin/usuarios')->assertForbidden();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put($this->updateUrl($account), [
+                'name' => $account->name,
+                'email' => $account->email,
+                'role' => Role::Admin->value,
+            ]);
+
+        $this->actingAs($account->refresh())->get('/admin/usuarios')->assertOk();
+    }
+
+    /**
+     * Editar no toca la contraseña ni el estado de la cuenta.
+     */
+    public function test_editing_keeps_the_password_and_status(): void
+    {
+        $account = User::factory()->inactive()->create(['password' => 'clave2026original']);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put($this->updateUrl($account), [
+                'name' => 'Otro Nombre',
+                'email' => $account->email,
+                'role' => Role::Teacher->value,
+            ]);
+
+        $account->refresh();
+        $this->assertTrue(Hash::check('clave2026original', $account->password));
+        $this->assertFalse($account->is_active);
+    }
+
+    /**
+     * Guardar sin cambiar el correo no choca con el propio correo de la cuenta.
+     */
+    public function test_the_account_can_keep_its_own_email(): void
+    {
+        $account = User::factory()->create(['email' => 'bruno@example.com']);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put($this->updateUrl($account), [
+                'name' => 'Bruno Díaz',
+                'email' => 'BRUNO@example.com',
+                'role' => Role::Teacher->value,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('bruno@example.com', $account->refresh()->email);
+    }
+
+    public function test_the_email_cannot_belong_to_another_account(): void
+    {
+        User::factory()->create(['email' => 'carla@example.com']);
+        $account = User::factory()->create(['email' => 'bruno@example.com']);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put($this->updateUrl($account), [
+                'name' => 'Bruno Díaz',
+                'email' => 'carla@example.com',
+                'role' => Role::Teacher->value,
+            ])
+            ->assertSessionHasErrors(['email' => 'Ya existe una cuenta con este correo electrónico.']);
+
+        $this->assertSame('bruno@example.com', $account->refresh()->email);
+    }
+
+    public function test_name_email_and_role_are_validated(): void
+    {
+        $account = User::factory()->create();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put($this->updateUrl($account), ['name' => '', 'email' => 'no-es-correo', 'role' => 'superadmin'])
+            ->assertSessionHasErrors([
+                'name' => 'El campo nombre es obligatorio.',
+                'email' => 'El campo correo electrónico debe ser un correo electrónico válido.',
+                'role' => 'El valor seleccionado en rol no es válido.',
+            ]);
+    }
+
+    /**
+     * El administrador puede corregir su propio nombre y correo.
+     */
+    public function test_administrators_can_edit_their_own_name_and_email(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->put($this->updateUrl($admin), ['name' => 'Andrea Soto', 'email' => 'andrea@example.com'])
+            ->assertRedirect('/admin/usuarios');
+
+        $admin->refresh();
+        $this->assertSame('Andrea Soto', $admin->name);
+        $this->assertSame('andrea@example.com', $admin->email);
+    }
+
+    /**
+     * Nadie cambia su propio rol: así siempre queda al menos un administrador.
+     * El formulario no ofrece el cambio y el servidor lo rechaza si se fuerza.
+     */
+    public function test_administrators_cannot_change_their_own_role(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get($this->editUrl($admin))
+            ->assertOk()
+            ->assertDontSee('name="role"', false)
+            ->assertSee('No puedes cambiar tu propio rol.');
+
+        $this->actingAs($admin)
+            ->put($this->updateUrl($admin), [
+                'name' => $admin->name,
+                'email' => $admin->email,
+                'role' => Role::Teacher->value,
+            ])
+            ->assertSessionHasErrors(['role' => 'No puedes cambiar tu propio rol. Si hace falta, pídeselo a otro administrador.']);
+
+        $this->assertSame(Role::Admin, $admin->refresh()->role);
+    }
+}

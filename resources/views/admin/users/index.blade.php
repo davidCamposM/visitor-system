@@ -30,6 +30,7 @@
                     {{-- En pantallas angostas el rol va bajo el nombre, para que la tabla quepa. --}}
                     <th scope="col" class="hidden px-4 py-3 font-bold sm:table-cell">Rol</th>
                     <th scope="col" class="px-4 py-3 font-bold">Estado</th>
+                    <th scope="col" class="px-4 py-3"><span class="sr-only">Acciones</span></th>
                 </tr>
             </thead>
 
@@ -62,6 +63,16 @@
                                     Desactivada
                                 </span>
                             @endif
+                        </td>
+
+                        <td class="px-4 py-3 text-right align-top">
+                            @can('update', $user)
+                                {{-- El texto oculto dice de quién es la cuenta a los lectores de pantalla. --}}
+                                <a
+                                    href="{{ route('admin.users.edit', $user) }}"
+                                    class="font-bold text-navy underline underline-offset-4 hover:text-navy-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                                >Editar <span class="sr-only">la cuenta de {{ $user->name }}</span></a>
+                            @endcan
                         </td>
                     </tr>
                 @endforeach

@@ -1,10 +1,6 @@
-{{-- Crear una cuenta (RF-02). Solo el administrador llega aquí (UserPolicy@create). --}}
+{{-- Crear una cuenta (RF-02). Solo el administrador llega aquí (UserPolicy@create). Docente viene marcado. --}}
 @php
     use App\Enums\Role;
-
-    // Del rol más común al menos común; Docente viene marcado.
-    $roles = [Role::Teacher, Role::Authority, Role::Admin];
-    $selectedRole = old('role', Role::Teacher->value);
 @endphp
 
 <x-layouts.app title="Crear cuenta">
@@ -30,32 +26,7 @@
 
             <x-form.input name="email" label="Correo electrónico" type="email" autocomplete="off" required />
 
-            {{-- Grupo de opciones: el lector de pantalla anuncia "Rol" antes de cada opción. --}}
-            <fieldset @if ($errors->has('role')) aria-describedby="role-error" @endif>
-                <legend class="font-bold text-ink">Rol</legend>
-                <p class="mt-0.5 text-sm text-muted">Define qué visitas verá la persona y qué podrá hacer.</p>
-
-                <div class="mt-2 space-y-2">
-                    @foreach ($roles as $role)
-                        <label class="flex cursor-pointer gap-3 rounded-md border border-line bg-white px-3 py-2.5 hover:border-navy has-checked:border-navy has-checked:bg-navy-soft/25">
-                            <input
-                                type="radio"
-                                name="role"
-                                value="{{ $role->value }}" @checked($selectedRole === $role->value)
-                                class="mt-1 size-4 shrink-0 accent-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
-                            >
-                            <span>
-                                <span class="block font-bold text-ink">{{ $role->label() }}</span>
-                                <span class="block text-sm text-muted">{{ $role->description() }}</span>
-                            </span>
-                        </label>
-                    @endforeach
-                </div>
-
-                @error('role')
-                    <p id="role-error" class="mt-1.5 text-sm font-bold text-danger">{{ $message }}</p>
-                @enderror
-            </fieldset>
+            @include('admin.users.partials.role-field', ['selectedRole' => old('role', Role::Teacher->value)])
 
             <x-form.input
                 name="password"

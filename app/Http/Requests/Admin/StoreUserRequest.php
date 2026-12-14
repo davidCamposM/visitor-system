@@ -3,8 +3,8 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\Role;
+use App\Http\Requests\Concerns\NormalizesEmail;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -15,16 +15,7 @@ use Illuminate\Validation\Rules\Password;
  */
 class StoreUserRequest extends FormRequest
 {
-    /**
-     * El correo se compara y se guarda en minúsculas, igual que en el login y en el
-     * comando del administrador. Los espacios ya los quita Laravel en todos los campos.
-     */
-    protected function prepareForValidation(): void
-    {
-        if ($this->filled('email')) {
-            $this->merge(['email' => Str::lower($this->string('email'))]);
-        }
-    }
+    use NormalizesEmail;
 
     /**
      * @return array<string, array<int, mixed>>

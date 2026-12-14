@@ -28,4 +28,13 @@ class UserPolicy
     {
         return $user->role === Role::Admin;
     }
+
+    /**
+     * Editar nombre, correo y rol de una cuenta: solo el administrador. Que no cambie
+     * su propio rol lo controla la validación (UpdateUserRequest).
+     */
+    public function update(User $user, User $account): bool
+    {
+        return $user->role === Role::Admin;
+    }
 }

@@ -29,6 +29,15 @@ class UserPolicyTest extends TestCase
         $this->assertSame($allowed, (new UserPolicy)->create($user));
     }
 
+    #[DataProvider('roles')]
+    public function test_only_administrators_can_edit_accounts(Role $role, bool $allowed): void
+    {
+        $user = new User(['role' => $role]);
+        $account = new User(['role' => Role::Teacher]);
+
+        $this->assertSame($allowed, (new UserPolicy)->update($user, $account));
+    }
+
     /**
      * @return array<string, array{Role, bool}>
      */

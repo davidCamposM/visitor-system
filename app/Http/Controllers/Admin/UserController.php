@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
+use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -46,5 +47,23 @@ class UserController extends Controller
         return redirect()
             ->route('admin.users.index')
             ->with('status', "Cuenta creada: {$user->name}.");
+    }
+
+    public function edit(User $user): View
+    {
+        return view('admin.users.edit', ['account' => $user]);
+    }
+
+    /**
+     * Guarda nombre, correo y rol. Si es la propia cuenta, el rol no viene en los
+     * datos validados y no cambia.
+     */
+    public function update(UpdateUserRequest $request, User $user): RedirectResponse
+    {
+        $user->update($request->validated());
+
+        return redirect()
+            ->route('admin.users.index')
+            ->with('status', "Cuenta actualizada: {$user->name}.");
     }
 }
