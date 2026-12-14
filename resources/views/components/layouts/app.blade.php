@@ -26,18 +26,40 @@
         </a>
 
         <header class="bg-pine text-white">
-            <div class="mx-auto flex max-w-5xl items-center gap-3 px-4 py-4 sm:px-6">
-                <x-tree-rings class="size-9 shrink-0 text-ring" />
+            <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-6">
+                <div class="flex items-center gap-3">
+                    <x-tree-rings class="size-9 shrink-0 text-ring" />
 
-                <div class="leading-tight">
-                    <a
-                        href="{{ url('/') }}"
-                        class="text-lg font-bold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                    >
-                        {{ config('app.name') }}
-                    </a>
-                    <p class="text-sm text-ring">Facultad de Ciencias Forestales</p>
+                    <div class="leading-tight">
+                        <a
+                            href="{{ route('home') }}"
+                            class="text-lg font-bold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        >
+                            {{ config('app.name') }}
+                        </a>
+                        <p class="text-sm text-ring">Facultad de Ciencias Forestales</p>
+                    </div>
                 </div>
+
+                {{-- Quién está conectado y el botón para salir. --}}
+                @auth
+                    <div class="flex w-full items-center justify-between gap-4 border-t border-white/15 pt-3 sm:w-auto sm:justify-end sm:border-0 sm:pt-0">
+                        <p class="leading-tight sm:text-right">
+                            <span class="block font-bold">{{ auth()->user()->name }}</span>
+                            <span class="block text-sm text-ring">{{ auth()->user()->role->label() }}</span>
+                        </p>
+
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button
+                                type="submit"
+                                class="rounded-md border border-ring/50 px-3 py-1.5 text-sm font-bold text-white hover:border-ring hover:bg-pine-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                            >
+                                Cerrar sesión
+                            </button>
+                        </form>
+                    </div>
+                @endauth
             </div>
         </header>
 

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class LoginController extends Controller
@@ -27,6 +29,21 @@ class LoginController extends Controller
         // Nuevo identificador de sesión al entrar, para evitar la fijación de sesión.
         $request->session()->regenerate();
 
-        return redirect()->intended('/');
+        return redirect()->intended(route('home'));
+    }
+
+    /**
+     * Cierra la sesión.
+     */
+    public function destroy(Request $request): RedirectResponse
+    {
+        Auth::guard('web')->logout();
+
+        // Borra los datos de la sesión y renueva su token: la sesión anterior deja
+        // de servir aunque alguien la haya copiado.
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->with('status', 'Cerraste tu sesión.');
     }
 }
