@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use App\Enums\PostgraduateProgram;
+use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use Database\Factories\VisitFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,10 +22,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 #[Fillable([
     'visitor_name',
+    'visitor_sex',
     'visitor_email',
     'starts_on',
     'ends_on',
-    'status',
     'postgraduate_program',
     'origin_institution',
     'purpose',
@@ -44,11 +46,22 @@ class Visit extends Model
     protected function casts(): array
     {
         return [
+            'visitor_sex' => VisitorSex::class,
             'starts_on' => 'date',
             'ends_on' => 'date',
-            'status' => VisitStatus::class,
             'postgraduate_program' => PostgraduateProgram::class,
         ];
+    }
+
+    /**
+     * Estado calculado con las fechas y el día de hoy (RF-07): Próxima, En curso o Finalizada.
+     * No se guarda en la base de datos.
+     *
+     * @return Attribute<VisitStatus, never>
+     */
+    protected function status(): Attribute
+    {
+        return Attribute::get(fn () => VisitStatus::forDates($this->starts_on, $this->ends_on));
     }
 
     /**

@@ -4,10 +4,12 @@ namespace Tests\Feature\Visits;
 
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
+use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitType;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -77,27 +79,67 @@ class VisitModelTest extends TestCase
     }
 
     /**
-     * RF-05 y RF-07: las fechas se leen como días, y el estado y el programa como sus valores
-     * del sistema; en la base de datos quedan los códigos estables.
+     * RF-05 y RF-08: las fechas se leen como días y el programa como su valor del sistema; en
+     * la base de datos queda el código estable.
      */
-    public function test_dates_status_and_program_are_read_as_days_and_enums(): void
+    public function test_dates_and_program_are_read_as_days_and_enums(): void
     {
         $visit = Visit::factory()->ofTypes('postgraduate')->create([
             'starts_on' => '2026-11-28',
             'ends_on' => '2026-12-03',
-            'status' => VisitStatus::InProgress,
             'postgraduate_program' => PostgraduateProgram::Doctorate,
         ])->fresh();
 
         $this->assertSame('2026-11-28', $visit->starts_on->toDateString());
         $this->assertSame('2026-12-03', $visit->ends_on->toDateString());
-        $this->assertSame(VisitStatus::InProgress, $visit->status);
         $this->assertSame(PostgraduateProgram::Doctorate, $visit->postgraduate_program);
-        $this->assertDatabaseHas('visits', [
-            'id' => $visit->id,
-            'status' => 'in_progress',
-            'postgraduate_program' => 'doctorate',
-        ]);
+        $this->assertDatabaseHas('visits', ['id' => $visit->id, 'postgraduate_program' => 'doctorate']);
+    }
+
+    /**
+     * RF-07 (cambiado el 14-12-2026): el estado no se guarda; se calcula con las fechas y el día
+     * de hoy, así que una visita avanza sola de Próxima a En curso y a Finalizada.
+     */
+    public function test_status_follows_the_calendar_without_editing_the_visit(): void
+    {
+        $visit = Visit::factory()->create(['starts_on' => '2026-11-28', 'ends_on' => '2026-12-03']);
+
+        $this->travelTo('2026-11-27 23:59');
+        $this->assertSame(VisitStatus::Upcoming, $visit->fresh()->status);
+
+        $this->travelTo('2026-11-28 00:00');
+        $this->assertSame(VisitStatus::InProgress, $visit->fresh()->status);
+
+        $this->travelTo('2026-12-03 23:59');
+        $this->assertSame(VisitStatus::InProgress, $visit->fresh()->status);
+
+        $this->travelTo('2026-12-04 00:00');
+        $this->assertSame(VisitStatus::Finished, $visit->fresh()->status);
+    }
+
+    /**
+     * "Hoy" es el día en Chile (America/Santiago), no en la hora universal del servidor.
+     */
+    public function test_today_is_the_day_in_chile(): void
+    {
+        $visit = Visit::factory()->create(['starts_on' => '2026-12-15', 'ends_on' => '2026-12-15']);
+
+        // 02:00 UTC del 15 de diciembre son las 23:00 del 14 en Santiago (horario de verano).
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 02:00', 'UTC'));
+
+        $this->assertSame(VisitStatus::Upcoming, $visit->fresh()->status);
+    }
+
+    /**
+     * El sexo de la persona visitante se lee como Hombre o Mujer; en la base queda su código.
+     */
+    public function test_visitor_sex_is_read_as_its_enum(): void
+    {
+        $visit = Visit::factory()->create(['visitor_sex' => VisitorSex::Female])->fresh();
+
+        $this->assertSame(VisitorSex::Female, $visit->visitor_sex);
+        $this->assertSame('Mujer', $visit->visitor_sex->label());
+        $this->assertDatabaseHas('visits', ['id' => $visit->id, 'visitor_sex' => 'female']);
     }
 
     /**
@@ -128,6 +170,7 @@ class VisitModelTest extends TestCase
         $visit = Visit::factory()->create();
 
         $this->assertTrue($visit->ends_on->greaterThanOrEqualTo($visit->starts_on));
+        $this->assertInstanceOf(VisitorSex::class, $visit->visitor_sex);
         $this->assertCount(1, $visit->types);
         $this->assertNotSame('postgraduate', $visit->types->first()->code);
         $this->assertNull($visit->postgraduate_program);
@@ -141,17 +184,14 @@ class VisitModelTest extends TestCase
     }
 
     /**
-     * Si una prueba fija solo Desde, Hasta y el estado se ajustan a esa fecha.
+     * Si una prueba fija solo Desde, Hasta se ajusta a esa fecha.
      */
-    public function test_factory_keeps_end_date_and_status_consistent_with_a_given_start(): void
+    public function test_factory_keeps_end_date_after_a_given_start(): void
     {
         $past = Visit::factory()->create(['starts_on' => now()->subYear()->toDateString()]);
         $future = Visit::factory()->create(['starts_on' => now()->addYear()->toDateString()]);
 
         $this->assertTrue($past->ends_on->greaterThanOrEqualTo($past->starts_on));
-        $this->assertSame(VisitStatus::Finished, $past->status);
-
         $this->assertTrue($future->ends_on->greaterThanOrEqualTo($future->starts_on));
-        $this->assertSame(VisitStatus::Upcoming, $future->status);
     }
 }

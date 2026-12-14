@@ -27,15 +27,18 @@ class VisitTablesTest extends TestCase
         'database/migrations/2026_12_14_153301_create_visits_table.php',
         'database/migrations/2026_12_14_153302_create_visit_visit_type_table.php',
         'database/migrations/2026_12_14_153303_fill_visit_types_catalog.php',
+        'database/migrations/2026_12_14_160428_add_visitor_sex_to_visits_table.php',
+        'database/migrations/2026_12_14_162259_remove_status_from_visits_table.php',
     ];
 
     /**
-     * RF-05: una columna obligatoria por cada dato del formulario; las fechas guardan solo el día.
+     * RF-05: una columna obligatoria por cada dato del formulario, más el sexo de la persona
+     * visitante (pedido el 14-12-2026); las fechas guardan solo el día.
      */
     public function test_visits_table_has_a_required_column_for_each_field_of_the_form(): void
     {
         $fields = [
-            'visitor_name', 'visitor_email', 'starts_on', 'ends_on', 'status',
+            'visitor_name', 'visitor_sex', 'visitor_email', 'starts_on', 'ends_on',
             'origin_institution', 'purpose', 'country', 'location',
         ];
 
@@ -46,6 +49,9 @@ class VisitTablesTest extends TestCase
         $this->assertSame('date', $this->column('visits', 'starts_on')['type_name']);
         $this->assertSame('date', $this->column('visits', 'ends_on')['type_name']);
         $this->assertSame('text', $this->column('visits', 'purpose')['type_name']);
+
+        // RF-07 (cambiado el 14-12-2026): el estado se calcula con las fechas, no se guarda.
+        $this->assertFalse(Schema::hasColumn('visits', 'status'));
     }
 
     /**
