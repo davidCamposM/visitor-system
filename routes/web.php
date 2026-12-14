@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 // Solo para quienes aún no iniciaron sesión.
@@ -15,4 +17,12 @@ Route::middleware('auth')->group(function () {
     Route::view('/', 'home')->name('home');
 
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+
+    // Administración (RF-02). Cada ruta declara su permiso con ->can(): si la Policy
+    // lo niega, Laravel responde 403 antes de llegar al controlador.
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('usuarios', [UserController::class, 'index'])
+            ->name('users.index')
+            ->can('viewAny', User::class);
+    });
 });

@@ -47,10 +47,23 @@
                     </div>
                 </div>
 
-                {{-- Quién está conectado y el botón para salir. --}}
+                {{-- Menú según los permisos, quién está conectado y el botón para salir. --}}
                 @auth
-                    <div class="flex w-full items-center justify-between gap-4 border-t border-white/15 pt-3 sm:w-auto sm:justify-end sm:border-0 sm:pt-0">
-                        <p class="leading-tight sm:text-right">
+                    <div class="flex w-full items-center justify-between gap-4 border-t border-white/15 pt-3 sm:w-auto sm:justify-end sm:gap-6 sm:border-0 sm:pt-0">
+                        {{-- Ocultar el enlace no protege nada: eso lo hace la Policy en la ruta. --}}
+                        @can('viewAny', App\Models\User::class)
+                            <nav aria-label="Administración">
+                                <a
+                                    href="{{ route('admin.users.index') }}"
+                                    @if (request()->routeIs('admin.users.*')) aria-current="page" @endif
+                                    class="rounded-md px-3 py-1.5 text-sm font-bold text-white underline-offset-4 hover:bg-navy-dark hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-[current=page]:bg-navy-dark aria-[current=page]:underline"
+                                >
+                                    Cuentas
+                                </a>
+                            </nav>
+                        @endcan
+
+                        <p class="mr-auto leading-tight sm:mr-0 sm:text-right">
                             <span class="block font-bold">{{ auth()->user()->name }}</span>
                             <span class="block text-sm text-navy-soft">{{ auth()->user()->role->label() }}</span>
                         </p>
@@ -59,7 +72,7 @@
                             @csrf
                             <button
                                 type="submit"
-                                class="rounded-md border border-navy-soft/50 px-3 py-1.5 text-sm font-bold text-white hover:border-navy-soft hover:bg-navy-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                class="rounded-md border border-navy-soft/50 px-3 py-1.5 text-sm font-bold whitespace-nowrap text-white hover:border-navy-soft hover:bg-navy-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                             >
                                 Cerrar sesión
                             </button>
