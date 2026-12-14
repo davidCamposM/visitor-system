@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorSex;
+use App\Enums\VisitStatus;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitType;
@@ -32,6 +33,9 @@ class VisitController extends Controller
 
         return view('visits.create', [
             'sexes' => VisitorSex::cases(),
+            // Para mostrar el estado al elegir las fechas: etiquetas y el día de hoy en Chile.
+            'statuses' => VisitStatus::cases(),
+            'today' => now()->toDateString(),
             'types' => VisitType::query()->orderBy('id')->get(),
             'programs' => PostgraduateProgram::cases(),
             'responsibles' => $responsibles,

@@ -67,6 +67,32 @@
                 <p id="dates-status-note" class="mt-2 text-sm text-muted">
                     El estado (Próxima, En curso o Finalizada) se calcula solo con estas fechas.
                 </p>
+
+                {{--
+                    Estado que tendrá la visita según las fechas elegidas. resources/js/app.js muestra
+                    la etiqueta que corresponde con la misma regla que VisitStatus::forDates; sin
+                    JavaScript no aparece ninguna. aria-live anuncia el cambio.
+                --}}
+                <p
+                    class="mt-2 text-sm"
+                    aria-live="polite"
+                    data-visit-status
+                    data-today="{{ $today }}"
+                    data-starts-on="starts_on"
+                    data-ends-on="ends_on"
+                >
+                    @foreach ($statuses as $status)
+                        <span data-status="{{ $status->value }}" hidden @class([
+                            'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5',
+                            'bg-navy-soft/45 text-navy-dark' => $status === App\Enums\VisitStatus::Upcoming,
+                            'bg-leaf/12 text-leaf' => $status === App\Enums\VisitStatus::InProgress,
+                            'bg-line text-ink' => $status === App\Enums\VisitStatus::Finished,
+                        ])>
+                            <span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>
+                            <span>Estado: <strong>{{ $status->label() }}</strong></span>
+                        </span>
+                    @endforeach
+                </p>
             </div>
 
             {{-- Hasta dos tipos (RF-08). La elección de programa va bajo Postgrado. --}}

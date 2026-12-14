@@ -4,6 +4,7 @@ namespace Tests\Feature\Visits;
 
 use App\Enums\Role;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -122,6 +123,37 @@ class RegisterVisitFormTest extends TestCase
         );
         $this->assertStringContainsString('dates-status-note', $this->control($form, 'starts_on')->getAttribute('aria-describedby'));
         $this->assertStringContainsString('dates-status-note', $this->control($form, 'ends_on')->getAttribute('aria-describedby'));
+    }
+
+    /**
+     * RF-07: al elegir las fechas, el formulario muestra el estado que tendrá la visita. El
+     * servidor entrega las tres etiquetas ocultas y el día de hoy en Chile; resources/js/app.js
+     * muestra la que corresponde, con la misma regla que VisitStatus::forDates.
+     */
+    public function test_form_previews_the_status_from_the_chosen_dates(): void
+    {
+        // 02:00 UTC del 15 de diciembre son las 23:00 del 14 en Santiago.
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 02:00', 'UTC'));
+
+        $form = $this->formFor(User::factory()->teacher()->create());
+        $preview = $form->querySelector('main form [data-visit-status]');
+
+        $this->assertNotNull($preview);
+        $this->assertSame('polite', $preview->getAttribute('aria-live'), 'El cambio de estado se anuncia.');
+        $this->assertSame('2026-12-14', $preview->getAttribute('data-today'));
+        $this->assertSame('starts_on', $preview->getAttribute('data-starts-on'));
+        $this->assertSame('ends_on', $preview->getAttribute('data-ends-on'));
+
+        $labels = [];
+        foreach ($preview->querySelectorAll('[data-status]') as $option) {
+            $this->assertTrue($option->hasAttribute('hidden'), 'Sin fechas no se muestra ningún estado.');
+            $labels[$option->getAttribute('data-status')] = $this->text($option);
+        }
+
+        $this->assertSame(
+            ['upcoming' => 'Estado: Próxima', 'in_progress' => 'Estado: En curso', 'finished' => 'Estado: Finalizada'],
+            $labels,
+        );
     }
 
     /**
