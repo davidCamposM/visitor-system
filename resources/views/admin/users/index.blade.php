@@ -1,9 +1,58 @@
-{{-- Administración de cuentas (RF-02). El listado llega en el paso siguiente. --}}
+{{-- Administración de cuentas (RF-02): todas las cuentas con su rol y su estado. --}}
 <x-layouts.app title="Cuentas">
     <h1 class="text-3xl font-bold text-ink">Cuentas de usuario</h1>
 
     <p class="mt-3 max-w-prose text-lg text-muted">
-        Aquí crearás las cuentas de docentes y autoridades, cambiarás su rol y podrás
-        desactivarlas cuando dejen de usar el sistema.
+        {{ $users->count() }} {{ $users->count() === 1 ? 'cuenta' : 'cuentas' }} en el sistema.
+        Las desactivadas no pueden iniciar sesión.
     </p>
+
+    <div class="mt-8 overflow-x-auto rounded-lg border border-line bg-white">
+        <table class="w-full text-left">
+            <caption class="sr-only">Cuentas de usuario, ordenadas por nombre</caption>
+
+            <thead class="border-b border-line bg-paper text-sm text-muted">
+                <tr>
+                    <th scope="col" class="px-4 py-3 font-bold">Nombre y correo</th>
+                    {{-- En pantallas angostas el rol va bajo el nombre, para que la tabla quepa. --}}
+                    <th scope="col" class="hidden px-4 py-3 font-bold sm:table-cell">Rol</th>
+                    <th scope="col" class="px-4 py-3 font-bold">Estado</th>
+                </tr>
+            </thead>
+
+            <tbody class="divide-y divide-line">
+                @foreach ($users as $user)
+                    <tr @class(['text-muted' => ! $user->is_active])>
+                        <th scope="row" class="px-4 py-3 align-top font-normal">
+                            <span class="block font-bold {{ $user->is_active ? 'text-ink' : '' }}">
+                                {{ $user->name }}
+                                @if ($user->is(auth()->user()))
+                                    <span class="font-normal text-muted">(tú)</span>
+                                @endif
+                            </span>
+                            <span class="block text-sm wrap-anywhere text-muted">{{ $user->email }}</span>
+                            <span class="mt-1 block text-sm sm:hidden">{{ $user->role->label() }}</span>
+                        </th>
+
+                        <td class="hidden px-4 py-3 align-top sm:table-cell">{{ $user->role->label() }}</td>
+
+                        <td class="px-4 py-3 align-top whitespace-nowrap">
+                            {{-- El estado se dice con palabras; el color solo acompaña. --}}
+                            @if ($user->is_active)
+                                <span class="inline-flex items-center gap-1.5 text-sm font-bold text-leaf">
+                                    <span class="size-2 rounded-full bg-leaf" aria-hidden="true"></span>
+                                    Activa
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1.5 text-sm font-bold text-muted">
+                                    <span class="size-2 rounded-full border border-muted" aria-hidden="true"></span>
+                                    Desactivada
+                                </span>
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
 </x-layouts.app>
