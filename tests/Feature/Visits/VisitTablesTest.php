@@ -4,6 +4,7 @@ namespace Tests\Feature\Visits;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -18,12 +19,14 @@ class VisitTablesTest extends TestCase
     protected array $connectionsToTransact = [];
 
     /**
-     * Migraciones de este paso, en el orden en que se aplican.
+     * Migraciones de las visitas, en el orden en que se aplican. Incluye la carga del catálogo:
+     * si no se revirtiera junto con su tabla, la tabla volvería a crearse vacía.
      */
     private const MIGRATIONS = [
         'database/migrations/2026_12_14_153300_create_visit_types_table.php',
         'database/migrations/2026_12_14_153301_create_visits_table.php',
         'database/migrations/2026_12_14_153302_create_visit_visit_type_table.php',
+        'database/migrations/2026_12_14_153303_fill_visit_types_catalog.php',
     ];
 
     /**
@@ -137,6 +140,8 @@ class VisitTablesTest extends TestCase
         foreach (['visit_types', 'visits', 'visit_visit_type'] as $table) {
             $this->assertTrue(Schema::hasTable($table), "La tabla {$table} debió volver a crearse.");
         }
+
+        $this->assertSame(4, DB::table('visit_types')->count(), 'El catálogo debió volver a cargarse.');
     }
 
     /**
