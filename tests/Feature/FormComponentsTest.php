@@ -25,6 +25,18 @@ class FormComponentsTest extends TestCase
     }
 
     /**
+     * Una nota compartida por varios campos (p. ej. bajo dos fechas) también se anuncia.
+     */
+    public function test_input_can_announce_an_extra_note(): void
+    {
+        $this->withViewErrors([]);
+
+        $view = $this->blade('<x-form.input name="starts_on" label="Desde" hint="Primer día." described-by="dates-note" />');
+
+        $view->assertSee('aria-describedby="starts_on-hint dates-note"', false);
+    }
+
+    /**
      * Sin errores, el campo no se marca como inválido.
      */
     public function test_input_without_errors_is_not_marked_invalid(): void
@@ -46,6 +58,43 @@ class FormComponentsTest extends TestCase
         $view = $this->blade('<x-form.input name="password" label="Contraseña" type="password" value="clave-secreta" />');
 
         $view->assertDontSee('clave-secreta');
+    }
+
+    /**
+     * El área de texto sigue las mismas reglas que el campo: etiqueta, ayuda y error enlazados.
+     */
+    public function test_textarea_links_its_label_hint_and_error(): void
+    {
+        $this->withViewErrors(['purpose' => 'El campo objetivo es obligatorio.']);
+
+        $view = $this->blade('<x-form.textarea name="purpose" label="Objetivo" hint="Para qué viene." />');
+
+        $view->assertSee('<label for="purpose"', false)
+            ->assertSee('<textarea', false)
+            ->assertSee('id="purpose"', false)
+            ->assertSee('aria-invalid="true"', false)
+            ->assertSee('aria-describedby="purpose-hint purpose-error"', false)
+            ->assertSee('El campo objetivo es obligatorio.');
+    }
+
+    /**
+     * El selector enlaza su etiqueta y su error, y muestra las opciones que recibe.
+     */
+    public function test_select_links_its_label_and_error_and_shows_its_options(): void
+    {
+        $this->withViewErrors(['responsible_id' => 'Elige a la persona responsable.']);
+
+        $view = $this->blade(
+            '<x-form.select name="responsible_id" label="Responsable"><option value="7">Ana</option></x-form.select>',
+        );
+
+        $view->assertSee('<label for="responsible_id"', false)
+            ->assertSee('<select', false)
+            ->assertSee('id="responsible_id"', false)
+            ->assertSee('aria-invalid="true"', false)
+            ->assertSee('aria-describedby="responsible_id-error"', false)
+            ->assertSee('<option value="7">Ana</option>', false)
+            ->assertSee('Elige a la persona responsable.');
     }
 
     /**

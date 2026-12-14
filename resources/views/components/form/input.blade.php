@@ -4,6 +4,7 @@
     de pantalla (aria-invalid y aria-describedby).
 
     Uso: <x-form.input name="email" label="Correo electrónico" type="email" required />
+    Con described-by="id" se anuncia además una nota que está fuera del campo.
 --}}
 @props([
     'name',
@@ -11,6 +12,7 @@
     'type' => 'text',
     'value' => null,
     'hint' => null,
+    'describedBy' => null,
 ])
 
 @php
@@ -18,7 +20,7 @@
     $hintId = $id.'-hint';
     $errorId = $id.'-error';
     $hasError = $errors->has($name);
-    $describedBy = collect([$hint ? $hintId : null, $hasError ? $errorId : null])->filter()->implode(' ');
+    $ariaDescribedBy = collect([$hint ? $hintId : null, $describedBy, $hasError ? $errorId : null])->filter()->implode(' ');
 @endphp
 
 <div>
@@ -33,7 +35,7 @@
         name="{{ $name }}"
         type="{{ $type }}"
         @if ($type !== 'password') value="{{ old($name, $value) }}" @endif
-        @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
+        @if ($ariaDescribedBy !== '') aria-describedby="{{ $ariaDescribedBy }}" @endif
         @if ($hasError) aria-invalid="true" @endif
         {{ $attributes->except('id')->class([
             'mt-1.5 block w-full rounded-md border bg-white px-3 py-2 text-base text-ink',

@@ -4,7 +4,9 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\VisitController;
 use App\Models\User;
+use App\Models\Visit;
 use Illuminate\Support\Facades\Route;
 
 // Solo para quienes aún no iniciaron sesión.
@@ -26,6 +28,12 @@ Route::middleware('auth')->group(function () {
     Route::put('mi-contrasena', [PasswordController::class, 'update'])
         ->name('password.update')
         ->middleware('throttle:6,1');
+
+    // Visitas (RF-03 a RF-08). Como en la administración, cada ruta declara su permiso
+    // (VisitPolicy) con ->can().
+    Route::get('visitas/registrar', [VisitController::class, 'create'])
+        ->name('visits.create')
+        ->can('create', Visit::class);
 
     // Administración (RF-02). Cada ruta declara su permiso con ->can(): si la Policy
     // lo niega, Laravel responde 403 antes de llegar al controlador.

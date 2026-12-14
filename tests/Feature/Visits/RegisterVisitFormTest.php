@@ -1,0 +1,315 @@
+<?php
+
+namespace Tests\Feature\Visits;
+
+use App\Enums\Role;
+use App\Models\User;
+use Dom\Element;
+use Dom\HTMLDocument;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+/**
+ * RF-04, RF-05, RF-07, RF-08 y RNF-03: el formulario "Registrar visita". Validar y guardar lo
+ * enviado se prueba aparte.
+ */
+class RegisterVisitFormTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_guests_are_sent_to_the_login_screen(): void
+    {
+        $this->get('/visitas/registrar')->assertRedirect('/login');
+    }
+
+    /**
+     * RF-04: el botón "Registrar visita" de la pantalla principal abre el formulario.
+     */
+    #[DataProvider('roles')]
+    public function test_every_role_opens_the_form_from_the_home_page(Role $role): void
+    {
+        $user = User::factory()->create(['role' => $role]);
+
+        $home = $this->html($this->actingAs($user)->get('/')->assertOk()->getContent());
+        $link = $home->querySelector('main a[href="'.url('/visitas/registrar').'"]');
+
+        $this->assertNotNull($link, 'La pantalla principal debe enlazar al formulario.');
+        $this->assertSame('Registrar visita', $this->text($link));
+
+        $this->get('/visitas/registrar')
+            ->assertOk()
+            ->assertSee('<title>Registrar visita | ', false);
+    }
+
+    /**
+     * RF-05 y RNF-03: cada dato tiene su etiqueta, en el orden del diseño.
+     */
+    public function test_form_asks_for_every_field_in_the_order_of_the_design(): void
+    {
+        // Con un docente a quien asignar, la autoridad ve también la lista de responsables.
+        User::factory()->teacher()->create();
+        $form = $this->formFor(User::factory()->authority()->create());
+
+        $this->assertSame(
+            [
+                'Nombre de la persona visitante', 'Sexo', 'Correo electrónico', 'Desde', 'Hasta', 'Tipo',
+                'Programa', 'Institución de origen', 'Objetivo de la visita', 'País', 'Lugar en la Facultad',
+                'Responsable',
+            ],
+            array_map($this->text(...), iterator_to_array($form->querySelectorAll('main form label[for], main form legend'))),
+        );
+
+        $this->assertSame('email', $this->control($form, 'visitor_email')->getAttribute('type'));
+        $this->assertSame('date', $this->control($form, 'starts_on')->getAttribute('type'));
+        $this->assertSame('date', $this->control($form, 'ends_on')->getAttribute('type'));
+        $this->assertSame('textarea', strtolower($this->control($form, 'purpose')->tagName));
+    }
+
+    /**
+     * RNF-03: todo campo tiene una etiqueta que lo nombra; las opciones están dentro de su
+     * etiqueta y agrupadas con un título (fieldset y legend).
+     */
+    public function test_every_control_has_an_accessible_name(): void
+    {
+        $form = $this->formFor(User::factory()->admin()->create());
+
+        $controls = $form->querySelectorAll('main form input:not([type="hidden"]), main form select, main form textarea');
+        $this->assertGreaterThan(10, $controls->length);
+
+        foreach ($controls as $control) {
+            $name = $control->getAttribute('name');
+
+            if (in_array($control->getAttribute('type'), ['radio', 'checkbox'], true)) {
+                $this->assertNotNull($control->closest('label'), "La opción {$name} debe estar dentro de su etiqueta.");
+                $this->assertNotNull($control->closest('fieldset')?->querySelector('legend'), "Las opciones {$name} deben tener un título.");
+            } else {
+                $id = $control->getAttribute('id');
+                $this->assertNotNull($form->querySelector("label[for=\"{$id}\"]"), "El campo {$name} debe tener una etiqueta.");
+            }
+        }
+    }
+
+    /**
+     * Sexo de la persona visitante: Hombre o Mujer, una sola opción y ninguna marcada de
+     * antemano (pedido el 14-12-2026).
+     */
+    public function test_visitor_sex_is_a_single_choice_between_man_and_woman(): void
+    {
+        $form = $this->formFor(User::factory()->teacher()->create());
+
+        $this->assertSame(['male' => 'Hombre', 'female' => 'Mujer'], $this->choices($form, 'visitor_sex'));
+        $this->assertSame('radio', $form->querySelector('input[name="visitor_sex"]')->getAttribute('type'));
+        $this->assertNull($form->querySelector('input[name="visitor_sex"][checked]'));
+        $this->assertSame('Sexo', $this->legendOf($form, 'visitor_sex'));
+    }
+
+    /**
+     * RF-07 (cambiado el 14-12-2026): el estado no se pide; el formulario explica, junto a las
+     * fechas, que se calcula con ellas.
+     */
+    public function test_status_is_not_asked_because_it_follows_the_dates(): void
+    {
+        $form = $this->formFor(User::factory()->teacher()->create());
+
+        $this->assertNull($form->querySelector('main form [name="status"]'));
+
+        $note = $form->querySelector('#dates-status-note');
+        $this->assertNotNull($note);
+        $this->assertSame(
+            'El estado (Próxima, En curso o Finalizada) se calcula solo con estas fechas.',
+            $this->text($note),
+        );
+        $this->assertStringContainsString('dates-status-note', $this->control($form, 'starts_on')->getAttribute('aria-describedby'));
+        $this->assertStringContainsString('dates-status-note', $this->control($form, 'ends_on')->getAttribute('aria-describedby'));
+    }
+
+    /**
+     * RF-08: los tipos del catálogo se marcan con casillas; se pueden marcar hasta dos.
+     */
+    public function test_types_are_checkboxes_from_the_catalog(): void
+    {
+        $form = $this->formFor(User::factory()->teacher()->create());
+
+        $this->assertSame(
+            ['undergraduate' => 'Pregrado', 'postgraduate' => 'Postgrado', 'seminar' => 'Seminario', 'other' => 'Otros'],
+            $this->choices($form, 'types[]'),
+        );
+        $this->assertSame('checkbox', $form->querySelector('input[name="types[]"]')->getAttribute('type'));
+        $this->assertSame('Tipo', $this->legendOf($form, 'types[]'));
+        $this->assertStringContainsString('Marca uno o dos.', $this->text($form->querySelector('input[name="types[]"]')->closest('fieldset')));
+    }
+
+    /**
+     * RF-08: al marcar Postgrado se elige Magíster, Doctorado o Ambos programas. La casilla
+     * Postgrado muestra la elección; sin JavaScript queda siempre visible.
+     */
+    public function test_program_choice_is_revealed_by_postgraduate(): void
+    {
+        $form = $this->formFor(User::factory()->teacher()->create());
+
+        $this->assertSame(
+            ['master' => 'Magíster', 'doctorate' => 'Doctorado', 'both' => 'Ambos programas'],
+            $this->choices($form, 'postgraduate_program'),
+        );
+
+        $program = $form->querySelector('input[name="postgraduate_program"]')->closest('fieldset');
+        $this->assertSame('postgraduate-program', $program->getAttribute('id'));
+        $this->assertSame('Programa', $this->legendOf($form, 'postgraduate_program'));
+        $this->assertFalse($program->hasAttribute('hidden'), 'Sin JavaScript la elección debe verse.');
+
+        $postgraduate = $form->querySelector('input[name="types[]"][value="postgraduate"]');
+        $this->assertSame('postgraduate-program', $postgraduate->getAttribute('data-reveals'));
+        $this->assertSame('postgraduate-program', $postgraduate->getAttribute('aria-controls'));
+    }
+
+    /**
+     * RF-03: el docente registra visitas solo a su nombre, así que no elige responsable.
+     */
+    public function test_teachers_register_visits_in_their_own_name(): void
+    {
+        $teacher = User::factory()->teacher()->create(['name' => 'Ana Docente']);
+        User::factory()->teacher()->create();
+
+        $form = $this->formFor($teacher);
+
+        $this->assertNull($form->querySelector('select[name="responsible_id"]'));
+        $this->assertStringContainsString('Ana Docente (tú)', $this->text($form->querySelector('main form')));
+    }
+
+    /**
+     * RF-03: la autoridad elige entre ella misma (marcada de antemano) y los docentes activos.
+     */
+    public function test_authorities_choose_themselves_or_an_active_teacher(): void
+    {
+        $people = $this->people();
+
+        $form = $this->formFor($people['dean']);
+
+        $this->assertSame(
+            [
+                $people['ana']->id => 'Ana Docente (Docente)',
+                $people['beto']->id => 'Beto Docente (Docente)',
+                $people['dean']->id => 'Diego Decano (tú)',
+            ],
+            $this->responsibleOptions($form),
+        );
+        $this->assertSame((string) $people['dean']->id, $form->querySelector('select[name="responsible_id"] option[selected]')->getAttribute('value'));
+    }
+
+    /**
+     * RF-03: el administrador elige entre los docentes y las autoridades activos, sin uno
+     * marcado de antemano.
+     */
+    public function test_administrators_choose_an_active_teacher_or_authority(): void
+    {
+        $people = $this->people();
+
+        $form = $this->formFor($people['admin']);
+
+        $this->assertSame(
+            [
+                '' => 'Elige a la persona responsable',
+                $people['ana']->id => 'Ana Docente (Docente)',
+                $people['beto']->id => 'Beto Docente (Docente)',
+                $people['dean']->id => 'Diego Decano (Autoridad)',
+                $people['vice']->id => 'Vera Vicedecana (Autoridad)',
+            ],
+            $this->responsibleOptions($form),
+        );
+        $this->assertNull($form->querySelector('select[name="responsible_id"] option[selected]'));
+    }
+
+    /**
+     * @return array<string, array{Role}>
+     */
+    public static function roles(): array
+    {
+        return [
+            'docente' => [Role::Teacher],
+            'autoridad' => [Role::Authority],
+            'administrador' => [Role::Admin],
+        ];
+    }
+
+    /**
+     * Cuentas de la Facultad para probar la lista de responsables.
+     *
+     * @return array<string, User>
+     */
+    private function people(): array
+    {
+        return [
+            'admin' => User::factory()->admin()->create(['name' => 'Alba Administradora']),
+            'dean' => User::factory()->authority()->create(['name' => 'Diego Decano']),
+            'vice' => User::factory()->authority()->create(['name' => 'Vera Vicedecana']),
+            'ana' => User::factory()->teacher()->create(['name' => 'Ana Docente']),
+            'beto' => User::factory()->teacher()->create(['name' => 'Beto Docente']),
+            'carla' => User::factory()->teacher()->inactive()->create(['name' => 'Carla Desactivada']),
+        ];
+    }
+
+    private function formFor(User $user): HTMLDocument
+    {
+        return $this->html($this->actingAs($user)->get('/visitas/registrar')->assertOk()->getContent());
+    }
+
+    private function html(string $html): HTMLDocument
+    {
+        return HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    }
+
+    /**
+     * Texto visible de un elemento, con los espacios normalizados.
+     */
+    private function text(?Element $element): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', $element?->textContent ?? ''));
+    }
+
+    private function control(HTMLDocument $form, string $name): Element
+    {
+        $control = $form->querySelector("[name=\"{$name}\"]");
+        $this->assertNotNull($control, "Falta el campo {$name}.");
+
+        return $control;
+    }
+
+    /**
+     * Opciones de un grupo de casillas o botones de opción: valor => texto de su etiqueta.
+     *
+     * @return array<string, string>
+     */
+    private function choices(HTMLDocument $form, string $name): array
+    {
+        $options = [];
+
+        foreach ($form->querySelectorAll("input[name=\"{$name}\"]") as $input) {
+            $options[$input->getAttribute('value')] = $this->text($input->closest('label'));
+        }
+
+        return $options;
+    }
+
+    /**
+     * Título (legend) del grupo más cercano que contiene las opciones.
+     */
+    private function legendOf(HTMLDocument $form, string $name): string
+    {
+        return $this->text($this->control($form, $name)->closest('fieldset')->querySelector('legend'));
+    }
+
+    /**
+     * @return array<int|string, string>
+     */
+    private function responsibleOptions(HTMLDocument $form): array
+    {
+        $options = [];
+
+        foreach ($form->querySelectorAll('select[name="responsible_id"] option') as $option) {
+            $options[$option->getAttribute('value')] = $this->text($option);
+        }
+
+        return $options;
+    }
+}
