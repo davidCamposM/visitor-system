@@ -54,6 +54,48 @@
             </div>
         </form>
 
+        {{-- Formulario aparte: solo envía la contraseña nueva. --}}
+        <section aria-labelledby="contrasena" class="mt-12 border-t border-line pt-8">
+            <h2 id="contrasena" class="text-xl font-bold text-ink">Contraseña</h2>
+
+            @if ($isOwnAccount)
+                <p class="mt-2 text-muted">
+                    Tu propia contraseña la cambias en
+                    <a href="{{ route('password.edit') }}" class="font-bold text-navy underline underline-offset-4 hover:text-navy-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">Mi contraseña</a>,
+                    donde se pide la actual.
+                </p>
+            @else
+                <p class="mt-2 text-muted">
+                    Si la persona olvidó su contraseña, ponle una nueva y entrégasela de forma
+                    segura. La anterior deja de funcionar y sus sesiones abiertas se cierran.
+                </p>
+
+                <form method="POST" action="{{ route('admin.users.password.update', $account) }}" class="mt-6 space-y-6" novalidate>
+                    @csrf
+                    @method('PUT')
+
+                    <x-form.input
+                        name="password"
+                        label="Nueva contraseña"
+                        type="password"
+                        hint="Al menos 10 caracteres, con letras y números."
+                        autocomplete="new-password"
+                        required
+                    />
+
+                    <x-form.input
+                        name="password_confirmation"
+                        label="Repite la nueva contraseña"
+                        type="password"
+                        autocomplete="new-password"
+                        required
+                    />
+
+                    <x-button>Restablecer contraseña</x-button>
+                </form>
+            @endif
+        </section>
+
         {{-- Separado del formulario: cambia el estado al instante, sin "Guardar cambios". --}}
         <section aria-labelledby="estado" class="mt-12 border-t border-line pt-8">
             <h2 id="estado" class="text-xl font-bold text-ink">Estado de la cuenta</h2>

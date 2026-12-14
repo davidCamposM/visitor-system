@@ -56,6 +56,22 @@ class UserPolicy
     }
 
     /**
+     * Poner una contraseña nueva a una cuenta (la persona la olvidó): solo el
+     * administrador, y no para la suya. Para la propia está "Mi contraseña", que pide
+     * la actual: así quien encuentre la sesión abierta no puede cambiarla sin saberla.
+     */
+    public function resetPassword(User $user, User $account): Response
+    {
+        if ($user->role !== Role::Admin) {
+            return Response::deny();
+        }
+
+        return $user->is($account)
+            ? Response::deny('Para tu propia cuenta usa «Mi contraseña».')
+            : Response::allow();
+    }
+
+    /**
      * Volver a activar una cuenta: solo el administrador.
      */
     public function activate(User $user, User $account): Response

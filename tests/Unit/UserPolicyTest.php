@@ -48,6 +48,25 @@ class UserPolicyTest extends TestCase
         $this->assertSame($allowed, (new UserPolicy)->activate($user, $account)->allowed());
     }
 
+    #[DataProvider('roles')]
+    public function test_only_administrators_can_reset_the_password_of_other_accounts(Role $role, bool $allowed): void
+    {
+        $user = (new User(['role' => $role]))->forceFill(['id' => 1]);
+        $account = (new User(['role' => Role::Teacher]))->forceFill(['id' => 2]);
+
+        $this->assertSame($allowed, (new UserPolicy)->resetPassword($user, $account)->allowed());
+    }
+
+    public function test_nobody_resets_their_own_password_without_the_current_one(): void
+    {
+        $admin = (new User(['role' => Role::Admin]))->forceFill(['id' => 1]);
+
+        $response = (new UserPolicy)->resetPassword($admin, $admin);
+
+        $this->assertTrue($response->denied());
+        $this->assertSame('Para tu propia cuenta usa «Mi contraseña».', $response->message());
+    }
+
     public function test_nobody_can_deactivate_their_own_account(): void
     {
         $admin = (new User(['role' => Role::Admin]))->forceFill(['id' => 1]);

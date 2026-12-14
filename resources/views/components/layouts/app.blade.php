@@ -49,19 +49,28 @@
 
                 {{-- Menú según los permisos, quién está conectado y el botón para salir. --}}
                 @auth
-                    <div class="flex w-full items-center justify-between gap-4 border-t border-white/15 pt-3 sm:w-auto sm:justify-end sm:gap-6 sm:border-0 sm:pt-0">
-                        {{-- Ocultar el enlace no protege nada: eso lo hace la Policy en la ruta. --}}
-                        @can('viewAny', App\Models\User::class)
-                            <nav aria-label="Administración">
+                    {{-- En el teléfono: nombre y "Cerrar sesión" en una fila y el menú debajo; en el computador, todo en una fila. --}}
+                    <div class="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-white/15 pt-3 sm:w-auto sm:flex-nowrap sm:justify-end sm:gap-6 sm:border-0 sm:pt-0">
+                        <nav aria-label="Principal" class="order-last -ml-3 flex w-full items-center gap-1 sm:order-none sm:ml-0 sm:w-auto">
+                            {{-- Ocultar el enlace no protege nada: eso lo hace la Policy en la ruta. --}}
+                            @can('viewAny', App\Models\User::class)
                                 <a
                                     href="{{ route('admin.users.index') }}"
                                     @if (request()->routeIs('admin.users.*')) aria-current="page" @endif
-                                    class="rounded-md px-3 py-1.5 text-sm font-bold text-white underline-offset-4 hover:bg-navy-dark hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-[current=page]:bg-navy-dark aria-[current=page]:underline"
+                                    class="rounded-md px-3 py-1.5 text-sm font-bold whitespace-nowrap text-white underline-offset-4 hover:bg-navy-dark hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-[current=page]:bg-navy-dark aria-[current=page]:underline"
                                 >
                                     Cuentas
                                 </a>
-                            </nav>
-                        @endcan
+                            @endcan
+
+                            <a
+                                href="{{ route('password.edit') }}"
+                                @if (request()->routeIs('password.*')) aria-current="page" @endif
+                                class="rounded-md px-3 py-1.5 text-sm font-bold whitespace-nowrap text-white underline-offset-4 hover:bg-navy-dark hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-[current=page]:bg-navy-dark aria-[current=page]:underline"
+                            >
+                                Mi contraseña
+                            </a>
+                        </nav>
 
                         <p class="mr-auto leading-tight sm:mr-0 sm:text-right">
                             <span class="block font-bold">{{ auth()->user()->name }}</span>

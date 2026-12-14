@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +19,13 @@ Route::middleware('auth')->group(function () {
     Route::view('/', 'home')->name('home');
 
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+
+    // "Mi contraseña", para cualquier rol. Máximo 6 intentos por minuto, para que nadie
+    // adivine la contraseña actual desde una sesión ajena.
+    Route::get('mi-contrasena', [PasswordController::class, 'edit'])->name('password.edit');
+    Route::put('mi-contrasena', [PasswordController::class, 'update'])
+        ->name('password.update')
+        ->middleware('throttle:6,1');
 
     // Administración (RF-02). Cada ruta declara su permiso con ->can(): si la Policy
     // lo niega, Laravel responde 403 antes de llegar al controlador.
@@ -50,5 +59,9 @@ Route::middleware('auth')->group(function () {
         Route::patch('usuarios/{user}/activar', [UserController::class, 'activate'])
             ->name('users.activate')
             ->can('activate', 'user');
+
+        Route::put('usuarios/{user}/contrasena', [UserPasswordController::class, 'update'])
+            ->name('users.password.update')
+            ->can('resetPassword', 'user');
     });
 });
