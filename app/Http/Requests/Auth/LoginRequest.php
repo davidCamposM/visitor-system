@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -36,8 +37,9 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Intenta iniciar sesión con el correo y la contraseña. Tras 5 intentos fallidos
-     * bloquea el acceso durante un minuto (protección contra fuerza bruta, RNF-01).
+     * Intenta iniciar sesión con el correo y la contraseña. Solo entran las cuentas
+     * activas. Tras 5 intentos fallidos bloquea el acceso durante un minuto
+     * (protección contra fuerza bruta, RNF-01).
      *
      * @throws ValidationException
      */
@@ -45,7 +47,9 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'))) {
+        // attemptWhen funciona como attempt, pero antes de entrar ejecuta la
+        // comprobación extra que le pasamos: que la cuenta esté activa.
+        if (! Auth::attemptWhen($this->only('email', 'password'), $this->ensureIsActive(...))) {
             RateLimiter::hit($this->throttleKey());
 
             // El mismo mensaje para correo inexistente o contraseña incorrecta,
@@ -56,6 +60,24 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+    }
+
+    /**
+     * Comprobación extra antes de entrar. Laravel la ejecuta solo si la contraseña
+     * es correcta, así que únicamente quien la conoce se entera de que la cuenta
+     * está desactivada.
+     *
+     * @throws ValidationException
+     */
+    private function ensureIsActive(User $user): bool
+    {
+        if (! $user->is_active) {
+            throw ValidationException::withMessages([
+                'email' => __('auth.inactive'),
+            ]);
+        }
+
+        return true;
     }
 
     /**
