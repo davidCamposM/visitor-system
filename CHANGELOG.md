@@ -5,6 +5,29 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 
 ## [Sin publicar]
 
+## [0.1.0] - 2026-12-14
+
+### Módulo 1 — Autenticación
+
+#### Agregado
+- Roles de cuenta (Administrador, Autoridad, Docente) y estado activo o desactivado.
+- Traducciones al español de validación, inicio de sesión, contraseñas y paginación.
+- Diseño base: encabezado, pie con la versión del sistema (RF-11), tipografía alojada en el
+  propio sistema y componentes de formulario accesibles.
+- Inicio de sesión con correo y contraseña (RF-01).
+- Cierre de sesión; todas las páginas exigen haber iniciado sesión (RF-01).
+- Página de inicio provisional con el nombre y el rol de quien inició sesión.
+- Comando `php artisan users:create-admin` para crear el administrador inicial.
+
+#### Seguridad
+- Bloqueo de un minuto tras 5 intentos fallidos de inicio de sesión (RNF-01).
+- Las cuentas desactivadas no pueden entrar y pierden su sesión abierta (RNF-01).
+- Política de contraseñas: al menos 10 caracteres, con letras y números.
+- Al cerrar sesión se invalida la sesión y se renueva su token.
+
+#### Eliminado
+- Página de bienvenida de Laravel y cuenta de ejemplo con contraseña fija en los datos iniciales.
+
 ## [0.0.0] - 2026-12-14
 
 ### Módulo 0 — Base del proyecto

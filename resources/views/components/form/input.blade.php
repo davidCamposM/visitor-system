@@ -1,0 +1,49 @@
+{{--
+    Campo de formulario accesible: la etiqueta apunta al campo y, si hay un error
+    de validación, el mensaje aparece debajo del campo y se anuncia a los lectores
+    de pantalla (aria-invalid y aria-describedby).
+
+    Uso: <x-form.input name="email" label="Correo electrónico" type="email" required />
+--}}
+@props([
+    'name',
+    'label',
+    'type' => 'text',
+    'value' => null,
+    'hint' => null,
+])
+
+@php
+    $id = $attributes->get('id', $name);
+    $hintId = $id.'-hint';
+    $errorId = $id.'-error';
+    $hasError = $errors->has($name);
+    $describedBy = collect([$hint ? $hintId : null, $hasError ? $errorId : null])->filter()->implode(' ');
+@endphp
+
+<div>
+    <label for="{{ $id }}" class="block font-bold text-ink">{{ $label }}</label>
+
+    @if ($hint)
+        <p id="{{ $hintId }}" class="mt-0.5 text-sm text-moss">{{ $hint }}</p>
+    @endif
+
+    <input
+        id="{{ $id }}"
+        name="{{ $name }}"
+        type="{{ $type }}"
+        @if ($type !== 'password') value="{{ old($name, $value) }}" @endif
+        @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
+        @if ($hasError) aria-invalid="true" @endif
+        {{ $attributes->except('id')->class([
+            'mt-1.5 block w-full rounded-md border bg-white px-3 py-2 text-base text-ink',
+            'focus:outline-2 focus:outline-offset-1',
+            'border-danger focus:outline-danger' => $hasError,
+            'border-line focus:outline-pine' => ! $hasError,
+        ]) }}
+    >
+
+    @if ($hasError)
+        <p id="{{ $errorId }}" class="mt-1.5 text-sm font-bold text-danger">{{ $errors->first($name) }}</p>
+    @endif
+</div>
