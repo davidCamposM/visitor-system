@@ -4,19 +4,22 @@
 @source '../../storage/framework/views/*.php';
 
 /*
- * Paleta del sistema, tomada del bosque: verde pino para las acciones, gris liquen
- * para el fondo y tinta verde muy oscura para el texto. Se usan como clases de
- * Tailwind: bg-pine, text-ink, border-line, etc.
+ * Paleta del sistema. El azul marino es el color institucional del sistema
+ * (encabezado, botones, enlaces). El verde viene del logo de la Facultad y se usa
+ * solo como acento: la línea bajo el encabezado y los avisos de confirmación.
+ * El logo siempre va sobre blanco para conservar sus colores.
+ * Se usan como clases de Tailwind: bg-navy, text-ink, border-leaf, etc.
  */
 @theme {
     --font-sans: 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif;
 
-    --color-paper: #f2f5f2;
-    --color-ink: #1a2420;
-    --color-moss: #56665e;
-    --color-line: #cfd9d2;
-    --color-pine: #1f5c46;
-    --color-pine-dark: #153f30;
-    --color-ring: #cfe3d6;
+    --color-navy: #223c6a;
+    --color-navy-dark: #172b4d;
+    --color-navy-soft: #c5d2e8;
+    --color-leaf: #007a33;
+    --color-paper: #f3f5f9;
+    --color-ink: #172235;
+    --color-muted: #566178;
+    --color-line: #d4dbe6;
     --color-danger: #b3261e;
 }
