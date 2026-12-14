@@ -25,7 +25,7 @@
     <label for="{{ $id }}" class="block font-bold text-ink">{{ $label }}</label>
 
     @if ($hint)
-        <p id="{{ $hintId }}" class="mt-0.5 text-sm text-moss">{{ $hint }}</p>
+        <p id="{{ $hintId }}" class="mt-0.5 text-sm text-muted">{{ $hint }}</p>
     @endif
 
     <input
@@ -39,7 +39,7 @@
             'mt-1.5 block w-full rounded-md border bg-white px-3 py-2 text-base text-ink',
             'focus:outline-2 focus:outline-offset-1',
             'border-danger focus:outline-danger' => $hasError,
-            'border-line focus:outline-pine' => ! $hasError,
+            'border-line focus:outline-navy' => ! $hasError,
         ]) }}
     >
 

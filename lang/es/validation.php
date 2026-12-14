@@ -178,7 +178,11 @@ return [
     |
     */
 
-    'custom' => [],
+    'custom' => [
+        'email' => [
+            'unique' => 'Ya existe una cuenta con este correo electrónico.',
+        ],
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -195,7 +199,9 @@ return [
         'email' => 'correo electrónico',
         'password' => 'contraseña',
         'password_confirmation' => 'confirmación de la contraseña',
+        'current_password' => 'contraseña actual',
         'remember' => 'recordarme',
+        'role' => 'rol',
     ],
 
 ];

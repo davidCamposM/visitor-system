@@ -18,6 +18,16 @@ class RoleTest extends TestCase
     }
 
     /**
+     * Al crear una cuenta, cada rol se explica con lo que permite hacer (ARQUITECTURA.md §6).
+     */
+    public function test_each_role_describes_what_it_allows(): void
+    {
+        $this->assertSame('Gestiona las cuentas y todas las visitas.', Role::Admin->description());
+        $this->assertSame('Registra y consulta sus visitas y las de los docentes.', Role::Authority->description());
+        $this->assertSame('Registra y consulta solo sus propias visitas.', Role::Teacher->description());
+    }
+
+    /**
      * El valor guardado en la base de datos no cambia aunque cambie la etiqueta.
      */
     public function test_each_role_is_stored_with_its_english_code(): void

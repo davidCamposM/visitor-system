@@ -39,4 +39,21 @@ class LayoutTest extends TestCase
             ->assertSee('href="#contenido"', false)
             ->assertSee('id="contenido"', false);
     }
+
+    /**
+     * Identidad de la Facultad: el logo completo en la pantalla de entrada (con su
+     * texto alternativo), el árbol en el encabezado y el ícono de la pestaña.
+     */
+    public function test_pages_show_the_faculty_logo(): void
+    {
+        $this->get('/login')
+            ->assertSee('src="'.asset('images/logo-facultad.png').'"', false)
+            ->assertSee('alt="Facultad de Ciencias Forestales"', false)
+            ->assertSee('src="'.asset('images/arbol-facultad.png').'"', false)
+            ->assertSee('href="'.asset('favicon.ico').'"', false);
+
+        foreach (['images/logo-facultad.png', 'images/arbol-facultad.png', 'favicon.ico', 'apple-touch-icon.png'] as $file) {
+            $this->assertFileExists(public_path($file));
+        }
+    }
 }

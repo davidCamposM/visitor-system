@@ -62,7 +62,7 @@ class CreateAdminCommandTest extends TestCase
         $this->artisan('users:create-admin')
             ->expectsQuestion('Nombre', 'Ana Pérez')
             ->expectsQuestion('Correo electrónico', 'ana.perez@example.com')
-            ->expectsOutputToContain('El valor del campo correo electrónico ya está en uso.')
+            ->expectsOutputToContain('Ya existe una cuenta con este correo electrónico.')
             ->assertFailed();
 
         $this->assertDatabaseCount('users', 1);

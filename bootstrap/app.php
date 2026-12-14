@@ -17,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             EnsureUserIsActive::class,
         ]);
+
+        // Si la contraseña de una cuenta cambia, sus sesiones abiertas en otros equipos
+        // se cierran en su siguiente visita; la de quien hizo el cambio sigue abierta.
+        $middleware->authenticateSessions();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

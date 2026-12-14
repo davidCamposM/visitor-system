@@ -5,6 +5,34 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 
 ## [Sin publicar]
 
+## [0.2.0] - 2026-12-14
+
+### Módulo 2 — Administración de cuentas
+
+#### Agregado
+- Logo de la Facultad en la pantalla de entrada, el encabezado y el ícono de la pestaña;
+  azul marino `#223C6A` como color del sistema y el verde del logo como acento.
+- Administración de cuentas, solo para el administrador (RF-02):
+  - listado de todas las cuentas con su rol y su estado;
+  - crear cuentas con nombre, correo, rol y contraseña inicial;
+  - editar el nombre, el correo y el rol;
+  - desactivar y volver a activar cuentas, sin borrar sus datos;
+  - poner una contraseña nueva a quien olvidó la suya.
+- "Mi contraseña": cada persona cambia la suya escribiendo la actual.
+- Enlaces "Cuentas" (solo administrador) y "Mi contraseña" en el encabezado.
+
+#### Seguridad
+- Los permisos de la administración de cuentas se comprueban en el servidor (`UserPolicy`):
+  docentes y autoridades reciben 403 aunque escriban la dirección a mano (RF-02, RNF-01).
+- Un administrador no puede cambiar su propio rol, desactivarse ni restablecer su propia
+  contraseña sin la actual: el sistema siempre conserva al menos un administrador.
+- Al cambiar o restablecer una contraseña, las sesiones abiertas en otros equipos se cierran.
+- "Mi contraseña" admite 6 intentos por minuto.
+
+#### Cambiado
+- Mensaje para un correo repetido: "Ya existe una cuenta con este correo electrónico."
+  (también en `php artisan users:create-admin`).
+
 ## [0.1.0] - 2026-12-14
 
 ### Módulo 1 — Autenticación

@@ -1,6 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordController;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 // Solo para quienes aún no iniciaron sesión.
@@ -15,4 +19,49 @@ Route::middleware('auth')->group(function () {
     Route::view('/', 'home')->name('home');
 
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+
+    // "Mi contraseña", para cualquier rol. Máximo 6 intentos por minuto, para que nadie
+    // adivine la contraseña actual desde una sesión ajena.
+    Route::get('mi-contrasena', [PasswordController::class, 'edit'])->name('password.edit');
+    Route::put('mi-contrasena', [PasswordController::class, 'update'])
+        ->name('password.update')
+        ->middleware('throttle:6,1');
+
+    // Administración (RF-02). Cada ruta declara su permiso con ->can(): si la Policy
+    // lo niega, Laravel responde 403 antes de llegar al controlador.
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('usuarios', [UserController::class, 'index'])
+            ->name('users.index')
+            ->can('viewAny', User::class);
+
+        Route::get('usuarios/crear', [UserController::class, 'create'])
+            ->name('users.create')
+            ->can('create', User::class);
+
+        Route::post('usuarios', [UserController::class, 'store'])
+            ->name('users.store')
+            ->can('create', User::class);
+
+        // {user} se convierte en la cuenta (404 si no existe) antes de revisar el permiso.
+        Route::get('usuarios/{user}/editar', [UserController::class, 'edit'])
+            ->name('users.edit')
+            ->can('update', 'user');
+
+        Route::put('usuarios/{user}', [UserController::class, 'update'])
+            ->name('users.update')
+            ->can('update', 'user');
+
+        // Cambian datos, así que solo con PATCH (desde un formulario), nunca con un enlace.
+        Route::patch('usuarios/{user}/desactivar', [UserController::class, 'deactivate'])
+            ->name('users.deactivate')
+            ->can('deactivate', 'user');
+
+        Route::patch('usuarios/{user}/activar', [UserController::class, 'activate'])
+            ->name('users.activate')
+            ->can('activate', 'user');
+
+        Route::put('usuarios/{user}/contrasena', [UserPasswordController::class, 'update'])
+            ->name('users.password.update')
+            ->can('resetPassword', 'user');
+    });
 });
