@@ -1,0 +1,32 @@
+# Servicios de apoyo para el entorno de DESARROLLO.
+# La aplicación Laravel corre en tu máquina (php artisan serve);
+# aquí solo levantamos la base de datos MariaDB.
+#
+#   docker compose up -d     -> inicia MariaDB
+#   docker compose down      -> la detiene (los datos se conservan en el volumen)
+
+services:
+  mariadb:
+    # Misma versión mayor que el servidor de la Facultad (MariaDB 10.6).
+    image: mariadb:10.6
+    container_name: visitas-mariadb
+    restart: unless-stopped
+    ports:
+      - "${FORWARD_DB_PORT:-3306}:3306"
+    environment:
+      MARIADB_ROOT_PASSWORD: "${DB_ROOT_PASSWORD:-root}"
+      MARIADB_DATABASE: "${DB_DATABASE:-visitas}"
+      MARIADB_USER: "${DB_USERNAME:-visitas}"
+      MARIADB_PASSWORD: "${DB_PASSWORD:-secret}"
+    volumes:
+      - mariadb-data:/var/lib/mysql
+      # Scripts que se ejecutan solo la primera vez (crea la BD de pruebas).
+      - ./docker/mariadb/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mariadb-data:
