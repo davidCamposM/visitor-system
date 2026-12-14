@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Policies;
+
+use App\Enums\Role;
+use App\Models\User;
+
+/**
+ * Quién puede hacer qué con las visitas (RF-03, tabla de permisos de la Fase 2).
+ *
+ * Laravel la asocia sola al modelo Visit por su nombre (VisitPolicy → Visit). La lista de
+ * responsables del formulario y la validación de lo enviado usan assign(), así que la regla
+ * de a quién se asigna una visita vive solo aquí.
+ */
+class VisitPolicy
+{
+    /**
+     * Registrar visitas: todos los roles. A quién se asigna cada una lo decide assign().
+     */
+    public function create(User $user): bool
+    {
+        return true;
+    }
+
+    /**
+     * Elegir a $responsible como responsable de una visita. Solo cuentas activas, y nunca un
+     * administrador (decidido el 14-12-2026):
+     *  - docente: solo a sí mismo;
+     *  - autoridad: a sí misma o a un docente, no a la otra autoridad;
+     *  - administrador: a un docente o a una autoridad.
+     */
+    public function assign(User $user, User $responsible): bool
+    {
+        if (! $responsible->is_active) {
+            return false;
+        }
+
+        return match ($user->role) {
+            Role::Teacher => $responsible->is($user),
+            Role::Authority => $responsible->is($user) || $responsible->role === Role::Teacher,
+            Role::Admin => $responsible->role !== Role::Admin,
+        };
+    }
+}
