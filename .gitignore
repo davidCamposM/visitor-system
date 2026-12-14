@@ -46,3 +46,7 @@ GEMINI.md
 
 # Documentos de planificación (no van al repositorio público)
 *.docx
+
+# Documentación local (por ahora no se publica)
+/docs/
+/README.md
