@@ -1,0 +1,62 @@
+# Integración continua: se ejecuta en cada pull request y en cada push a main.
+# Usa las mismas versiones que el servidor de la Facultad (PHP 8.5 y MariaDB 10.6).
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+
+    services:
+      mariadb:
+        image: mariadb:10.6
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: visitas_test
+          MARIADB_USER: visitas
+          MARIADB_PASSWORD: secret
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar PHP 8.5
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, intl, pdo_mysql, zip, gd
+          coverage: none
+
+      - name: Instalar Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Dependencias PHP
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Configuración
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Compilar CSS y JavaScript
+        run: |
+          npm ci
+          npm run build
+
+      - name: Estilo del código (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Pruebas automáticas
+        run: php artisan test
