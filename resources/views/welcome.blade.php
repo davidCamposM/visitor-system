@@ -6,4 +6,10 @@
         Aquí la Facultad registra y consulta las visitas de académicos e investigadores
         de otras instituciones.
     </p>
+
+    <p class="mt-6">
+        <a href="{{ route('login') }}" class="font-bold text-pine underline underline-offset-4 hover:text-pine-dark">
+            Iniciar sesión
+        </a>
+    </p>
 </x-layouts.app>
