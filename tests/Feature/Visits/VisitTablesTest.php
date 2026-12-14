@@ -1,0 +1,167 @@
+<?php
+
+namespace Tests\Feature\Visits;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+class VisitTablesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * Sin transacción: estas pruebas no guardan datos, y la de reversión crea y borra tablas,
+     * algo que MariaDB no puede deshacer dentro de una transacción.
+     */
+    protected array $connectionsToTransact = [];
+
+    /**
+     * Migraciones de este paso, en el orden en que se aplican.
+     */
+    private const MIGRATIONS = [
+        'database/migrations/2026_12_14_153300_create_visit_types_table.php',
+        'database/migrations/2026_12_14_153301_create_visits_table.php',
+        'database/migrations/2026_12_14_153302_create_visit_visit_type_table.php',
+    ];
+
+    /**
+     * RF-05: una columna obligatoria por cada dato del formulario; las fechas guardan solo el día.
+     */
+    public function test_visits_table_has_a_required_column_for_each_field_of_the_form(): void
+    {
+        $fields = [
+            'visitor_name', 'visitor_email', 'starts_on', 'ends_on', 'status',
+            'origin_institution', 'purpose', 'country', 'location',
+        ];
+
+        foreach ($fields as $name) {
+            $this->assertFalse($this->column('visits', $name)['nullable'], "visits.{$name} debe ser obligatoria.");
+        }
+
+        $this->assertSame('date', $this->column('visits', 'starts_on')['type_name']);
+        $this->assertSame('date', $this->column('visits', 'ends_on')['type_name']);
+        $this->assertSame('text', $this->column('visits', 'purpose')['type_name']);
+    }
+
+    /**
+     * RF-08: el programa (Magíster, Doctorado o Ambos) solo se llena en visitas de Postgrado.
+     */
+    public function test_postgraduate_program_is_optional(): void
+    {
+        $this->assertTrue($this->column('visits', 'postgraduate_program')['nullable']);
+    }
+
+    /**
+     * RF-04: cada visita queda vinculada a su responsable y a quien la registró. Las cuentas se
+     * desactivan en vez de borrarse, así que la base de datos impide borrar una cuenta con visitas.
+     */
+    public function test_each_visit_is_linked_to_its_responsible_and_its_creator(): void
+    {
+        $this->assertFalse($this->column('visits', 'responsible_id')['nullable']);
+        $this->assertFalse($this->column('visits', 'created_by')['nullable']);
+
+        $keys = $this->foreignKeys('visits');
+
+        foreach (['responsible_id', 'created_by', 'deleted_by'] as $column) {
+            $this->assertArrayHasKey($column, $keys, "visits.{$column} debe apuntar a una cuenta.");
+            $this->assertSame('users', $keys[$column]['foreign_table']);
+            $this->assertSame(['id'], $keys[$column]['foreign_columns']);
+            $this->assertSame('restrict', $keys[$column]['on_delete']);
+        }
+    }
+
+    /**
+     * Eliminación recuperable: la visita se conserva con la fecha y la cuenta que la eliminó.
+     */
+    public function test_deleted_visits_keep_when_and_who_deleted_them(): void
+    {
+        $this->assertTrue($this->column('visits', 'deleted_at')['nullable']);
+        $this->assertTrue($this->column('visits', 'deleted_by')['nullable']);
+    }
+
+    /**
+     * RF-08: el catálogo de tipos guarda un código estable y único y el nombre que ve el usuario.
+     */
+    public function test_each_visit_type_has_a_unique_code_and_a_name(): void
+    {
+        $this->assertTrue(Schema::hasColumns('visit_types', ['id', 'code', 'name']));
+        $this->assertTrue(Schema::hasIndex('visit_types', ['code'], 'unique'));
+    }
+
+    /**
+     * RF-08: una visita tiene cada tipo una sola vez. Si la visita se borra definitivamente, sus
+     * tipos se van con ella; un tipo en uso no se puede quitar del catálogo.
+     */
+    public function test_a_visit_has_each_type_only_once(): void
+    {
+        $this->assertTrue(Schema::hasIndex('visit_visit_type', ['visit_id', 'visit_type_id'], 'primary'));
+
+        $keys = $this->foreignKeys('visit_visit_type');
+
+        $this->assertSame('visits', $keys['visit_id']['foreign_table']);
+        $this->assertSame('cascade', $keys['visit_id']['on_delete']);
+        $this->assertSame('visit_types', $keys['visit_type_id']['foreign_table']);
+        $this->assertSame('restrict', $keys['visit_type_id']['on_delete']);
+    }
+
+    /**
+     * RNF-05: índices para los filtros por fecha y para las visitas de cada responsable.
+     */
+    public function test_visits_are_indexed_for_the_date_filters_and_the_responsible(): void
+    {
+        $this->assertTrue(Schema::hasIndex('visits', ['starts_on', 'ends_on']));
+        $this->assertTrue(Schema::hasIndex('visits', ['responsible_id']));
+    }
+
+    /**
+     * Las migraciones se pueden revertir (por ejemplo, si una actualización sale mal) sin tocar
+     * las cuentas, y volver a aplicar.
+     */
+    public function test_visit_tables_can_be_rolled_back_and_created_again(): void
+    {
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--path' => self::MIGRATIONS]));
+
+        try {
+            foreach (['visit_visit_type', 'visits', 'visit_types'] as $table) {
+                $this->assertFalse(Schema::hasTable($table), "La tabla {$table} debió eliminarse.");
+            }
+
+            $this->assertTrue(Schema::hasTable('users'));
+        } finally {
+            // Deja la base de pruebas como estaba aunque falle una aserción.
+            $this->assertSame(0, Artisan::call('migrate', ['--path' => self::MIGRATIONS]));
+        }
+
+        foreach (['visit_types', 'visits', 'visit_visit_type'] as $table) {
+            $this->assertTrue(Schema::hasTable($table), "La tabla {$table} debió volver a crearse.");
+        }
+    }
+
+    /**
+     * Datos de una columna: tipo, si admite vacío, etc.
+     *
+     * @return array<string, mixed>
+     */
+    private function column(string $table, string $name): array
+    {
+        $column = collect(Schema::getColumns($table))->firstWhere('name', $name);
+
+        $this->assertNotNull($column, "Falta la columna {$table}.{$name}.");
+
+        return $column;
+    }
+
+    /**
+     * Claves foráneas de una tabla, indexadas por su columna.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function foreignKeys(string $table): array
+    {
+        return collect(Schema::getForeignKeys($table))
+            ->keyBy(fn (array $key) => implode(',', $key['columns']))
+            ->all();
+    }
+}
