@@ -3,13 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreUserRequest;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 /**
  * Administración de cuentas (RF-02).
  *
- * El permiso no se revisa aquí: la ruta ya exige pasar por UserPolicy antes de llegar.
+ * Los permisos no se revisan aquí: cada ruta ya exige pasar por UserPolicy antes de llegar.
  */
 class UserController extends Controller
 {
@@ -26,5 +28,23 @@ class UserController extends Controller
             ->get(['id', 'name', 'email', 'role', 'is_active']);
 
         return view('admin.users.index', ['users' => $users]);
+    }
+
+    public function create(): View
+    {
+        return view('admin.users.create');
+    }
+
+    /**
+     * Crea la cuenta activa. La contraseña se guarda cifrada: el modelo User la pasa
+     * por hash automáticamente (cast "hashed").
+     */
+    public function store(StoreUserRequest $request): RedirectResponse
+    {
+        $user = User::create($request->validated());
+
+        return redirect()
+            ->route('admin.users.index')
+            ->with('status', "Cuenta creada: {$user->name}.");
     }
 }

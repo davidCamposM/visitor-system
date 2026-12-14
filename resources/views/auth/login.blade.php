@@ -14,11 +14,7 @@
             Ingresa con la cuenta que te entregó la administración del sistema.
         </p>
 
-        @if (session('status'))
-            <p role="status" class="mt-6 border-l-4 border-leaf bg-white px-4 py-3 text-ink">
-                {{ session('status') }}
-            </p>
-        @endif
+        <x-status class="mt-6" />
 
         {{-- novalidate: los errores los entrega el servidor, en español y junto a cada campo. --}}
         <form method="POST" action="{{ route('login') }}" class="mt-8 space-y-5" novalidate>

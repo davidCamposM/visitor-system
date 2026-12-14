@@ -24,4 +24,16 @@ enum Role: string
             self::Teacher => 'Docente',
         };
     }
+
+    /**
+     * Qué permite hacer el rol, en una frase; se muestra al elegirlo en el formulario.
+     */
+    public function description(): string
+    {
+        return match ($this) {
+            self::Admin => 'Gestiona las cuentas y todas las visitas.',
+            self::Authority => 'Registra y consulta sus visitas y las de los docentes.',
+            self::Teacher => 'Registra y consulta solo sus propias visitas.',
+        };
+    }
 }

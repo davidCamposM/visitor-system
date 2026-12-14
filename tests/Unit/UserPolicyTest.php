@@ -21,6 +21,14 @@ class UserPolicyTest extends TestCase
         $this->assertSame($allowed, (new UserPolicy)->viewAny($user));
     }
 
+    #[DataProvider('roles')]
+    public function test_only_administrators_can_create_accounts(Role $role, bool $allowed): void
+    {
+        $user = new User(['role' => $role]);
+
+        $this->assertSame($allowed, (new UserPolicy)->create($user));
+    }
+
     /**
      * @return array<string, array{Role, bool}>
      */

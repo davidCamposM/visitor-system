@@ -24,5 +24,13 @@ Route::middleware('auth')->group(function () {
         Route::get('usuarios', [UserController::class, 'index'])
             ->name('users.index')
             ->can('viewAny', User::class);
+
+        Route::get('usuarios/crear', [UserController::class, 'create'])
+            ->name('users.create')
+            ->can('create', User::class);
+
+        Route::post('usuarios', [UserController::class, 'store'])
+            ->name('users.store')
+            ->can('create', User::class);
     });
 });
