@@ -38,6 +38,26 @@ class UserPolicyTest extends TestCase
         $this->assertSame($allowed, (new UserPolicy)->update($user, $account));
     }
 
+    #[DataProvider('roles')]
+    public function test_only_administrators_can_change_the_status_of_other_accounts(Role $role, bool $allowed): void
+    {
+        $user = (new User(['role' => $role]))->forceFill(['id' => 1]);
+        $account = (new User(['role' => Role::Teacher]))->forceFill(['id' => 2]);
+
+        $this->assertSame($allowed, (new UserPolicy)->deactivate($user, $account)->allowed());
+        $this->assertSame($allowed, (new UserPolicy)->activate($user, $account)->allowed());
+    }
+
+    public function test_nobody_can_deactivate_their_own_account(): void
+    {
+        $admin = (new User(['role' => Role::Admin]))->forceFill(['id' => 1]);
+
+        $response = (new UserPolicy)->deactivate($admin, $admin);
+
+        $this->assertTrue($response->denied());
+        $this->assertSame('No puedes desactivar tu propia cuenta.', $response->message());
+    }
+
     /**
      * @return array<string, array{Role, bool}>
      */

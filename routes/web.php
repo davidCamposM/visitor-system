@@ -41,5 +41,14 @@ Route::middleware('auth')->group(function () {
         Route::put('usuarios/{user}', [UserController::class, 'update'])
             ->name('users.update')
             ->can('update', 'user');
+
+        // Cambian datos, así que solo con PATCH (desde un formulario), nunca con un enlace.
+        Route::patch('usuarios/{user}/desactivar', [UserController::class, 'deactivate'])
+            ->name('users.deactivate')
+            ->can('deactivate', 'user');
+
+        Route::patch('usuarios/{user}/activar', [UserController::class, 'activate'])
+            ->name('users.activate')
+            ->can('activate', 'user');
     });
 });

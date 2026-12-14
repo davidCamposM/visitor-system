@@ -53,5 +53,51 @@
                 </a>
             </div>
         </form>
+
+        {{-- Separado del formulario: cambia el estado al instante, sin "Guardar cambios". --}}
+        <section aria-labelledby="estado" class="mt-12 border-t border-line pt-8">
+            <h2 id="estado" class="text-xl font-bold text-ink">Estado de la cuenta</h2>
+
+            @if ($account->is_active)
+                <p class="mt-2 text-muted">
+                    <span class="font-bold text-leaf">Activa.</span>
+                    La persona puede iniciar sesión.
+                </p>
+
+                @if ($isOwnAccount)
+                    <p class="mt-4 rounded-md border border-line bg-paper px-3 py-2.5 text-sm text-muted">
+                        No puedes desactivar tu propia cuenta.
+                    </p>
+                @else
+                    <p class="mt-2 text-muted">
+                        Al desactivarla no podrá entrar y, si tiene la sesión abierta, se le cerrará.
+                        Sus datos se conservan y puedes volver a activarla cuando quieras.
+                    </p>
+
+                    <form method="POST" action="{{ route('admin.users.deactivate', $account) }}" class="mt-4">
+                        @csrf
+                        @method('PATCH')
+                        <button
+                            type="submit"
+                            class="inline-flex items-center justify-center rounded-md border-2 border-danger bg-white px-4 py-2 font-bold text-danger hover:bg-danger hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+                        >
+                            Desactivar cuenta
+                        </button>
+                    </form>
+                @endif
+            @else
+                <p class="mt-2 text-muted">
+                    <span class="font-bold text-ink">Desactivada.</span>
+                    La persona no puede iniciar sesión. Al activarla podrá entrar de nuevo con su
+                    contraseña de siempre.
+                </p>
+
+                <form method="POST" action="{{ route('admin.users.activate', $account) }}" class="mt-4">
+                    @csrf
+                    @method('PATCH')
+                    <x-button>Activar cuenta</x-button>
+                </form>
+            @endif
+        </section>
     </div>
 </x-layouts.app>

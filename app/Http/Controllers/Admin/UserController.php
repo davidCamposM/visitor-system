@@ -66,4 +66,26 @@ class UserController extends Controller
             ->route('admin.users.index')
             ->with('status', "Cuenta actualizada: {$user->name}.");
     }
+
+    /**
+     * Desactiva la cuenta: no podrá iniciar sesión y, si tiene una sesión abierta, se
+     * cierra en su siguiente visita (middleware EnsureUserIsActive). No se borra nada.
+     */
+    public function deactivate(User $user): RedirectResponse
+    {
+        $user->update(['is_active' => false]);
+
+        return redirect()
+            ->route('admin.users.index')
+            ->with('status', "Cuenta desactivada: {$user->name}. Ya no puede iniciar sesión.");
+    }
+
+    public function activate(User $user): RedirectResponse
+    {
+        $user->update(['is_active' => true]);
+
+        return redirect()
+            ->route('admin.users.index')
+            ->with('status', "Cuenta activada: {$user->name}. Ya puede iniciar sesión.");
+    }
 }
