@@ -5,6 +5,40 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 
 ## [Sin publicar]
 
+## [0.3.0] - 2026-12-15
+
+### Módulo 3 — Registro de visitas
+
+#### Agregado
+- Botón "Registrar visita" en la pantalla principal y formulario para registrar la visita de
+  una persona (RF-04, RF-05): nombre, sexo, correo electrónico, fechas Desde y Hasta, tipo,
+  institución de origen, objetivo, país, lugar en la Facultad y responsable.
+- Sexo de la persona visitante, Hombre o Mujer (pedido el 14-12-2026).
+- Tipos de visita Pregrado, Postgrado, Seminario y Otros: se marcan uno o dos. Con Postgrado se
+  elige el programa (Magíster, Doctorado o ambos), que cuenta como un solo tipo (RF-08).
+- Estado de la visita calculado con las fechas: Próxima, En curso o Finalizada (RF-07). El
+  formulario lo muestra mientras se eligen las fechas.
+- Validación en el servidor con mensajes en español junto a cada campo y un resumen de errores
+  al inicio del formulario; lo escrito no se pierde (RF-05, RNF-03).
+- Al registrar, la pantalla principal confirma "Visita registrada: nombre (estado)".
+- Tablas de visitas y del catálogo de tipos; el catálogo se carga con las migraciones. Las
+  visitas admiten eliminación recuperable, que usará el módulo 4.
+
+#### Cambiado
+- RF-07: el estado ya no se elige a mano; se calcula con las fechas, así nunca queda
+  desactualizado (decidido el 14-12-2026).
+
+#### Seguridad
+- Quién puede ser responsable de una visita se decide en el servidor (`VisitPolicy`, RF-03):
+  - el docente registra solo a su nombre;
+  - cada autoridad, a su nombre o al de un docente, nunca al de la otra autoridad;
+  - el administrador, a cualquier docente o autoridad, nunca a su propio nombre;
+  - una cuenta desactivada no puede ser responsable.
+- La visita y sus tipos se guardan juntos en una transacción; quien registra queda como
+  creador, aunque se intente enviar otro.
+- Los archivos `.env` de cualquier entorno quedan fuera del repositorio; solo se publica
+  `.env.example`.
+
 ## [0.2.0] - 2026-12-14
 
 ### Módulo 2 — Administración de cuentas
