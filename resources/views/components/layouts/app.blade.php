@@ -1,6 +1,7 @@
 {{--
-    Diseño base de todas las páginas: encabezado con el nombre del sistema,
-    contenido y pie con la versión (RF-11).
+    Diseño base de las páginas con sesión iniciada: encabezado con el nombre del
+    sistema y el menú, contenido y pie con la versión (RF-11). La pantalla de entrada
+    usa su propio diseño: <x-layouts.guest>.
 
     Uso: <x-layouts.app title="Título de la página"> ... </x-layouts.app>
 --}}
@@ -8,18 +9,7 @@
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-
-        <title>{{ $title ? $title.' | ' : '' }}{{ config('app.name') }}</title>
-
-        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
-        <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
-
-        @fonts
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
-    </head>
+    <x-layouts.head :title="$title" />
     <body class="flex min-h-screen flex-col bg-paper font-sans text-ink antialiased">
         <a
             href="#contenido"
@@ -31,10 +21,14 @@
         <header class="border-b-[3px] border-leaf bg-navy text-white">
             <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-6">
                 <div class="flex items-center gap-3">
-                    {{-- El árbol del logo, sobre blanco para conservar sus colores. --}}
-                    <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-white">
-                        <img src="{{ asset('images/arbol-facultad.png') }}" alt="" class="size-9">
-                    </span>
+                    {{-- El escudo del logo de la Universidad de Concepción, en blanco sobre el azul. --}}
+                    <img
+                        src="{{ asset('images/escudo-udec.png') }}"
+                        alt="Universidad de Concepción"
+                        width="109"
+                        height="132"
+                        class="h-11 w-auto shrink-0"
+                    >
 
                     <div class="leading-tight">
                         <a
