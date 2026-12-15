@@ -1,8 +1,9 @@
 *.log
 .DS_Store
 .env
-.env.backup
-.env.production
+# Cualquier otro entorno (.env.pruebas, .env.backup...): tienen claves. Solo se publica el ejemplo.
+.env.*
+!.env.example
 .phpactor.json
 .phpunit.result.cache
 /.codex
