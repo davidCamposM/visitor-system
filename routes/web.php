@@ -36,6 +36,10 @@ Route::middleware('auth')->group(function () {
         ->name('visits.mine')
         ->can('viewOwn', Visit::class);
 
+    Route::get('visitas-de-docentes', [VisitController::class, 'teachers'])
+        ->name('visits.teachers')
+        ->can('viewTeachers', Visit::class);
+
     Route::get('visitas/registrar', [VisitController::class, 'create'])
         ->name('visits.create')
         ->can('create', Visit::class);
@@ -44,9 +48,14 @@ Route::middleware('auth')->group(function () {
         ->name('visits.store')
         ->can('create', Visit::class);
 
-    // Administración (RF-02). Cada ruta declara su permiso con ->can(): si la Policy
-    // lo niega, Laravel responde 403 antes de llegar al controlador.
+    // Administración: visitas y cuentas (RF-02, Fase 2). Cada ruta declara su permiso con
+    // ->can(): si la Policy lo niega, Laravel responde 403 antes de llegar al controlador.
     Route::prefix('admin')->name('admin.')->group(function () {
+        // "Todas las visitas".
+        Route::get('visitas', [VisitController::class, 'all'])
+            ->name('visits.index')
+            ->can('viewAll', Visit::class);
+
         Route::get('usuarios', [UserController::class, 'index'])
             ->name('users.index')
             ->can('viewAny', User::class);

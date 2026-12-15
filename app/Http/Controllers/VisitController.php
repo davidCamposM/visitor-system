@@ -4,14 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateVisit;
 use App\Enums\PostgraduateProgram;
+use App\Enums\Role;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use App\Http\Requests\StoreVisitRequest;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitType;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 /**
@@ -26,28 +29,42 @@ class VisitController extends Controller
 
     /**
      * "Mis visitas" (RF-04, Fase 2): el entorno propio, es decir, las visitas en las que la
-     * persona es responsable, también las que registró otra cuenta. Primero la de fecha de inicio
-     * más reciente; con la misma fecha, la registrada después, para que el orden sea siempre el
-     * mismo y ninguna visita se repita ni se pierda al cambiar de página.
+     * persona es responsable, también las que registró otra cuenta.
      */
     public function mine(Request $request): View
     {
         $user = $request->user();
 
-        $visits = $user->visits()
-            // Toda consulta de visitas parte del alcance del rol, la regla única de permisos. Aquí
-            // no quita nada (las propias siempre están en él), pero si la regla cambia, este
-            // listado la sigue sin tocarlo.
-            ->visibleTo($user)
-            // Los tipos de todas las visitas de la página en una sola consulta, no una por visita.
-            ->with('types')
-            ->orderByDesc('starts_on')
-            ->orderByDesc('id')
-            ->paginate(self::PER_PAGE)
-            // Pocas páginas a cada lado de la actual, para que la navegación quepa en el teléfono.
-            ->onEachSide(1);
+        // Las propias siempre están en el alcance del rol, así que aquí visibleTo no quita nada;
+        // se aplica igual porque es la regla única de permisos: si cambia, este listado la sigue.
+        $query = Visit::query()->visibleTo($user)->whereBelongsTo($user, 'responsible');
 
-        return view('visits.mine', ['visits' => $visits]);
+        return view('visits.mine', ['visits' => $this->listPage($query)]);
+    }
+
+    /**
+     * "Visitas de docentes" (Fase 2): para las autoridades, las visitas a cargo de cualquier
+     * docente según su rol actual, también las de cuentas desactivadas. Las propias de la
+     * autoridad están en "Mis visitas".
+     */
+    public function teachers(Request $request): View
+    {
+        $query = Visit::query()
+            ->visibleTo($request->user())
+            ->whereRelation('responsible', 'role', Role::Teacher);
+
+        return view('visits.teachers', ['visits' => $this->listPage($query, with: ['responsible'])]);
+    }
+
+    /**
+     * "Todas las visitas" (Fase 2, Administración): para el administrador, todas las visitas, sea
+     * quien sea su responsable.
+     */
+    public function all(Request $request): View
+    {
+        $query = Visit::query()->visibleTo($request->user());
+
+        return view('visits.all', ['visits' => $this->listPage($query, with: ['responsible'])]);
     }
 
     /**
@@ -84,14 +101,50 @@ class VisitController extends Controller
      * Guarda la visita (RF-04). StoreVisitRequest ya validó los datos (RF-03, RF-05, RF-08); si
      * algo falla, Laravel vuelve al formulario con los errores y lo escrito.
      *
-     * Vuelve a la pantalla principal de cada persona, que muestra la confirmación.
+     * Vuelve al listado donde aparece la visita, que muestra la confirmación.
      */
     public function store(StoreVisitRequest $request, CreateVisit $createVisit): RedirectResponse
     {
-        $visit = $createVisit->handle($request->user(), $request->validated());
+        $user = $request->user();
+        $visit = $createVisit->handle($user, $request->validated());
 
         return redirect()
-            ->route('home')
+            ->route($this->listShowing($visit, $user))
             ->with('status', "Visita registrada: {$visit->visitor_name} ({$visit->status->label()}).");
+    }
+
+    /**
+     * Una página de un listado: primero la de fecha de inicio más reciente y, con la misma fecha,
+     * la registrada después, para que el orden sea siempre el mismo y ninguna visita se repita ni
+     * se pierda al cambiar de página. Los tipos, y lo que pida $with (por ejemplo, el
+     * responsable), se cargan en una sola consulta para toda la página, no uno por visita.
+     *
+     * @param  Builder<Visit>  $query
+     * @param  list<string>  $with
+     * @return LengthAwarePaginator<int, Visit>
+     */
+    private function listPage(Builder $query, array $with = []): LengthAwarePaginator
+    {
+        return $query
+            ->with(['types', ...$with])
+            ->orderByDesc('starts_on')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE)
+            // Pocas páginas a cada lado de la actual, para que la navegación quepa en el teléfono.
+            ->onEachSide(1);
+    }
+
+    /**
+     * Ruta del listado donde aparece una visita recién registrada, para que quien la registró la
+     * vea ahí.
+     */
+    private function listShowing(Visit $visit, User $user): string
+    {
+        return match (true) {
+            $user->can('viewAll', Visit::class) => 'admin.visits.index',
+            $visit->responsible()->is($user) => 'visits.mine',
+            // Si no, es una autoridad que la asignó a un docente: VisitPolicy@assign no permite otra cosa.
+            default => 'visits.teachers',
+        };
     }
 }

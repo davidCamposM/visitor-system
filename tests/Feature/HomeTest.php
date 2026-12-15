@@ -46,16 +46,13 @@ class HomeTest extends TestCase
     }
 
     /**
-     * El administrador no tiene visitas a su cargo: por ahora ve la bienvenida, con el botón
-     * para registrar visitas, hasta que exista "Todas las visitas".
+     * El administrador no tiene visitas a su cargo: llega a "Todas las visitas".
      */
-    public function test_administrators_see_the_welcome_page(): void
+    public function test_administrators_land_on_all_visits(): void
     {
-        $this->actingAs(User::factory()->admin()->create(['name' => 'Alba Administradora']))
+        $this->actingAs(User::factory()->admin()->create())
             ->get('/')
-            ->assertOk()
-            ->assertSee('Hola, Alba Administradora')
-            ->assertSee('Registrar visita');
+            ->assertRedirect('/admin/visitas');
     }
 
     /**

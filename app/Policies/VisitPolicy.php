@@ -28,6 +28,23 @@ class VisitPolicy
     }
 
     /**
+     * Ver "Visitas de docentes": las autoridades, que gestionan las visitas de todos los docentes
+     * (Fase 2). El administrador las ve en "Todas las visitas".
+     */
+    public function viewTeachers(User $user): bool
+    {
+        return $user->role === Role::Authority;
+    }
+
+    /**
+     * Ver "Todas las visitas": solo el administrador (Fase 2, Administración).
+     */
+    public function viewAll(User $user): bool
+    {
+        return $user->role === Role::Admin;
+    }
+
+    /**
      * Registrar visitas: todos los roles. A quién se asigna cada una lo decide assign().
      */
     public function create(User $user): bool

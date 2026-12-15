@@ -3,6 +3,7 @@
 namespace Tests\Feature\Visits;
 
 use App\Enums\PostgraduateProgram;
+use App\Enums\Role;
 use App\Enums\VisitorSex;
 use App\Models\User;
 use App\Models\Visit;
@@ -11,6 +12,7 @@ use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -63,7 +65,7 @@ class RegisterVisitTest extends TestCase
 
         $this->submit($teacher, $this->validData())
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/')
+            ->assertRedirect('/mis-visitas')
             ->assertSessionHas('status', 'Visita registrada: Rosa Contreras (En curso).');
 
         $this->assertSame(1, Visit::count());
@@ -97,7 +99,7 @@ class RegisterVisitTest extends TestCase
         $authority = User::factory()->authority()->create();
         $teacher = User::factory()->teacher()->create();
 
-        $this->submit($authority, $this->validData(['responsible_id' => $teacher->id]))->assertRedirect('/');
+        $this->submit($authority, $this->validData(['responsible_id' => $teacher->id]))->assertRedirect('/visitas-de-docentes');
 
         $visit = Visit::sole();
         $this->assertTrue($visit->responsible->is($teacher));
@@ -109,7 +111,7 @@ class RegisterVisitTest extends TestCase
         $admin = User::factory()->admin()->create();
         $authority = User::factory()->authority()->create();
 
-        $this->submit($admin, $this->validData(['responsible_id' => $authority->id]))->assertRedirect('/');
+        $this->submit($admin, $this->validData(['responsible_id' => $authority->id]))->assertRedirect('/admin/visitas');
 
         $visit = Visit::sole();
         $this->assertTrue($visit->responsible->is($authority));
@@ -124,7 +126,7 @@ class RegisterVisitTest extends TestCase
         $this->submit(User::factory()->teacher()->create(), $this->validData([
             'types' => ['postgraduate', 'seminar'],
             'postgraduate_program' => 'doctorate',
-        ]))->assertRedirect('/');
+        ]))->assertRedirect('/mis-visitas');
 
         $visit = Visit::sole();
         $this->assertSame(['postgraduate', 'seminar'], $visit->types->pluck('code')->sort()->values()->all());
@@ -139,7 +141,7 @@ class RegisterVisitTest extends TestCase
         $this->submit(User::factory()->teacher()->create(), $this->validData([
             'types' => ['seminar'],
             'postgraduate_program' => 'master',
-        ]))->assertRedirect('/');
+        ]))->assertRedirect('/mis-visitas');
 
         $this->assertNull(Visit::sole()->postgraduate_program);
     }
@@ -150,7 +152,7 @@ class RegisterVisitTest extends TestCase
     public function test_a_repeated_type_is_saved_once(): void
     {
         $this->submit(User::factory()->teacher()->create(), $this->validData(['types' => ['seminar', 'seminar']]))
-            ->assertRedirect('/');
+            ->assertRedirect('/mis-visitas');
 
         $this->assertSame(['seminar'], Visit::sole()->types->pluck('code')->all());
     }
@@ -172,40 +174,53 @@ class RegisterVisitTest extends TestCase
     }
 
     /**
-     * Tras registrar, la pantalla principal confirma el registro una sola vez y lo anuncia al
-     * lector de pantalla. Para docentes y autoridades es "Mis visitas", adonde lleva la dirección /.
+     * Tras registrar, se vuelve al listado donde aparece la visita: ahí se ve la visita nueva y se
+     * confirma el registro una sola vez, con un aviso que anuncia el lector de pantalla.
      */
-    public function test_my_visits_confirms_the_registration_once(): void
-    {
-        $this->submit(User::factory()->teacher()->create(), $this->validData(['starts_on' => '2026-12-20', 'ends_on' => '2026-12-21']))
-            ->assertRedirect('/');
+    #[DataProvider('registrations')]
+    public function test_the_list_that_shows_the_visit_confirms_the_registration_once(
+        Role $role,
+        ?Role $responsibleRole,
+        string $list,
+    ): void {
+        $user = User::factory()->create(['role' => $role]);
+        $responsible = $responsibleRole ? User::factory()->create(['role' => $responsibleRole]) : $user;
 
-        $this->get('/')->assertRedirect('/mis-visitas');
+        $this->submit($user, $this->validData(['responsible_id' => $responsible->id]))->assertRedirect($list);
 
-        $this->assertSame('Visita registrada: Rosa Contreras (Próxima).', $this->confirmation('/mis-visitas'));
-        $this->assertNull($this->confirmation('/mis-visitas'), 'La confirmación se muestra una sola vez.');
+        $page = $this->page($list);
+        $this->assertSame('Visita registrada: Rosa Contreras (En curso).', $this->confirmation($page));
+        $this->assertStringContainsString('Rosa Contreras', $page->querySelector('main tbody')?->textContent ?? '');
+
+        $this->assertNull($this->confirmation($this->page($list)), 'La confirmación se muestra una sola vez.');
     }
 
     /**
-     * El administrador vuelve a su bienvenida, que también confirma el registro una sola vez.
+     * Quién registra, para quién (null: para sí) y el listado donde aparece la visita.
+     *
+     * @return array<string, array{Role, ?Role, string}>
      */
-    public function test_the_admin_welcome_page_confirms_the_registration_once(): void
+    public static function registrations(): array
     {
-        $teacher = User::factory()->teacher()->create();
+        return [
+            'docente, para sí' => [Role::Teacher, null, '/mis-visitas'],
+            'autoridad, para sí' => [Role::Authority, null, '/mis-visitas'],
+            'autoridad, para un docente' => [Role::Authority, Role::Teacher, '/visitas-de-docentes'],
+            'administrador, para un docente' => [Role::Admin, Role::Teacher, '/admin/visitas'],
+            'administrador, para una autoridad' => [Role::Admin, Role::Authority, '/admin/visitas'],
+        ];
+    }
 
-        $this->submit(User::factory()->admin()->create(), $this->validData(['responsible_id' => $teacher->id]))
-            ->assertRedirect('/');
-
-        $this->assertSame('Visita registrada: Rosa Contreras (En curso).', $this->confirmation('/'));
-        $this->assertNull($this->confirmation('/'), 'La confirmación se muestra una sola vez.');
+    private function page(string $url): HTMLDocument
+    {
+        return HTMLDocument::createFromString($this->get($url)->assertOk()->getContent(), LIBXML_NOERROR);
     }
 
     /**
      * Texto del aviso de confirmación de la página, o null si no hay aviso.
      */
-    private function confirmation(string $url): ?string
+    private function confirmation(HTMLDocument $page): ?string
     {
-        $page = HTMLDocument::createFromString($this->get($url)->assertOk()->getContent(), LIBXML_NOERROR);
         $status = $page->querySelector('main [role="status"]');
 
         return $status ? trim($status->textContent) : null;

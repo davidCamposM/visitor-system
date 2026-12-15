@@ -2,8 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\User;
+use Dom\Element;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class LayoutTest extends TestCase
@@ -56,5 +60,37 @@ class LayoutTest extends TestCase
         foreach (['images/logo-facultad.png', 'images/arbol-facultad.png', 'favicon.ico', 'apple-touch-icon.png'] as $file) {
             $this->assertFileExists(public_path($file));
         }
+    }
+
+    /**
+     * El menú muestra a cada rol sus pantallas (Fase 2), en este orden. Ocultar un enlace no
+     * protege nada: eso lo hace la Policy de cada ruta, que tiene sus propias pruebas.
+     *
+     * @param  list<string>  $links
+     */
+    #[DataProvider('menus')]
+    public function test_each_role_sees_its_menu(Role $role, array $links): void
+    {
+        $page = HTMLDocument::createFromString(
+            $this->actingAs(User::factory()->create(['role' => $role]))->get('/mi-contrasena')->assertOk()->getContent(),
+            LIBXML_NOERROR,
+        );
+
+        $this->assertSame($links, array_map(
+            fn (Element $link) => trim($link->textContent),
+            iterator_to_array($page->querySelectorAll('header nav a'), false),
+        ));
+    }
+
+    /**
+     * @return array<string, array{Role, list<string>}>
+     */
+    public static function menus(): array
+    {
+        return [
+            'docente' => [Role::Teacher, ['Mis visitas', 'Mi contraseña']],
+            'autoridad' => [Role::Authority, ['Mis visitas', 'Visitas de docentes', 'Mi contraseña']],
+            'administrador' => [Role::Admin, ['Todas las visitas', 'Cuentas', 'Mi contraseña']],
+        ];
     }
 }
