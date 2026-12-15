@@ -17,14 +17,26 @@
         <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
             <h1 class="text-3xl font-bold text-ink">{{ $visit->visitor_name }}</h1>
 
-            @can('update', $visit)
-                <a
-                    href="{{ route('visits.edit', $visit) }}"
-                    class="inline-flex items-center justify-center rounded-md bg-navy px-4 py-2 font-bold text-white hover:bg-navy-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
-                >
-                    Editar visita
-                </a>
-            @endcan
+            <div class="flex flex-wrap items-center gap-3">
+                @can('update', $visit)
+                    <a
+                        href="{{ route('visits.edit', $visit) }}"
+                        class="inline-flex items-center justify-center rounded-md bg-navy px-4 py-2 font-bold text-white hover:bg-navy-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                    >
+                        Editar visita
+                    </a>
+                @endcan
+
+                {{-- Lleva a una página que pide confirmar: un clic por error no elimina nada. --}}
+                @can('delete', $visit)
+                    <a
+                        href="{{ route('visits.delete', $visit) }}"
+                        class="inline-flex items-center justify-center rounded-md border-2 border-danger bg-white px-4 py-1.5 font-bold text-danger hover:bg-danger hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+                    >
+                        Eliminar visita
+                    </a>
+                @endcan
+            </div>
         </div>
 
         {{-- Confirmación tras guardar cambios (RF-06). --}}

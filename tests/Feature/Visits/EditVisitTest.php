@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Visits\Concerns\BuildsVisitWorld;
+use Tests\Feature\Visits\Concerns\ReadsPages;
 use Tests\TestCase;
 
 /**
@@ -25,7 +26,7 @@ use Tests\TestCase;
  */
 class EditVisitTest extends TestCase
 {
-    use BuildsVisitWorld, RefreshDatabase;
+    use BuildsVisitWorld, ReadsPages, RefreshDatabase;
 
     /**
      * Datos válidos, todos distintos de los de storedVisit().
@@ -395,32 +396,5 @@ class EditVisitTest extends TestCase
             ->querySelector('main [role="status"]');
 
         return $status ? $this->text($status) : null;
-    }
-
-    /**
-     * El enlace del contenido de la página con ese texto.
-     */
-    private function link(HTMLDocument $page, string $text): Element
-    {
-        foreach ($page->querySelectorAll('main a') as $link) {
-            if ($this->text($link) === $text) {
-                return $link;
-            }
-        }
-
-        $this->fail("No hay un enlace «{$text}».");
-    }
-
-    private function html(string $html): HTMLDocument
-    {
-        return HTMLDocument::createFromString($html, LIBXML_NOERROR);
-    }
-
-    /**
-     * Texto visible de un elemento, con los espacios normalizados.
-     */
-    private function text(?Element $element): string
-    {
-        return trim(preg_replace('/\s+/u', ' ', $element?->textContent ?? ''));
     }
 }

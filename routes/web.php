@@ -66,6 +66,17 @@ Route::middleware('auth')->group(function () {
         ->can('update', 'visit')
         ->whereNumber('visit');
 
+    // Eliminar: primero una página que pide confirmarlo; su formulario envía el DELETE.
+    Route::get('visitas/{visit}/eliminar', [VisitController::class, 'delete'])
+        ->name('visits.delete')
+        ->can('delete', 'visit')
+        ->whereNumber('visit');
+
+    Route::delete('visitas/{visit}', [VisitController::class, 'destroy'])
+        ->name('visits.destroy')
+        ->can('delete', 'visit')
+        ->whereNumber('visit');
+
     // Administración: visitas y cuentas (RF-02, Fase 2). Cada ruta declara su permiso con
     // ->can(): si la Policy lo niega, Laravel responde 403 antes de llegar al controlador.
     Route::prefix('admin')->name('admin.')->group(function () {

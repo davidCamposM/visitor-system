@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\CreateVisit;
+use App\Actions\DeleteVisit;
 use App\Actions\UpdateVisit;
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
@@ -164,6 +165,29 @@ class VisitController extends Controller
     }
 
     /**
+     * Página "Eliminar visita" (RF-06): dice qué visita se eliminará y qué significa, y pide
+     * confirmarlo. Funciona sin JavaScript.
+     */
+    public function delete(Visit $visit): View
+    {
+        return view('visits.delete', ['visit' => $visit->load('responsible')]);
+    }
+
+    /**
+     * Elimina la visita de forma recuperable (RF-06): queda guardada, con quién la eliminó y
+     * cuándo. Vuelve al listado donde la persona la veía, que muestra la confirmación.
+     */
+    public function destroy(Request $request, Visit $visit, DeleteVisit $deleteVisit): RedirectResponse
+    {
+        $user = $request->user();
+        $deleteVisit->handle($user, $visit);
+
+        return redirect()
+            ->route($this->listShowing($visit, $user))
+            ->with('status', "Visita eliminada: {$visit->visitor_name}.");
+    }
+
+    /**
      * Opciones del formulario de una visita, las mismas al registrarla y al editarla.
      *
      * @return array<string, mixed>
@@ -202,8 +226,8 @@ class VisitController extends Controller
     }
 
     /**
-     * Ruta del listado donde la cuenta ve la visita: tras registrarla se vuelve ahí, y el detalle
-     * enlaza a él.
+     * Ruta del listado donde la cuenta ve la visita: tras registrarla o eliminarla se vuelve ahí, y
+     * el detalle enlaza a él.
      */
     private function listShowing(Visit $visit, User $user): string
     {

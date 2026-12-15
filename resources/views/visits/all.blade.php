@@ -17,7 +17,7 @@
         @endcan
     </div>
 
-    {{-- Confirmación tras registrar una visita (RF-04). --}}
+    {{-- Confirmación tras registrar (RF-04) o eliminar (RF-06) una visita. --}}
     <x-status class="mt-6" />
 
     @if ($visits->total() === 0)
@@ -26,8 +26,9 @@
             <p class="mt-1 text-muted">Aquí aparecerán todas las visitas, sea quien sea su responsable.</p>
         </div>
     @else
+        {{-- Las eliminadas siguen guardadas (eliminación recuperable): por eso se aclara. --}}
         <p class="mt-3 max-w-prose text-lg text-muted">
-            {{ $visits->total() }} {{ $visits->total() === 1 ? 'visita' : 'visitas' }} en el sistema.
+            {{ $visits->total() }} {{ $visits->total() === 1 ? 'visita' : 'visitas' }} en el sistema, sin contar las eliminadas.
         </p>
 
         <x-visit-table

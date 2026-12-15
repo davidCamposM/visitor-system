@@ -30,14 +30,14 @@ class VisitAuthorizationTest extends TestCase
     }
 
     /**
-     * RF-06: cada cuenta consulta y edita exactamente las visitas de su entorno, ni una más ni una
-     * menos. La Policy no repite la regla: se la pregunta a Visit::visibleTo(), su única
-     * definición. La visita eliminada no está en ningún entorno.
+     * RF-06: cada cuenta consulta, edita y elimina exactamente las visitas de su entorno, ni una
+     * más ni una menos. La Policy no repite la regla: se la pregunta a Visit::visibleTo(), su
+     * única definición. La visita eliminada no está en ningún entorno.
      *
      * @param  list<string>  $scope
      */
     #[DataProvider('scopes')]
-    public function test_viewing_and_editing_a_visit_follow_the_scope(string $who, array $scope): void
+    public function test_viewing_editing_and_deleting_a_visit_follow_the_scope(string $who, array $scope): void
     {
         $user = $this->world()[$who];
 
@@ -46,6 +46,7 @@ class VisitAuthorizationTest extends TestCase
 
             $this->assertSame($expected, $user->can('view', $visit), "{$who} consulta «{$visit->visitor_name}»");
             $this->assertSame($expected, $user->can('update', $visit), "{$who} edita «{$visit->visitor_name}»");
+            $this->assertSame($expected, $user->can('delete', $visit), "{$who} elimina «{$visit->visitor_name}»");
         }
     }
 }

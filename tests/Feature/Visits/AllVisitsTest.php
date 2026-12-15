@@ -85,7 +85,21 @@ class AllVisitsTest extends TestCase
 
         $this->assertSame(['Persona visitante', 'Responsable', 'Fechas', 'Estado', 'Tipo'], $this->headers($page));
         $this->assertSame('Diego Soto', $this->cell($page, $row, 'Responsable'));
-        $this->assertStringContainsString('1 visita en el sistema.', $this->text($page->querySelector('main')));
+        $this->assertStringContainsString('1 visita en el sistema, sin contar las eliminadas.', $this->text($page->querySelector('main')));
+    }
+
+    /**
+     * El total no cuenta las visitas eliminadas, y lo dice: siguen guardadas en el sistema (RF-06).
+     */
+    public function test_the_total_leaves_out_deleted_visits_and_says_so(): void
+    {
+        Visit::factory()->count(2)->create();
+        Visit::factory()->create()->delete();
+
+        $page = $this->page(User::factory()->admin()->create());
+
+        $this->assertCount(2, $this->rows($page));
+        $this->assertStringContainsString('2 visitas en el sistema, sin contar las eliminadas.', $this->text($page->querySelector('main')));
     }
 
     /**

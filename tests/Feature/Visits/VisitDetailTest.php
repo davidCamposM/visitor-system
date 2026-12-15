@@ -6,12 +6,12 @@ use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorSex;
 use App\Models\User;
 use App\Models\Visit;
-use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Visits\Concerns\BuildsVisitWorld;
+use Tests\Feature\Visits\Concerns\ReadsPages;
 use Tests\TestCase;
 
 /**
@@ -20,7 +20,7 @@ use Tests\TestCase;
  */
 class VisitDetailTest extends TestCase
 {
-    use BuildsVisitWorld, RefreshDatabase;
+    use BuildsVisitWorld, ReadsPages, RefreshDatabase;
 
     public function test_guests_are_sent_to_the_login_screen(): void
     {
@@ -198,48 +198,5 @@ class VisitDetailTest extends TestCase
     private function page(User $user, Visit $visit): HTMLDocument
     {
         return $this->html($this->actingAs($user)->get("/visitas/{$visit->id}")->assertOk()->getContent());
-    }
-
-    /**
-     * Cada dato de la visita: nombre del dato => valor.
-     *
-     * @return array<string, string>
-     */
-    private function details(HTMLDocument $page): array
-    {
-        $details = [];
-
-        foreach ($page->querySelectorAll('main dl dt') as $term) {
-            $details[$this->text($term)] = $this->text($term->nextElementSibling);
-        }
-
-        return $details;
-    }
-
-    /**
-     * El enlace del contenido de la página con ese texto.
-     */
-    private function link(HTMLDocument $page, string $text): Element
-    {
-        foreach ($page->querySelectorAll('main a') as $link) {
-            if ($this->text($link) === $text) {
-                return $link;
-            }
-        }
-
-        $this->fail("No hay un enlace «{$text}».");
-    }
-
-    private function html(string $html): HTMLDocument
-    {
-        return HTMLDocument::createFromString($html, LIBXML_NOERROR);
-    }
-
-    /**
-     * Texto visible de un elemento, con los espacios normalizados.
-     */
-    private function text(?Element $element): string
-    {
-        return trim(preg_replace('/\s+/u', ' ', $element?->textContent ?? ''));
     }
 }

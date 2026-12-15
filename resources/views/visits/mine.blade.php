@@ -17,7 +17,7 @@
         @endcan
     </div>
 
-    {{-- Confirmación tras registrar una visita (RF-04). --}}
+    {{-- Confirmación tras registrar (RF-04) o eliminar (RF-06) una visita. --}}
     <x-status class="mt-6" />
 
     @if ($visits->total() === 0)

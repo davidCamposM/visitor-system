@@ -64,6 +64,15 @@ class VisitPolicy
     }
 
     /**
+     * Eliminar una visita: también las mismas que consulta (RF-06). La eliminación es recuperable;
+     * recuperarla es otra acción (restore, módulo 6).
+     */
+    public function delete(User $user, Visit $visit): bool
+    {
+        return $this->view($user, $visit);
+    }
+
+    /**
      * Registrar visitas: todos los roles. A quién se asigna cada una lo decide assign().
      */
     public function create(User $user): bool
