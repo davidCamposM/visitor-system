@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Models\Visit;
 
 /**
  * Quién puede hacer qué con las visitas (RF-03, tabla de permisos de la Fase 2).
@@ -42,6 +43,24 @@ class VisitPolicy
     public function viewAll(User $user): bool
     {
         return $user->role === Role::Admin;
+    }
+
+    /**
+     * Consultar una visita: solo si está en el entorno de la cuenta (RF-03). La regla no se repite
+     * aquí: se le pregunta a Visit::visibleTo(), su única definición, la misma de los listados.
+     * Una visita eliminada no está en ningún entorno.
+     */
+    public function view(User $user, Visit $visit): bool
+    {
+        return Visit::query()->visibleTo($user)->whereKey($visit->getKey())->exists();
+    }
+
+    /**
+     * Editar una visita: en la Fase 2, cada rol edita las mismas visitas que consulta (RF-06).
+     */
+    public function update(User $user, Visit $visit): bool
+    {
+        return $this->view($user, $visit);
     }
 
     /**

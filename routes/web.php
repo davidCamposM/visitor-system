@@ -48,6 +48,24 @@ Route::middleware('auth')->group(function () {
         ->name('visits.store')
         ->can('create', Visit::class);
 
+    // {visit} se convierte en la visita antes de revisar el permiso: 404 si no existe o está
+    // eliminada, 403 si está fuera del entorno de la cuenta. Solo números, para que
+    // "visitas/registrar" nunca se confunda con una visita.
+    Route::get('visitas/{visit}', [VisitController::class, 'show'])
+        ->name('visits.show')
+        ->can('view', 'visit')
+        ->whereNumber('visit');
+
+    Route::get('visitas/{visit}/editar', [VisitController::class, 'edit'])
+        ->name('visits.edit')
+        ->can('update', 'visit')
+        ->whereNumber('visit');
+
+    Route::put('visitas/{visit}', [VisitController::class, 'update'])
+        ->name('visits.update')
+        ->can('update', 'visit')
+        ->whereNumber('visit');
+
     // Administración: visitas y cuentas (RF-02, Fase 2). Cada ruta declara su permiso con
     // ->can(): si la Policy lo niega, Laravel responde 403 antes de llegar al controlador.
     Route::prefix('admin')->name('admin.')->group(function () {

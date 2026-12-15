@@ -8,6 +8,7 @@ use App\Models\Visit;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Visits\Concerns\BuildsVisitWorld;
 use Tests\Feature\Visits\Concerns\ReadsVisitLists;
 use Tests\TestCase;
 
@@ -17,7 +18,7 @@ use Tests\TestCase;
  */
 class TeacherVisitsTest extends TestCase
 {
-    use ReadsVisitLists, RefreshDatabase;
+    use BuildsVisitWorld, ReadsVisitLists, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -153,40 +154,6 @@ class TeacherVisitsTest extends TestCase
         $this->assertStringStartsWith('Visitas de docentes | ', $this->text($page->querySelector('title')));
         $this->assertNotNull($link, 'El menú debe enlazar a Visitas de docentes.');
         $this->assertSame('page', $link->getAttribute('aria-current'));
-    }
-
-    /**
-     * Una persona de cada rol, una docente desactivada y una visita por cada situación; el nombre
-     * de la persona visitante identifica cada visita.
-     *
-     * @return array<string, User>
-     */
-    private function world(): array
-    {
-        $people = [
-            'admin' => User::factory()->admin()->create(),
-            'dean' => User::factory()->authority()->create(),
-            'vice' => User::factory()->authority()->create(),
-            'ana' => User::factory()->teacher()->create(),
-            'beto' => User::factory()->teacher()->create(),
-            'carla' => User::factory()->teacher()->inactive()->create(),
-        ];
-
-        $visit = fn (string $name, string $responsible, ?string $creator = null) => Visit::factory()
-            ->for($people[$responsible], 'responsible')
-            ->for($people[$creator ?? $responsible], 'creator')
-            ->create(['visitor_name' => $name]);
-
-        $visit('de Ana', 'ana');
-        $visit('de Ana, registrada por el Decano', 'ana', 'dean');
-        $visit('de Beto', 'beto');
-        $visit('de Carla', 'carla');
-        $visit('del Decano', 'dean');
-        $visit('del Decano, registrada por el administrador', 'dean', 'admin');
-        $visit('de la Vicedecana', 'vice');
-        $visit('de Ana, eliminada', 'ana')->delete();
-
-        return $people;
     }
 
     private function page(User $user): HTMLDocument

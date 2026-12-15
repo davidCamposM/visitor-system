@@ -1,0 +1,156 @@
+{{--
+    Campos de una visita, los mismos al registrarla y al editarla (RF-05, RF-07, RF-08). Siguen el
+    orden del diseño (Fase 1, RF-05); el sexo va tras el nombre y el estado no se pide, porque se
+    calcula con las fechas. Parten con los datos de $visit (vacíos al registrar); tras un error,
+    con lo que se envió.
+
+    Necesita $visit y las opciones de VisitController@formOptions: $sexes, $statuses, $today,
+    $types y $programs.
+--}}
+@php
+    $optionClasses = 'flex cursor-pointer items-center gap-2.5 rounded-md border border-line bg-white px-3 py-2 hover:border-navy has-checked:border-navy has-checked:bg-navy-soft/25';
+    $inputClasses = 'size-4 shrink-0 accent-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy';
+
+    // Tras un error, las opciones muestran justo lo que se envió: una casilla desmarcada no se
+    // envía, y si se tomara lo guardado volvería a aparecer marcada.
+    $submitted = session()->hasOldInput();
+    $checkedSex = $submitted ? old('visitor_sex') : $visit->visitor_sex?->value;
+    $checkedTypes = $submitted ? (array) old('types', []) : $visit->types->pluck('code')->all();
+    $checkedProgram = $submitted ? old('postgraduate_program') : $visit->postgraduate_program?->value;
+@endphp
+
+<x-form.input name="visitor_name" label="Nombre de la persona visitante" :value="$visit->visitor_name" autocomplete="off" required />
+
+{{-- Una sola opción, ninguna marcada de antemano al registrar (pedido el 14-12-2026). --}}
+<fieldset id="visitor_sex" @if ($errors->has('visitor_sex')) aria-describedby="visitor_sex-error" @endif>
+    <legend class="font-bold text-ink">Sexo</legend>
+
+    <div class="mt-2 flex flex-wrap gap-2">
+        @foreach ($sexes as $sex)
+            <label class="{{ $optionClasses }}">
+                <input
+                    type="radio"
+                    name="visitor_sex"
+                    value="{{ $sex->value }}" @checked($checkedSex === $sex->value)
+                    required
+                    class="{{ $inputClasses }}"
+                >
+                <span>{{ $sex->label() }}</span>
+            </label>
+        @endforeach
+    </div>
+
+    @error('visitor_sex')
+        <p id="visitor_sex-error" class="mt-1.5 text-sm font-bold text-danger">{{ $message }}</p>
+    @enderror
+</fieldset>
+
+<x-form.input name="visitor_email" label="Correo electrónico" type="email" :value="$visit->visitor_email" autocomplete="off" required />
+
+{{-- El estado no se pide: se calcula con estas fechas (RF-07, cambiado el 14-12-2026). --}}
+<div>
+    <div class="grid gap-6 sm:grid-cols-2">
+        <x-form.input name="starts_on" label="Desde" type="date" :value="$visit->starts_on?->toDateString()" hint="Primer día de la visita." described-by="dates-status-note" required />
+        <x-form.input name="ends_on" label="Hasta" type="date" :value="$visit->ends_on?->toDateString()" hint="Último día; puede ser el mismo." described-by="dates-status-note" required />
+    </div>
+
+    <p id="dates-status-note" class="mt-2 text-sm text-muted">
+        El estado (Próxima, En curso o Finalizada) se calcula solo con estas fechas.
+    </p>
+
+    {{--
+        Estado que tendrá la visita según las fechas elegidas. resources/js/app.js muestra la
+        etiqueta que corresponde con la misma regla que VisitStatus::forDates; sin JavaScript no
+        aparece ninguna. aria-live anuncia el cambio.
+    --}}
+    <p
+        class="mt-2 text-sm"
+        aria-live="polite"
+        data-visit-status
+        data-today="{{ $today }}"
+        data-starts-on="starts_on"
+        data-ends-on="ends_on"
+    >
+        @foreach ($statuses as $status)
+            <span data-status="{{ $status->value }}" hidden @class([
+                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5',
+                'bg-navy-soft/45 text-navy-dark' => $status === App\Enums\VisitStatus::Upcoming,
+                'bg-leaf/12 text-leaf' => $status === App\Enums\VisitStatus::InProgress,
+                'bg-line text-ink' => $status === App\Enums\VisitStatus::Finished,
+            ])>
+                <span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>
+                <span>Estado: <strong>{{ $status->label() }}</strong></span>
+            </span>
+        @endforeach
+    </p>
+</div>
+
+{{-- Hasta dos tipos (RF-08). La elección de programa va bajo Postgrado. --}}
+<fieldset id="types" aria-describedby="types-hint{{ $errors->has('types') ? ' types-error' : '' }}">
+    <legend class="font-bold text-ink">Tipo</legend>
+    <p id="types-hint" class="mt-0.5 text-sm text-muted">Marca uno o dos.</p>
+
+    <div class="mt-2 space-y-2">
+        @foreach ($types as $type)
+            @php($isPostgraduate = $type->code === 'postgraduate')
+
+            <div>
+                <label class="{{ $optionClasses }}">
+                    <input
+                        type="checkbox"
+                        name="types[]"
+                        value="{{ $type->code }}" @checked(in_array($type->code, $checkedTypes, true))
+                        @if ($isPostgraduate) data-reveals="postgraduate-program" aria-controls="postgraduate-program" @endif
+                        class="{{ $inputClasses }}"
+                    >
+                    <span>{{ $type->name }}</span>
+                </label>
+
+                {{-- Sin JavaScript se ve siempre; con JavaScript, solo con Postgrado marcado (resources/js/app.js). --}}
+                @if ($isPostgraduate)
+                    <fieldset
+                        id="postgraduate-program"
+                        class="mt-2 ml-3 border-l-2 border-navy-soft py-1 pl-5"
+                        aria-describedby="postgraduate-program-hint{{ $errors->has('postgraduate_program') ? ' postgraduate_program-error' : '' }}"
+                    >
+                        <legend class="font-bold text-ink">Programa</legend>
+                        <p id="postgraduate-program-hint" class="mt-0.5 text-sm text-muted">
+                            Solo para Postgrado. Cuenta como un solo tipo, aunque elijas ambos programas.
+                        </p>
+
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            @foreach ($programs as $program)
+                                <label class="{{ $optionClasses }}">
+                                    <input
+                                        type="radio"
+                                        name="postgraduate_program"
+                                        value="{{ $program->value }}" @checked($checkedProgram === $program->value)
+                                        class="{{ $inputClasses }}"
+                                    >
+                                    <span>{{ $program->label() }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+
+                        @error('postgraduate_program')
+                            <p id="postgraduate_program-error" class="mt-1.5 text-sm font-bold text-danger">{{ $message }}</p>
+                        @enderror
+                    </fieldset>
+                @endif
+            </div>
+        @endforeach
+    </div>
+
+    @error('types')
+        <p id="types-error" class="mt-1.5 text-sm font-bold text-danger">{{ $message }}</p>
+    @enderror
+</fieldset>
+
+<x-form.input name="origin_institution" label="Institución de origen" :value="$visit->origin_institution" autocomplete="off" required />
+
+<x-form.textarea name="purpose" label="Objetivo de la visita" :value="$visit->purpose" rows="4" required />
+
+<div class="grid gap-6 sm:grid-cols-2">
+    <x-form.input name="country" label="País" :value="$visit->country" autocomplete="off" required />
+    <x-form.input name="location" label="Lugar en la Facultad" :value="$visit->location" autocomplete="off" required />
+</div>

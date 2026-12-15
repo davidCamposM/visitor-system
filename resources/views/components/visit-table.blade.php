@@ -38,7 +38,13 @@
                 @foreach ($visits as $visit)
                     <tr>
                         <th scope="row" class="px-4 py-3 align-top font-normal">
-                            <span class="block font-bold text-ink">{{ $visit->visitor_name }}</span>
+                            {{-- El nombre lleva al detalle de la visita (RF-06). --}}
+                            <span class="block font-bold">
+                                <a
+                                    href="{{ route('visits.show', $visit) }}"
+                                    class="text-navy underline underline-offset-4 hover:text-navy-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                                >{{ $visit->visitor_name }}</a>
+                            </span>
                             <span class="block text-sm text-muted">{{ $visit->origin_institution }}</span>
                             @if ($withResponsible)
                                 <span class="mt-1 block text-sm lg:hidden">A cargo de {{ $visit->responsible->name }}</span>

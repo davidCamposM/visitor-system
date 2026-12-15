@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Actions\CreateVisit;
+use App\Actions\UpdateVisit;
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use App\Http\Requests\StoreVisitRequest;
+use App\Http\Requests\UpdateVisitRequest;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitType;
@@ -26,6 +28,15 @@ class VisitController extends Controller
      * Visitas por página en los listados.
      */
     private const PER_PAGE = 20;
+
+    /**
+     * Nombre de cada listado, para el enlace "Volver a …" del detalle.
+     */
+    private const LIST_NAMES = [
+        'visits.mine' => 'Mis visitas',
+        'visits.teachers' => 'Visitas de docentes',
+        'admin.visits.index' => 'Todas las visitas',
+    ];
 
     /**
      * "Mis visitas" (RF-04, Fase 2): el entorno propio, es decir, las visitas en las que la
@@ -83,12 +94,8 @@ class VisitController extends Controller
             ->values();
 
         return view('visits.create', [
-            'sexes' => VisitorSex::cases(),
-            // Para mostrar el estado al elegir las fechas: etiquetas y el día de hoy en Chile.
-            'statuses' => VisitStatus::cases(),
-            'today' => now()->toDateString(),
-            'types' => VisitType::query()->orderBy('id')->get(),
-            'programs' => PostgraduateProgram::cases(),
+            'visit' => new Visit,
+            ...$this->formOptions(),
             'responsibles' => $responsibles,
             // Si la única opción es la propia cuenta (el docente), no hay nada que elegir.
             'choosesResponsible' => ! ($responsibles->count() === 1 && $responsibles->first()->is($user)),
@@ -114,6 +121,66 @@ class VisitController extends Controller
     }
 
     /**
+     * Detalle de una visita (RF-06), con todos sus datos. La ruta ya revisó que esté en el entorno
+     * de la cuenta (VisitPolicy@view).
+     */
+    public function show(Request $request, Visit $visit): View
+    {
+        $list = $this->listShowing($visit, $request->user());
+
+        return view('visits.show', [
+            'visit' => $visit->load(['types', 'responsible', 'creator']),
+            // "Volver" lleva al listado donde la persona ve esta visita.
+            'backUrl' => route($list),
+            'backLabel' => self::LIST_NAMES[$list],
+        ]);
+    }
+
+    /**
+     * Formulario "Editar visita" (RF-06): los campos de "Registrar visita" con los datos guardados.
+     * El responsable se muestra, pero no se cambia aquí.
+     */
+    public function edit(Visit $visit): View
+    {
+        return view('visits.edit', [
+            'visit' => $visit->load(['types', 'responsible']),
+            ...$this->formOptions(),
+        ]);
+    }
+
+    /**
+     * Guarda los cambios (RF-06). UpdateVisitRequest ya validó los datos con las reglas del
+     * registro; si algo falla, Laravel vuelve al formulario con los errores y lo escrito.
+     *
+     * Vuelve al detalle, que muestra la confirmación.
+     */
+    public function update(UpdateVisitRequest $request, Visit $visit, UpdateVisit $updateVisit): RedirectResponse
+    {
+        $updateVisit->handle($visit, $request->validated());
+
+        return redirect()
+            ->route('visits.show', $visit)
+            ->with('status', "Visita actualizada: {$visit->visitor_name} ({$visit->status->label()}).");
+    }
+
+    /**
+     * Opciones del formulario de una visita, las mismas al registrarla y al editarla.
+     *
+     * @return array<string, mixed>
+     */
+    private function formOptions(): array
+    {
+        return [
+            'sexes' => VisitorSex::cases(),
+            // Para mostrar el estado al elegir las fechas: etiquetas y el día de hoy en Chile.
+            'statuses' => VisitStatus::cases(),
+            'today' => now()->toDateString(),
+            'types' => VisitType::query()->orderBy('id')->get(),
+            'programs' => PostgraduateProgram::cases(),
+        ];
+    }
+
+    /**
      * Una página de un listado: primero la de fecha de inicio más reciente y, con la misma fecha,
      * la registrada después, para que el orden sea siempre el mismo y ninguna visita se repita ni
      * se pierda al cambiar de página. Los tipos, y lo que pida $with (por ejemplo, el
@@ -135,15 +202,16 @@ class VisitController extends Controller
     }
 
     /**
-     * Ruta del listado donde aparece una visita recién registrada, para que quien la registró la
-     * vea ahí.
+     * Ruta del listado donde la cuenta ve la visita: tras registrarla se vuelve ahí, y el detalle
+     * enlaza a él.
      */
     private function listShowing(Visit $visit, User $user): string
     {
         return match (true) {
             $user->can('viewAll', Visit::class) => 'admin.visits.index',
             $visit->responsible()->is($user) => 'visits.mine',
-            // Si no, es una autoridad que la asignó a un docente: VisitPolicy@assign no permite otra cosa.
+            // Si no, es una autoridad ante la visita de un docente: VisitPolicy no permite otra
+            // cosa, ni al asignar al registrar (assign) ni al consultar (view).
             default => 'visits.teachers',
         };
     }
