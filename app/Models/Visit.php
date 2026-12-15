@@ -6,6 +6,7 @@ use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
+use Carbon\CarbonInterface;
 use Database\Factories\VisitFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -137,6 +138,30 @@ class Visit extends Model
                 ->orWhereHas('responsible', fn (Builder $responsible) => $responsible->where('role', Role::Teacher))),
             Role::Teacher => $query->where('responsible_id', $user->id),
         };
+    }
+
+    /**
+     * Visitas que se solapan total o parcialmente con el período, días límite incluidos (RF-09).
+     * Es la única definición del filtro de fechas; la usan el listado y la exportación.
+     *
+     * - Solo Desde: las que terminan ese día o después.
+     * - Solo Hasta: las que empiezan ese día o antes.
+     * - Ambas: las que empiezan hasta Hasta y terminan desde Desde. Así, la visita del 28-nov al
+     *   3-dic aparece al filtrar diciembre.
+     * - Ninguna: no filtra.
+     *
+     * Que Desde no sea posterior a Hasta lo valida quien recibe el formulario. Las columnas son
+     * de tipo fecha, así que se comparan tal cual (sin DATE()) y la consulta usa el índice
+     * (starts_on, ends_on) (RNF-05).
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function overlapping(Builder $query, ?CarbonInterface $from, ?CarbonInterface $to): void
+    {
+        $query
+            ->when($from, fn (Builder $query) => $query->where('ends_on', '>=', $from->toDateString()))
+            ->when($to, fn (Builder $query) => $query->where('starts_on', '<=', $to->toDateString()));
     }
 
     /**

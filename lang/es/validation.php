@@ -211,6 +211,15 @@ return [
             'required' => 'Elige a la persona responsable.',
             'assignable' => 'Elige a la persona responsable de la lista.',
         ],
+
+        // Filtros de los listados (VisitFilterRequest).
+        'desde' => [
+            'date_format' => 'Escribe una fecha válida.',
+        ],
+        'hasta' => [
+            'date_format' => 'Escribe una fecha válida.',
+            'after_or_equal' => 'Hasta no puede ser anterior a Desde.',
+        ],
     ],
 
     /*
@@ -245,6 +254,10 @@ return [
         'country' => 'país',
         'location' => 'lugar en la Facultad',
         'responsible_id' => 'responsable',
+
+        // Filtros de los listados.
+        'desde' => 'Desde',
+        'hasta' => 'Hasta',
     ],
 
 ];

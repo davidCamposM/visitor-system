@@ -29,6 +29,7 @@ class VisitTablesTest extends TestCase
         'database/migrations/2026_12_14_153303_fill_visit_types_catalog.php',
         'database/migrations/2026_12_14_160428_add_visitor_sex_to_visits_table.php',
         'database/migrations/2026_12_14_162259_remove_status_from_visits_table.php',
+        'database/migrations/2026_12_15_155540_add_list_order_index_to_visits_table.php',
     ];
 
     /**
@@ -116,12 +117,15 @@ class VisitTablesTest extends TestCase
     }
 
     /**
-     * RNF-05: índices para los filtros por fecha y para las visitas de cada responsable.
+     * RNF-05: índices para los filtros por fecha y para las visitas de cada responsable, en el
+     * orden de "Mis visitas" (paso 5.3). Ese índice sirve también a la clave foránea, así que no
+     * queda otro solo para ella.
      */
     public function test_visits_are_indexed_for_the_date_filters_and_the_responsible(): void
     {
         $this->assertTrue(Schema::hasIndex('visits', ['starts_on', 'ends_on']));
-        $this->assertTrue(Schema::hasIndex('visits', ['responsible_id']));
+        $this->assertTrue(Schema::hasIndex('visits', ['responsible_id', 'starts_on']));
+        $this->assertFalse(Schema::hasIndex('visits', ['responsible_id']));
     }
 
     /**

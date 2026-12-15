@@ -5,6 +5,36 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 
 ## [Sin publicar]
 
+## [0.5.0] - 2026-12-15
+
+### Módulo 5 — Filtros por fecha
+
+#### Agregado
+- Filtros Desde y Hasta en "Mis visitas", "Visitas de docentes" y "Todas las visitas" (RF-09).
+  Muestran las visitas que coinciden con el período, aunque sea en parte: la visita del 28 de
+  noviembre al 3 de diciembre aparece al filtrar diciembre. Se puede usar solo Desde o solo
+  Hasta.
+- El resumen nombra el período ("3 visitas a tu cargo entre el 1 dic. 2026 y el 31 dic.
+  2026."), y un período sin visitas lo dice y sugiere otro o limpiar los filtros.
+- Los filtros van en la dirección de la página: se conservan al cambiar de página y se pueden
+  guardar como favorito. "Limpiar filtros" los quita.
+- Si Hasta es anterior a Desde, o una fecha no sirve, el error aparece junto al campo y el
+  listado se muestra sin filtrar.
+
+#### Cambiado
+- Los totales de los listados se leen con separador de miles ("19.619 visitas").
+
+#### Rendimiento
+- Medido con el volumen acordado, 20.000 visitas de 10 años (RNF-05): cada listado responde
+  en menos de 80 ms, con y sin filtros, también en la última página. La meta es 2 s.
+- Volumen de prueba (`VolumeSeeder`) para la base de pruebas: siempre los mismos datos, se
+  carga de nuevo sin duplicarse y se quita sin tocar nada más. Nunca se carga en producción.
+- Índice nuevo para "Mis visitas", que se lee ya ordenada sin recorrer todas las visitas de la
+  persona.
+- Las pruebas miden los listados con 20.000 visitas en cada ejecución y fallan si una página
+  carga las relaciones fila por fila (consultas N+1). En producción, una página que tarda más
+  de 2 s, o que carga así sus relaciones, queda anotada en el registro.
+
 ## [0.4.0] - 2026-12-15
 
 ### Módulo 4 — Listado y gestión por rol
