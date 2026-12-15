@@ -20,7 +20,16 @@
     {{-- Confirmación tras registrar (RF-04) o eliminar (RF-06) una visita. --}}
     <x-status class="mt-6" />
 
-    @if ($visits->total() === 0)
+    {{-- RF-09: filtros Desde y Hasta; $period describe el período filtrado, o es null. --}}
+    <x-visit-filters :filter="$filter" />
+    @php($period = $filter->period())
+
+    @if ($visits->total() === 0 && $filter->isActive())
+        <div class="mt-8 max-w-prose">
+            <p class="text-lg font-bold">Ninguna visita a tu cargo coincide con esas fechas.</p>
+            <p class="mt-1 text-muted">Prueba con otro período o limpia los filtros.</p>
+        </div>
+    @elseif ($visits->total() === 0)
         <div class="mt-8 max-w-prose">
             <p class="text-lg font-bold">Todavía no tienes visitas a tu cargo.</p>
             <p class="mt-1 text-muted">
@@ -28,8 +37,8 @@
             </p>
         </div>
     @else
-        <p class="mt-3 max-w-prose text-lg text-muted">
-            {{ $visits->total() }} {{ $visits->total() === 1 ? 'visita' : 'visitas' }} a tu cargo.
+        <p class="mt-6 max-w-prose text-lg text-muted">
+            {{ $visits->total() }} {{ $visits->total() === 1 ? 'visita' : 'visitas' }} a tu cargo{{ $period ? " {$period}" : '' }}.
         </p>
 
         <x-visit-table :visits="$visits" caption="Mis visitas, de la fecha de inicio más reciente a la más antigua" />

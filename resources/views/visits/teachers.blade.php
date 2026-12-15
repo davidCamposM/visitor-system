@@ -20,7 +20,16 @@
     {{-- Confirmación tras registrar una visita para un docente (RF-04) o eliminarla (RF-06). --}}
     <x-status class="mt-6" />
 
-    @if ($visits->total() === 0)
+    {{-- RF-09: filtros Desde y Hasta; $period describe el período filtrado, o es null. --}}
+    <x-visit-filters :filter="$filter" />
+    @php($period = $filter->period())
+
+    @if ($visits->total() === 0 && $filter->isActive())
+        <div class="mt-8 max-w-prose">
+            <p class="text-lg font-bold">Ninguna visita a cargo de docentes coincide con esas fechas.</p>
+            <p class="mt-1 text-muted">Prueba con otro período o limpia los filtros.</p>
+        </div>
+    @elseif ($visits->total() === 0)
         <div class="mt-8 max-w-prose">
             <p class="text-lg font-bold">Todavía no hay visitas a cargo de docentes.</p>
             <p class="mt-1 text-muted">
@@ -29,8 +38,8 @@
             </p>
         </div>
     @else
-        <p class="mt-3 max-w-prose text-lg text-muted">
-            {{ $visits->total() }} {{ $visits->total() === 1 ? 'visita' : 'visitas' }} a cargo de docentes.
+        <p class="mt-6 max-w-prose text-lg text-muted">
+            {{ $visits->total() }} {{ $visits->total() === 1 ? 'visita' : 'visitas' }} a cargo de docentes{{ $period ? " {$period}" : '' }}.
         </p>
 
         <x-visit-table

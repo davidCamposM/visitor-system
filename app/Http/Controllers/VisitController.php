@@ -11,6 +11,7 @@ use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use App\Http\Requests\StoreVisitRequest;
 use App\Http\Requests\UpdateVisitRequest;
+use App\Http\Requests\VisitFilterRequest;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitType;
@@ -41,9 +42,9 @@ class VisitController extends Controller
 
     /**
      * "Mis visitas" (RF-04, Fase 2): el entorno propio, es decir, las visitas en las que la
-     * persona es responsable, también las que registró otra cuenta.
+     * persona es responsable, también las que registró otra cuenta. Se filtra por fechas (RF-09).
      */
-    public function mine(Request $request): View
+    public function mine(VisitFilterRequest $request): View
     {
         $user = $request->user();
 
@@ -51,32 +52,32 @@ class VisitController extends Controller
         // se aplica igual porque es la regla única de permisos: si cambia, este listado la sigue.
         $query = Visit::query()->visibleTo($user)->whereBelongsTo($user, 'responsible');
 
-        return view('visits.mine', ['visits' => $this->listPage($query)]);
+        return view('visits.mine', ['visits' => $this->listPage($query, $request), 'filter' => $request]);
     }
 
     /**
      * "Visitas de docentes" (Fase 2): para las autoridades, las visitas a cargo de cualquier
      * docente según su rol actual, también las de cuentas desactivadas. Las propias de la
-     * autoridad están en "Mis visitas".
+     * autoridad están en "Mis visitas". Se filtra por fechas (RF-09).
      */
-    public function teachers(Request $request): View
+    public function teachers(VisitFilterRequest $request): View
     {
         $query = Visit::query()
             ->visibleTo($request->user())
             ->whereRelation('responsible', 'role', Role::Teacher);
 
-        return view('visits.teachers', ['visits' => $this->listPage($query, with: ['responsible'])]);
+        return view('visits.teachers', ['visits' => $this->listPage($query, $request, with: ['responsible']), 'filter' => $request]);
     }
 
     /**
      * "Todas las visitas" (Fase 2, Administración): para el administrador, todas las visitas, sea
-     * quien sea su responsable.
+     * quien sea su responsable. Se filtra por fechas (RF-09).
      */
-    public function all(Request $request): View
+    public function all(VisitFilterRequest $request): View
     {
         $query = Visit::query()->visibleTo($request->user());
 
-        return view('visits.all', ['visits' => $this->listPage($query, with: ['responsible'])]);
+        return view('visits.all', ['visits' => $this->listPage($query, $request, with: ['responsible']), 'filter' => $request]);
     }
 
     /**
@@ -209,18 +210,20 @@ class VisitController extends Controller
      * la registrada después, para que el orden sea siempre el mismo y ninguna visita se repita ni
      * se pierda al cambiar de página. Los tipos, y lo que pida $with (por ejemplo, el
      * responsable), se cargan en una sola consulta para toda la página, no uno por visita.
+     * Se aplican los filtros de fechas, y los enlaces de las páginas los conservan (RF-09).
      *
      * @param  Builder<Visit>  $query
      * @param  list<string>  $with
      * @return LengthAwarePaginator<int, Visit>
      */
-    private function listPage(Builder $query, array $with = []): LengthAwarePaginator
+    private function listPage(Builder $query, VisitFilterRequest $filter, array $with = []): LengthAwarePaginator
     {
-        return $query
+        return $filter->apply($query)
             ->with(['types', ...$with])
             ->orderByDesc('starts_on')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE)
+            ->withQueryString()
             // Pocas páginas a cada lado de la actual, para que la navegación quepa en el teléfono.
             ->onEachSide(1);
     }
