@@ -5,6 +5,46 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 
 ## [Sin publicar]
 
+## [0.4.0] - 2026-12-15
+
+### Módulo 4 — Listado y gestión por rol
+
+#### Agregado
+- "Mis visitas": las visitas del propio entorno, 20 por página, la más reciente primero, con
+  el botón "Registrar visita".
+- "Visitas de docentes", para autoridades: las visitas de todos los docentes, también las de
+  cuentas desactivadas, con su responsable.
+- "Todas las visitas", para el administrador (adelantada del módulo 6, decidido el 15-12-2026).
+- La pantalla principal lleva a cada rol a su listado, y tras registrar una visita se vuelve al
+  listado donde aparece.
+- Detalle de cada visita, con todos sus datos y quién la registró; los nombres de los listados
+  llevan a él.
+- Edición de visitas con los mismos campos y validaciones del registro; el responsable no
+  cambia (RF-06).
+- Eliminación recuperable: una página pide confirmarla y la visita sale de los listados, pero
+  queda guardada con quién la eliminó y cuándo (RF-06). "Todas las visitas" aclara que su
+  total no cuenta las eliminadas.
+
+#### Cambiado
+- Logo oficial de la Facultad en lugar del árbol: escudo y nombre de la Universidad de
+  Concepción con el puma. Su azul, `#1C3459`, pasa a ser el color del sistema (antes
+  `#223C6A`); el encabezado y el ícono de la pestaña muestran el escudo.
+- Pantalla de entrada en dos mitades: el panel azul con el logo, siempre a la izquierda
+  (también en el teléfono y la tablet), y el formulario a la derecha.
+- El menú pasa a su propia fila, bajo el nombre del sistema, para que quepan las pantallas de
+  cada rol.
+
+#### Seguridad
+- Cada rol ve y gestiona solo su alcance, comprobado en el servidor (`Visit::visibleTo`,
+  `VisitPolicy`; RF-03, RF-06, RNF-01):
+  - el docente, sus propias visitas;
+  - cada autoridad, las suyas y las de todos los docentes, nunca las de la otra autoridad;
+  - el administrador, todas.
+- Fuera del alcance, 403 aunque se escriba la dirección a mano; una visita eliminada o
+  inexistente, 404.
+- Pruebas de la matriz de permisos completa (cada rol × cada acción) y de todas las rutas: una
+  ruta nueva sin inicio de sesión o sin permiso declarado hace fallar las pruebas (RNF-01).
+
 ## [0.3.0] - 2026-12-15
 
 ### Módulo 3 — Registro de visitas
