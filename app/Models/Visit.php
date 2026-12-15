@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use App\Enums\PostgraduateProgram;
+use App\Enums\Role;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use Database\Factories\VisitFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -62,6 +65,34 @@ class Visit extends Model
     protected function status(): Attribute
     {
         return Attribute::get(fn () => VisitStatus::forDates($this->starts_on, $this->ends_on));
+    }
+
+    /**
+     * Visitas que la cuenta puede consultar, editar y eliminar: su "entorno" (RF-03, RF-06). Es
+     * la única definición; la usan los listados, el detalle, la edición, la eliminación y la
+     * exportación. Las visitas eliminadas quedan fuera (SoftDeletes).
+     *
+     * - Administrador: todas.
+     * - Autoridad: las suyas y las de cualquier docente, según el rol actual del responsable;
+     *   nunca las de la otra autoridad.
+     * - Docente: solo las suyas, aunque las haya registrado otra persona.
+     *
+     * Si se agrega un rol, `match` falla en vez de mostrar visitas por descuido.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, User $user): void
+    {
+        match ($user->role) {
+            Role::Admin => null,
+            // Agrupado para que "o de un docente" nunca anule otras condiciones de la consulta.
+            // Laravel ya agrupa las condiciones de un scope; aquí además queda explícito.
+            Role::Authority => $query->where(fn (Builder $query) => $query
+                ->where('responsible_id', $user->id)
+                ->orWhereHas('responsible', fn (Builder $responsible) => $responsible->where('role', Role::Teacher))),
+            Role::Teacher => $query->where('responsible_id', $user->id),
+        };
     }
 
     /**
