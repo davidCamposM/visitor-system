@@ -62,11 +62,13 @@ class AccountAdministrationAccessTest extends TestCase
     public function test_only_administrators_see_the_link_in_the_header(): void
     {
         $this->actingAs(User::factory()->admin()->create())
+            ->followingRedirects()
             ->get('/')
             ->assertSee('href="'.url('/admin/usuarios').'"', false);
 
         foreach ([Role::Authority, Role::Teacher] as $role) {
             $this->actingAs(User::factory()->create(['role' => $role]))
+                ->followingRedirects()
                 ->get('/')
                 ->assertOk()
                 ->assertDontSee('/admin/usuarios');

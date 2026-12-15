@@ -9,7 +9,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * RF-03: quién registra visitas y a quién puede asignarlas cada rol, probado sin pasar por HTTP.
+ * RF-03: quién registra visitas, a quién puede asignarlas cada rol y qué listados tiene cada
+ * uno, probado sin pasar por HTTP.
  *
  * Fase 2, "Registrar y asignar": el docente, para sí mismo; la autoridad, para sí misma o para
  * cualquier docente; el administrador, para quien elija. El administrador nunca es responsable y
@@ -21,6 +22,34 @@ class VisitPolicyTest extends TestCase
     public function test_every_role_can_register_visits(Role $role): void
     {
         $this->assertTrue((new VisitPolicy)->create($this->account($role, id: 1)));
+    }
+
+    /**
+     * Qué listados tiene cada rol (Fase 2, pantallas): "Mis visitas" es el entorno propio, así que
+     * solo lo tiene quien puede ser responsable (nunca el administrador); "Visitas de docentes" es
+     * de las autoridades y "Todas las visitas", del administrador.
+     *
+     * @param  array{bool, bool, bool}  $expected  [Mis visitas, Visitas de docentes, Todas las visitas]
+     */
+    #[DataProvider('listsByRole')]
+    public function test_each_role_has_its_lists(Role $role, array $expected): void
+    {
+        $user = $this->account($role, id: 1);
+        $policy = new VisitPolicy;
+
+        $this->assertSame($expected, [$policy->viewOwn($user), $policy->viewTeachers($user), $policy->viewAll($user)]);
+    }
+
+    /**
+     * @return array<string, array{Role, array{bool, bool, bool}}>
+     */
+    public static function listsByRole(): array
+    {
+        return [
+            'docente: solo Mis visitas' => [Role::Teacher, [true, false, false]],
+            'autoridad: Mis visitas y Visitas de docentes' => [Role::Authority, [true, true, false]],
+            'administrador: solo Todas las visitas' => [Role::Admin, [false, false, true]],
+        ];
     }
 
     #[DataProvider('assignments')]

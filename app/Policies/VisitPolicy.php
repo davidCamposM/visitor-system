@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Models\Visit;
 
 /**
  * Quién puede hacer qué con las visitas (RF-03, tabla de permisos de la Fase 2).
@@ -14,6 +15,63 @@ use App\Models\User;
  */
 class VisitPolicy
 {
+    /**
+     * Ver "Mis visitas", el entorno propio: las visitas en las que la cuenta es responsable. Solo
+     * lo tiene quien puede ser responsable (ver assign()): docentes y autoridades, nunca el
+     * administrador. Si se agrega un rol, `match` falla en vez de abrirle la pantalla por descuido.
+     */
+    public function viewOwn(User $user): bool
+    {
+        return match ($user->role) {
+            Role::Teacher, Role::Authority => true,
+            Role::Admin => false,
+        };
+    }
+
+    /**
+     * Ver "Visitas de docentes": las autoridades, que gestionan las visitas de todos los docentes
+     * (Fase 2). El administrador las ve en "Todas las visitas".
+     */
+    public function viewTeachers(User $user): bool
+    {
+        return $user->role === Role::Authority;
+    }
+
+    /**
+     * Ver "Todas las visitas": solo el administrador (Fase 2, Administración).
+     */
+    public function viewAll(User $user): bool
+    {
+        return $user->role === Role::Admin;
+    }
+
+    /**
+     * Consultar una visita: solo si está en el entorno de la cuenta (RF-03). La regla no se repite
+     * aquí: se le pregunta a Visit::visibleTo(), su única definición, la misma de los listados.
+     * Una visita eliminada no está en ningún entorno.
+     */
+    public function view(User $user, Visit $visit): bool
+    {
+        return Visit::query()->visibleTo($user)->whereKey($visit->getKey())->exists();
+    }
+
+    /**
+     * Editar una visita: en la Fase 2, cada rol edita las mismas visitas que consulta (RF-06).
+     */
+    public function update(User $user, Visit $visit): bool
+    {
+        return $this->view($user, $visit);
+    }
+
+    /**
+     * Eliminar una visita: también las mismas que consulta (RF-06). La eliminación es recuperable;
+     * recuperarla es otra acción (restore, módulo 6).
+     */
+    public function delete(User $user, Visit $visit): bool
+    {
+        return $this->view($user, $visit);
+    }
+
     /**
      * Registrar visitas: todos los roles. A quién se asigna cada una lo decide assign().
      */

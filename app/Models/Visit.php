@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use App\Enums\PostgraduateProgram;
+use App\Enums\Role;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use Database\Factories\VisitFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -62,6 +65,78 @@ class Visit extends Model
     protected function status(): Attribute
     {
         return Attribute::get(fn () => VisitStatus::forDates($this->starts_on, $this->ends_on));
+    }
+
+    /**
+     * Fechas para leer en los listados, sin repetir el mes ni el año cuando Desde y Hasta los
+     * comparten: "16 dic. 2026", "16 al 18 dic. 2026", "28 nov. al 3 dic. 2026" o
+     * "28 dic. 2026 al 3 ene. 2027". Los meses salen en el idioma del sistema (español).
+     *
+     * @return Attribute<string, never>
+     */
+    protected function periodLabel(): Attribute
+    {
+        return Attribute::get(function () {
+            [$from, $to] = [$this->starts_on, $this->ends_on];
+            $end = $to->translatedFormat('j M Y');
+
+            if ($from->isSameDay($to)) {
+                return $end;
+            }
+
+            $start = match (true) {
+                $from->isSameMonth($to) => $from->format('j'),
+                $from->isSameYear($to) => $from->translatedFormat('j M'),
+                default => $from->translatedFormat('j M Y'),
+            };
+
+            return "{$start} al {$end}";
+        });
+    }
+
+    /**
+     * Tipos para leer (RF-08), en el orden del catálogo y con el programa junto a Postgrado:
+     * ["Postgrado (Magíster)", "Seminario"]. Conviene cargar antes los tipos con `with('types')`.
+     *
+     * @return Attribute<list<string>, never>
+     */
+    protected function typeLabels(): Attribute
+    {
+        return Attribute::get(fn () => $this->types
+            ->sortBy('id')
+            ->map(fn (VisitType $type) => $type->code === 'postgraduate' && $this->postgraduate_program
+                ? "{$type->name} ({$this->postgraduate_program->label()})"
+                : $type->name)
+            ->values()
+            ->all());
+    }
+
+    /**
+     * Visitas que la cuenta puede consultar, editar y eliminar: su "entorno" (RF-03, RF-06). Es
+     * la única definición; la usan los listados, el detalle, la edición, la eliminación y la
+     * exportación. Las visitas eliminadas quedan fuera (SoftDeletes).
+     *
+     * - Administrador: todas.
+     * - Autoridad: las suyas y las de cualquier docente, según el rol actual del responsable;
+     *   nunca las de la otra autoridad.
+     * - Docente: solo las suyas, aunque las haya registrado otra persona.
+     *
+     * Si se agrega un rol, `match` falla en vez de mostrar visitas por descuido.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, User $user): void
+    {
+        match ($user->role) {
+            Role::Admin => null,
+            // Agrupado para que "o de un docente" nunca anule otras condiciones de la consulta.
+            // Laravel ya agrupa las condiciones de un scope; aquí además queda explícito.
+            Role::Authority => $query->where(fn (Builder $query) => $query
+                ->where('responsible_id', $user->id)
+                ->orWhereHas('responsible', fn (Builder $responsible) => $responsible->where('role', Role::Teacher))),
+            Role::Teacher => $query->where('responsible_id', $user->id),
+        };
     }
 
     /**

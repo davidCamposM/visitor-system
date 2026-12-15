@@ -1,0 +1,37 @@
+{{--
+    "Mis visitas" (RF-04, Fase 2): la pantalla principal de docentes y autoridades. Muestra su
+    entorno propio, es decir, las visitas en las que figuran como responsables.
+--}}
+<x-layouts.app title="Mis visitas">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <h1 class="text-3xl font-bold text-ink">Mis visitas</h1>
+
+        {{-- RF-04: el botón "Registrar visita" abre el formulario. --}}
+        @can('create', App\Models\Visit::class)
+            <a
+                href="{{ route('visits.create') }}"
+                class="inline-flex items-center justify-center rounded-md bg-navy px-4 py-2 font-bold text-white hover:bg-navy-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+            >
+                Registrar visita
+            </a>
+        @endcan
+    </div>
+
+    {{-- Confirmación tras registrar (RF-04) o eliminar (RF-06) una visita. --}}
+    <x-status class="mt-6" />
+
+    @if ($visits->total() === 0)
+        <div class="mt-8 max-w-prose">
+            <p class="text-lg font-bold">Todavía no tienes visitas a tu cargo.</p>
+            <p class="mt-1 text-muted">
+                Aquí aparecerán las que registres para ti y las que otra persona registre a tu nombre.
+            </p>
+        </div>
+    @else
+        <p class="mt-3 max-w-prose text-lg text-muted">
+            {{ $visits->total() }} {{ $visits->total() === 1 ? 'visita' : 'visitas' }} a tu cargo.
+        </p>
+
+        <x-visit-table :visits="$visits" caption="Mis visitas, de la fecha de inicio más reciente a la más antigua" />
+    @endif
+</x-layouts.app>

@@ -49,7 +49,7 @@ class InactiveAccountTest extends TestCase
         $user = User::factory()->create();
 
         $this->post('/login', ['email' => $user->email, 'password' => 'password']);
-        $this->get('/')->assertOk();
+        $this->followingRedirects()->get('/')->assertOk();
 
         // La administración desactiva la cuenta desde otra sesión.
         User::whereKey($user->id)->update(['is_active' => false]);

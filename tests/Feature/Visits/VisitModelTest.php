@@ -11,6 +11,7 @@ use App\Models\Visit;
 use App\Models\VisitType;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class VisitModelTest extends TestCase
@@ -128,6 +129,44 @@ class VisitModelTest extends TestCase
         $this->travelTo(CarbonImmutable::parse('2026-12-15 02:00', 'UTC'));
 
         $this->assertSame(VisitStatus::Upcoming, $visit->fresh()->status);
+    }
+
+    /**
+     * Las fechas en palabras, como se leen en los listados: el mes y el año no se repiten cuando
+     * Desde y Hasta los comparten. El tercer caso es el ejemplo del diseño (RF-09).
+     */
+    #[DataProvider('periods')]
+    public function test_dates_are_written_for_reading(string $startsOn, string $endsOn, string $expected): void
+    {
+        $this->assertSame($expected, (new Visit(['starts_on' => $startsOn, 'ends_on' => $endsOn]))->period_label);
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function periods(): array
+    {
+        return [
+            'un solo día' => ['2026-12-16', '2026-12-16', '16 dic. 2026'],
+            'días del mismo mes' => ['2026-12-16', '2026-12-18', '16 al 18 dic. 2026'],
+            'meses distintos' => ['2026-11-28', '2026-12-03', '28 nov. al 3 dic. 2026'],
+            'años distintos' => ['2026-12-28', '2027-01-03', '28 dic. 2026 al 3 ene. 2027'],
+            'el mismo mes de años distintos' => ['2026-12-28', '2027-12-03', '28 dic. 2026 al 3 dic. 2027'],
+        ];
+    }
+
+    /**
+     * RF-08: los tipos en el orden del catálogo, con el programa junto a Postgrado.
+     */
+    public function test_types_are_written_in_catalog_order_with_the_program(): void
+    {
+        $postgraduate = Visit::factory()
+            ->ofTypes('seminar', 'postgraduate')
+            ->create(['postgraduate_program' => PostgraduateProgram::Both]);
+        $other = Visit::factory()->ofTypes('other', 'undergraduate')->create();
+
+        $this->assertSame(['Postgrado (Ambos programas)', 'Seminario'], $postgraduate->type_labels);
+        $this->assertSame(['Pregrado', 'Otros'], $other->type_labels);
     }
 
     /**

@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\VisitController;
 use App\Models\User;
 use App\Models\Visit;
@@ -17,8 +18,8 @@ Route::middleware('guest')->group(function () {
 
 // Todo lo demás exige haber iniciado sesión: un invitado es enviado al login.
 Route::middleware('auth')->group(function () {
-    // Página de inicio provisional: cambiará cuando exista el listado de visitas.
-    Route::view('/', 'home')->name('home');
+    // Lleva a cada persona a su pantalla principal; cada pantalla declara su propio permiso.
+    Route::get('/', HomeController::class)->name('home');
 
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
@@ -31,6 +32,14 @@ Route::middleware('auth')->group(function () {
 
     // Visitas (RF-03 a RF-08). Como en la administración, cada ruta declara su permiso
     // (VisitPolicy) con ->can().
+    Route::get('mis-visitas', [VisitController::class, 'mine'])
+        ->name('visits.mine')
+        ->can('viewOwn', Visit::class);
+
+    Route::get('visitas-de-docentes', [VisitController::class, 'teachers'])
+        ->name('visits.teachers')
+        ->can('viewTeachers', Visit::class);
+
     Route::get('visitas/registrar', [VisitController::class, 'create'])
         ->name('visits.create')
         ->can('create', Visit::class);
@@ -39,9 +48,43 @@ Route::middleware('auth')->group(function () {
         ->name('visits.store')
         ->can('create', Visit::class);
 
-    // Administración (RF-02). Cada ruta declara su permiso con ->can(): si la Policy
-    // lo niega, Laravel responde 403 antes de llegar al controlador.
+    // {visit} se convierte en la visita antes de revisar el permiso: 404 si no existe o está
+    // eliminada, 403 si está fuera del entorno de la cuenta. Solo números, para que
+    // "visitas/registrar" nunca se confunda con una visita.
+    Route::get('visitas/{visit}', [VisitController::class, 'show'])
+        ->name('visits.show')
+        ->can('view', 'visit')
+        ->whereNumber('visit');
+
+    Route::get('visitas/{visit}/editar', [VisitController::class, 'edit'])
+        ->name('visits.edit')
+        ->can('update', 'visit')
+        ->whereNumber('visit');
+
+    Route::put('visitas/{visit}', [VisitController::class, 'update'])
+        ->name('visits.update')
+        ->can('update', 'visit')
+        ->whereNumber('visit');
+
+    // Eliminar: primero una página que pide confirmarlo; su formulario envía el DELETE.
+    Route::get('visitas/{visit}/eliminar', [VisitController::class, 'delete'])
+        ->name('visits.delete')
+        ->can('delete', 'visit')
+        ->whereNumber('visit');
+
+    Route::delete('visitas/{visit}', [VisitController::class, 'destroy'])
+        ->name('visits.destroy')
+        ->can('delete', 'visit')
+        ->whereNumber('visit');
+
+    // Administración: visitas y cuentas (RF-02, Fase 2). Cada ruta declara su permiso con
+    // ->can(): si la Policy lo niega, Laravel responde 403 antes de llegar al controlador.
     Route::prefix('admin')->name('admin.')->group(function () {
+        // "Todas las visitas".
+        Route::get('visitas', [VisitController::class, 'all'])
+            ->name('visits.index')
+            ->can('viewAll', Visit::class);
+
         Route::get('usuarios', [UserController::class, 'index'])
             ->name('users.index')
             ->can('viewAny', User::class);

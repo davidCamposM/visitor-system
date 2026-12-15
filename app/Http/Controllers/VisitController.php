@@ -3,15 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Actions\CreateVisit;
+use App\Actions\DeleteVisit;
+use App\Actions\UpdateVisit;
 use App\Enums\PostgraduateProgram;
+use App\Enums\Role;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use App\Http\Requests\StoreVisitRequest;
+use App\Http\Requests\UpdateVisitRequest;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitType;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 /**
@@ -19,6 +25,60 @@ use Illuminate\View\View;
  */
 class VisitController extends Controller
 {
+    /**
+     * Visitas por página en los listados.
+     */
+    private const PER_PAGE = 20;
+
+    /**
+     * Nombre de cada listado, para el enlace "Volver a …" del detalle.
+     */
+    private const LIST_NAMES = [
+        'visits.mine' => 'Mis visitas',
+        'visits.teachers' => 'Visitas de docentes',
+        'admin.visits.index' => 'Todas las visitas',
+    ];
+
+    /**
+     * "Mis visitas" (RF-04, Fase 2): el entorno propio, es decir, las visitas en las que la
+     * persona es responsable, también las que registró otra cuenta.
+     */
+    public function mine(Request $request): View
+    {
+        $user = $request->user();
+
+        // Las propias siempre están en el alcance del rol, así que aquí visibleTo no quita nada;
+        // se aplica igual porque es la regla única de permisos: si cambia, este listado la sigue.
+        $query = Visit::query()->visibleTo($user)->whereBelongsTo($user, 'responsible');
+
+        return view('visits.mine', ['visits' => $this->listPage($query)]);
+    }
+
+    /**
+     * "Visitas de docentes" (Fase 2): para las autoridades, las visitas a cargo de cualquier
+     * docente según su rol actual, también las de cuentas desactivadas. Las propias de la
+     * autoridad están en "Mis visitas".
+     */
+    public function teachers(Request $request): View
+    {
+        $query = Visit::query()
+            ->visibleTo($request->user())
+            ->whereRelation('responsible', 'role', Role::Teacher);
+
+        return view('visits.teachers', ['visits' => $this->listPage($query, with: ['responsible'])]);
+    }
+
+    /**
+     * "Todas las visitas" (Fase 2, Administración): para el administrador, todas las visitas, sea
+     * quien sea su responsable.
+     */
+    public function all(Request $request): View
+    {
+        $query = Visit::query()->visibleTo($request->user());
+
+        return view('visits.all', ['visits' => $this->listPage($query, with: ['responsible'])]);
+    }
+
     /**
      * Formulario "Registrar visita" (RF-04).
      */
@@ -35,12 +95,8 @@ class VisitController extends Controller
             ->values();
 
         return view('visits.create', [
-            'sexes' => VisitorSex::cases(),
-            // Para mostrar el estado al elegir las fechas: etiquetas y el día de hoy en Chile.
-            'statuses' => VisitStatus::cases(),
-            'today' => now()->toDateString(),
-            'types' => VisitType::query()->orderBy('id')->get(),
-            'programs' => PostgraduateProgram::cases(),
+            'visit' => new Visit,
+            ...$this->formOptions(),
             'responsibles' => $responsibles,
             // Si la única opción es la propia cuenta (el docente), no hay nada que elegir.
             'choosesResponsible' => ! ($responsibles->count() === 1 && $responsibles->first()->is($user)),
@@ -53,14 +109,134 @@ class VisitController extends Controller
      * Guarda la visita (RF-04). StoreVisitRequest ya validó los datos (RF-03, RF-05, RF-08); si
      * algo falla, Laravel vuelve al formulario con los errores y lo escrito.
      *
-     * Vuelve a la pantalla principal mientras no exista el listado de visitas (módulo 4).
+     * Vuelve al listado donde aparece la visita, que muestra la confirmación.
      */
     public function store(StoreVisitRequest $request, CreateVisit $createVisit): RedirectResponse
     {
-        $visit = $createVisit->handle($request->user(), $request->validated());
+        $user = $request->user();
+        $visit = $createVisit->handle($user, $request->validated());
 
         return redirect()
-            ->route('home')
+            ->route($this->listShowing($visit, $user))
             ->with('status', "Visita registrada: {$visit->visitor_name} ({$visit->status->label()}).");
+    }
+
+    /**
+     * Detalle de una visita (RF-06), con todos sus datos. La ruta ya revisó que esté en el entorno
+     * de la cuenta (VisitPolicy@view).
+     */
+    public function show(Request $request, Visit $visit): View
+    {
+        $list = $this->listShowing($visit, $request->user());
+
+        return view('visits.show', [
+            'visit' => $visit->load(['types', 'responsible', 'creator']),
+            // "Volver" lleva al listado donde la persona ve esta visita.
+            'backUrl' => route($list),
+            'backLabel' => self::LIST_NAMES[$list],
+        ]);
+    }
+
+    /**
+     * Formulario "Editar visita" (RF-06): los campos de "Registrar visita" con los datos guardados.
+     * El responsable se muestra, pero no se cambia aquí.
+     */
+    public function edit(Visit $visit): View
+    {
+        return view('visits.edit', [
+            'visit' => $visit->load(['types', 'responsible']),
+            ...$this->formOptions(),
+        ]);
+    }
+
+    /**
+     * Guarda los cambios (RF-06). UpdateVisitRequest ya validó los datos con las reglas del
+     * registro; si algo falla, Laravel vuelve al formulario con los errores y lo escrito.
+     *
+     * Vuelve al detalle, que muestra la confirmación.
+     */
+    public function update(UpdateVisitRequest $request, Visit $visit, UpdateVisit $updateVisit): RedirectResponse
+    {
+        $updateVisit->handle($visit, $request->validated());
+
+        return redirect()
+            ->route('visits.show', $visit)
+            ->with('status', "Visita actualizada: {$visit->visitor_name} ({$visit->status->label()}).");
+    }
+
+    /**
+     * Página "Eliminar visita" (RF-06): dice qué visita se eliminará y qué significa, y pide
+     * confirmarlo. Funciona sin JavaScript.
+     */
+    public function delete(Visit $visit): View
+    {
+        return view('visits.delete', ['visit' => $visit->load('responsible')]);
+    }
+
+    /**
+     * Elimina la visita de forma recuperable (RF-06): queda guardada, con quién la eliminó y
+     * cuándo. Vuelve al listado donde la persona la veía, que muestra la confirmación.
+     */
+    public function destroy(Request $request, Visit $visit, DeleteVisit $deleteVisit): RedirectResponse
+    {
+        $user = $request->user();
+        $deleteVisit->handle($user, $visit);
+
+        return redirect()
+            ->route($this->listShowing($visit, $user))
+            ->with('status', "Visita eliminada: {$visit->visitor_name}.");
+    }
+
+    /**
+     * Opciones del formulario de una visita, las mismas al registrarla y al editarla.
+     *
+     * @return array<string, mixed>
+     */
+    private function formOptions(): array
+    {
+        return [
+            'sexes' => VisitorSex::cases(),
+            // Para mostrar el estado al elegir las fechas: etiquetas y el día de hoy en Chile.
+            'statuses' => VisitStatus::cases(),
+            'today' => now()->toDateString(),
+            'types' => VisitType::query()->orderBy('id')->get(),
+            'programs' => PostgraduateProgram::cases(),
+        ];
+    }
+
+    /**
+     * Una página de un listado: primero la de fecha de inicio más reciente y, con la misma fecha,
+     * la registrada después, para que el orden sea siempre el mismo y ninguna visita se repita ni
+     * se pierda al cambiar de página. Los tipos, y lo que pida $with (por ejemplo, el
+     * responsable), se cargan en una sola consulta para toda la página, no uno por visita.
+     *
+     * @param  Builder<Visit>  $query
+     * @param  list<string>  $with
+     * @return LengthAwarePaginator<int, Visit>
+     */
+    private function listPage(Builder $query, array $with = []): LengthAwarePaginator
+    {
+        return $query
+            ->with(['types', ...$with])
+            ->orderByDesc('starts_on')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE)
+            // Pocas páginas a cada lado de la actual, para que la navegación quepa en el teléfono.
+            ->onEachSide(1);
+    }
+
+    /**
+     * Ruta del listado donde la cuenta ve la visita: tras registrarla o eliminarla se vuelve ahí, y
+     * el detalle enlaza a él.
+     */
+    private function listShowing(Visit $visit, User $user): string
+    {
+        return match (true) {
+            $user->can('viewAll', Visit::class) => 'admin.visits.index',
+            $visit->responsible()->is($user) => 'visits.mine',
+            // Si no, es una autoridad ante la visita de un docente: VisitPolicy no permite otra
+            // cosa, ni al asignar al registrar (assign) ni al consultar (view).
+            default => 'visits.teachers',
+        };
     }
 }

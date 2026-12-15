@@ -2,10 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
+/**
+ * La dirección principal (/) lleva a cada persona a su pantalla principal (RF-04).
+ */
 class HomeTest extends TestCase
 {
     use RefreshDatabase;
@@ -19,6 +24,38 @@ class HomeTest extends TestCase
     }
 
     /**
+     * Docentes y autoridades llegan a "Mis visitas", su entorno propio.
+     */
+    #[DataProvider('accountsWithOwnList')]
+    public function test_teachers_and_authorities_land_on_their_visits(Role $role): void
+    {
+        $this->actingAs(User::factory()->create(['role' => $role]))
+            ->get('/')
+            ->assertRedirect('/mis-visitas');
+    }
+
+    /**
+     * @return array<string, array{Role}>
+     */
+    public static function accountsWithOwnList(): array
+    {
+        return [
+            'docente' => [Role::Teacher],
+            'autoridad' => [Role::Authority],
+        ];
+    }
+
+    /**
+     * El administrador no tiene visitas a su cargo: llega a "Todas las visitas".
+     */
+    public function test_administrators_land_on_all_visits(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->get('/')
+            ->assertRedirect('/admin/visitas');
+    }
+
+    /**
      * Quien inicia sesión ve su nombre y su rol, y el botón para salir.
      */
     public function test_logged_in_users_see_their_name_role_and_logout_button(): void
@@ -26,6 +63,7 @@ class HomeTest extends TestCase
         $user = User::factory()->authority()->create(['name' => 'Ana Pérez']);
 
         $this->actingAs($user)
+            ->followingRedirects()
             ->get('/')
             ->assertOk()
             ->assertSee('Ana Pérez')
@@ -34,18 +72,22 @@ class HomeTest extends TestCase
     }
 
     /**
-     * Recorrido completo: el invitado es enviado al formulario y, al entrar, llega al inicio.
+     * Recorrido completo: el invitado es enviado al formulario y, al entrar, llega a su pantalla.
      */
-    public function test_guests_reach_the_home_page_after_logging_in(): void
+    public function test_guests_reach_their_main_screen_after_logging_in(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->teacher()->create();
 
         $this->get('/')->assertRedirect('/login');
 
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])
             ->assertRedirect('/');
 
-        $this->get('/')->assertOk()->assertSee($user->name);
+        $this->followingRedirects()
+            ->get('/')
+            ->assertOk()
+            ->assertSee('<title>Mis visitas | ', false)
+            ->assertSee($user->name);
     }
 
     public function test_guests_do_not_see_the_logout_button(): void

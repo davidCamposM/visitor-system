@@ -49,6 +49,7 @@ class ChangeOwnPasswordTest extends TestCase
     public function test_every_role_sees_the_link_in_the_header(Role $role): void
     {
         $this->actingAs(User::factory()->create(['role' => $role]))
+            ->followingRedirects()
             ->get('/')
             ->assertSee('href="'.url('/mi-contrasena').'"', false);
     }
@@ -78,7 +79,7 @@ class ChangeOwnPasswordTest extends TestCase
             ->assertRedirect('/mi-contrasena')
             ->assertSessionHas('status', 'Tu contraseña se cambió. Si tenías la sesión abierta en otro equipo, allí se cerró.');
 
-        $this->get('/')->assertOk();
+        $this->followingRedirects()->get('/')->assertOk();
 
         $user->refresh();
         $this->assertTrue(Hash::check('nueva2026segura', $user->password));
@@ -141,7 +142,7 @@ class ChangeOwnPasswordTest extends TestCase
         $user = User::factory()->create();
 
         $this->post('/login', ['email' => $user->email, 'password' => 'password']);
-        $this->get('/')->assertOk();
+        $this->followingRedirects()->get('/')->assertOk();
 
         // La contraseña cambia desde otra sesión.
         User::whereKey($user->id)->update(['password' => Hash::make('nueva2026segura')]);
