@@ -66,6 +66,16 @@ class VisitFiltersTest extends TestCase
     }
 
     /**
+     * Las tres pantallas, sin las visitas esperadas: quién la ve y su dirección.
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function screens(): array
+    {
+        return array_map(fn (array $list) => array_slice($list, 0, 2), self::lists());
+    }
+
+    /**
      * Cada listado muestra solo las visitas de su entorno que coinciden con el período, también
      * la que empezó en noviembre y termina en diciembre (el ejemplo del diseño).
      *
@@ -81,7 +91,7 @@ class VisitFiltersTest extends TestCase
      * El formulario envía al mismo listado, conserva las fechas elegidas y explica que también
      * cuentan las visitas que coinciden solo en parte.
      */
-    #[DataProvider('lists')]
+    #[DataProvider('screens')]
     public function test_rf09_the_form_keeps_the_chosen_dates(string $who, string $url): void
     {
         $page = $this->listPage($this->people[$who], $url.self::DECEMBER);
@@ -154,7 +164,7 @@ class VisitFiltersTest extends TestCase
     /**
      * "Limpiar filtros" vuelve al listado completo; sin filtros no aparece.
      */
-    #[DataProvider('lists')]
+    #[DataProvider('screens')]
     public function test_rf09_filters_can_be_cleared(string $who, string $url): void
     {
         $clear = fn (HTMLDocument $page) => array_values(array_filter(
