@@ -39,7 +39,7 @@
         </div>
     @else
         <p class="mt-6 max-w-prose text-lg text-muted">
-            {{ $visits->total() }} {{ $visits->total() === 1 ? 'visita' : 'visitas' }} a cargo de docentes{{ $period ? " {$period}" : '' }}.
+            {{ Number::format($visits->total()) }} {{ $visits->total() === 1 ? 'visita' : 'visitas' }} a cargo de docentes{{ $period ? " {$period}" : '' }}.
         </p>
 
         <x-visit-table
