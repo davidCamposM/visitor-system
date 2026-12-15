@@ -23,6 +23,7 @@ class LayoutTest extends TestCase
             ->assertSee('Versión 9.8.7');
 
         $this->actingAs(User::factory()->create())
+            ->followingRedirects()
             ->get('/')
             ->assertOk()
             ->assertSee('Versión 9.8.7');

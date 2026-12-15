@@ -67,6 +67,7 @@ class AccountAdministrationAccessTest extends TestCase
 
         foreach ([Role::Authority, Role::Teacher] as $role) {
             $this->actingAs(User::factory()->create(['role' => $role]))
+                ->followingRedirects()
                 ->get('/')
                 ->assertOk()
                 ->assertDontSee('/admin/usuarios');

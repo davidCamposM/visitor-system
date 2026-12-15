@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\VisitController;
 use App\Models\User;
 use App\Models\Visit;
@@ -17,8 +18,8 @@ Route::middleware('guest')->group(function () {
 
 // Todo lo demás exige haber iniciado sesión: un invitado es enviado al login.
 Route::middleware('auth')->group(function () {
-    // Página de inicio provisional: cambiará cuando exista el listado de visitas.
-    Route::view('/', 'home')->name('home');
+    // Lleva a cada persona a su pantalla principal; cada pantalla declara su propio permiso.
+    Route::get('/', HomeController::class)->name('home');
 
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
@@ -31,6 +32,10 @@ Route::middleware('auth')->group(function () {
 
     // Visitas (RF-03 a RF-08). Como en la administración, cada ruta declara su permiso
     // (VisitPolicy) con ->can().
+    Route::get('mis-visitas', [VisitController::class, 'mine'])
+        ->name('visits.mine')
+        ->can('viewOwn', Visit::class);
+
     Route::get('visitas/registrar', [VisitController::class, 'create'])
         ->name('visits.create')
         ->can('create', Visit::class);

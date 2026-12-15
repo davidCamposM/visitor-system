@@ -20,6 +20,37 @@ use Illuminate\View\View;
 class VisitController extends Controller
 {
     /**
+     * Visitas por página en los listados.
+     */
+    private const PER_PAGE = 20;
+
+    /**
+     * "Mis visitas" (RF-04, Fase 2): el entorno propio, es decir, las visitas en las que la
+     * persona es responsable, también las que registró otra cuenta. Primero la de fecha de inicio
+     * más reciente; con la misma fecha, la registrada después, para que el orden sea siempre el
+     * mismo y ninguna visita se repita ni se pierda al cambiar de página.
+     */
+    public function mine(Request $request): View
+    {
+        $user = $request->user();
+
+        $visits = $user->visits()
+            // Toda consulta de visitas parte del alcance del rol, la regla única de permisos. Aquí
+            // no quita nada (las propias siempre están en él), pero si la regla cambia, este
+            // listado la sigue sin tocarlo.
+            ->visibleTo($user)
+            // Los tipos de todas las visitas de la página en una sola consulta, no una por visita.
+            ->with('types')
+            ->orderByDesc('starts_on')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE)
+            // Pocas páginas a cada lado de la actual, para que la navegación quepa en el teléfono.
+            ->onEachSide(1);
+
+        return view('visits.mine', ['visits' => $visits]);
+    }
+
+    /**
      * Formulario "Registrar visita" (RF-04).
      */
     public function create(Request $request): View
@@ -53,7 +84,7 @@ class VisitController extends Controller
      * Guarda la visita (RF-04). StoreVisitRequest ya validó los datos (RF-03, RF-05, RF-08); si
      * algo falla, Laravel vuelve al formulario con los errores y lo escrito.
      *
-     * Vuelve a la pantalla principal mientras no exista el listado de visitas (módulo 4).
+     * Vuelve a la pantalla principal de cada persona, que muestra la confirmación.
      */
     public function store(StoreVisitRequest $request, CreateVisit $createVisit): RedirectResponse
     {

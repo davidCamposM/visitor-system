@@ -1,4 +1,7 @@
-{{-- Página de inicio provisional: cambiará cuando exista el listado de visitas. --}}
+{{--
+    Bienvenida provisional del administrador, que no tiene visitas a su cargo (docentes y
+    autoridades van a "Mis visitas"). La reemplazará la vista "Todas las visitas".
+--}}
 <x-layouts.app title="Inicio">
     <h1 class="text-3xl font-bold text-ink">Hola, {{ auth()->user()->name }}</h1>
 

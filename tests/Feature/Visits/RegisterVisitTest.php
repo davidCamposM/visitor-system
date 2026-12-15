@@ -172,16 +172,42 @@ class RegisterVisitTest extends TestCase
     }
 
     /**
-     * Tras registrar, la pantalla principal confirma el registro y se anuncia al lector de pantalla.
+     * Tras registrar, la pantalla principal confirma el registro una sola vez y lo anuncia al
+     * lector de pantalla. Para docentes y autoridades es "Mis visitas", adonde lleva la dirección /.
      */
-    public function test_the_home_page_confirms_the_registration(): void
+    public function test_my_visits_confirms_the_registration_once(): void
     {
-        $this->submit(User::factory()->teacher()->create(), $this->validData(['starts_on' => '2026-12-20', 'ends_on' => '2026-12-21']));
+        $this->submit(User::factory()->teacher()->create(), $this->validData(['starts_on' => '2026-12-20', 'ends_on' => '2026-12-21']))
+            ->assertRedirect('/');
 
-        $home = HTMLDocument::createFromString($this->get('/')->assertOk()->getContent(), LIBXML_NOERROR);
-        $status = $home->querySelector('main [role="status"]');
+        $this->get('/')->assertRedirect('/mis-visitas');
 
-        $this->assertNotNull($status, 'La pantalla principal debe mostrar la confirmación.');
-        $this->assertSame('Visita registrada: Rosa Contreras (Próxima).', trim($status->textContent));
+        $this->assertSame('Visita registrada: Rosa Contreras (Próxima).', $this->confirmation('/mis-visitas'));
+        $this->assertNull($this->confirmation('/mis-visitas'), 'La confirmación se muestra una sola vez.');
+    }
+
+    /**
+     * El administrador vuelve a su bienvenida, que también confirma el registro una sola vez.
+     */
+    public function test_the_admin_welcome_page_confirms_the_registration_once(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+
+        $this->submit(User::factory()->admin()->create(), $this->validData(['responsible_id' => $teacher->id]))
+            ->assertRedirect('/');
+
+        $this->assertSame('Visita registrada: Rosa Contreras (En curso).', $this->confirmation('/'));
+        $this->assertNull($this->confirmation('/'), 'La confirmación se muestra una sola vez.');
+    }
+
+    /**
+     * Texto del aviso de confirmación de la página, o null si no hay aviso.
+     */
+    private function confirmation(string $url): ?string
+    {
+        $page = HTMLDocument::createFromString($this->get($url)->assertOk()->getContent(), LIBXML_NOERROR);
+        $status = $page->querySelector('main [role="status"]');
+
+        return $status ? trim($status->textContent) : null;
     }
 }

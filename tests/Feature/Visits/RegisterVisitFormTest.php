@@ -25,14 +25,15 @@ class RegisterVisitFormTest extends TestCase
     }
 
     /**
-     * RF-04: el botón "Registrar visita" de la pantalla principal abre el formulario.
+     * RF-04: el botón "Registrar visita" de la pantalla principal abre el formulario. Para docentes
+     * y autoridades, la pantalla principal es "Mis visitas", adonde lleva la dirección /.
      */
     #[DataProvider('roles')]
     public function test_every_role_opens_the_form_from_the_home_page(Role $role): void
     {
         $user = User::factory()->create(['role' => $role]);
 
-        $home = $this->html($this->actingAs($user)->get('/')->assertOk()->getContent());
+        $home = $this->html($this->actingAs($user)->followingRedirects()->get('/')->assertOk()->getContent());
         $link = $home->querySelector('main a[href="'.url('/visitas/registrar').'"]');
 
         $this->assertNotNull($link, 'La pantalla principal debe enlazar al formulario.');

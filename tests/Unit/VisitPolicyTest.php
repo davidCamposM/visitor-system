@@ -9,7 +9,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * RF-03: quién registra visitas y a quién puede asignarlas cada rol, probado sin pasar por HTTP.
+ * RF-03: quién registra visitas, a quién puede asignarlas cada rol y quién tiene "Mis visitas",
+ * probado sin pasar por HTTP.
  *
  * Fase 2, "Registrar y asignar": el docente, para sí mismo; la autoridad, para sí misma o para
  * cualquier docente; el administrador, para quien elija. El administrador nunca es responsable y
@@ -21,6 +22,28 @@ class VisitPolicyTest extends TestCase
     public function test_every_role_can_register_visits(Role $role): void
     {
         $this->assertTrue((new VisitPolicy)->create($this->account($role, id: 1)));
+    }
+
+    /**
+     * "Mis visitas" muestra el entorno propio: solo lo tiene quien puede ser responsable de una
+     * visita. El administrador nunca lo es.
+     */
+    #[DataProvider('ownLists')]
+    public function test_only_teachers_and_authorities_have_a_list_of_their_own(Role $role, bool $allowed): void
+    {
+        $this->assertSame($allowed, (new VisitPolicy)->viewOwn($this->account($role, id: 1)));
+    }
+
+    /**
+     * @return array<string, array{Role, bool}>
+     */
+    public static function ownLists(): array
+    {
+        return [
+            'docente' => [Role::Teacher, true],
+            'autoridad' => [Role::Authority, true],
+            'administrador' => [Role::Admin, false],
+        ];
     }
 
     #[DataProvider('assignments')]

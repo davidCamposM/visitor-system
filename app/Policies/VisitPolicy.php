@@ -15,6 +15,19 @@ use App\Models\User;
 class VisitPolicy
 {
     /**
+     * Ver "Mis visitas", el entorno propio: las visitas en las que la cuenta es responsable. Solo
+     * lo tiene quien puede ser responsable (ver assign()): docentes y autoridades, nunca el
+     * administrador. Si se agrega un rol, `match` falla en vez de abrirle la pantalla por descuido.
+     */
+    public function viewOwn(User $user): bool
+    {
+        return match ($user->role) {
+            Role::Teacher, Role::Authority => true,
+            Role::Admin => false,
+        };
+    }
+
+    /**
      * Registrar visitas: todos los roles. A quién se asigna cada una lo decide assign().
      */
     public function create(User $user): bool
