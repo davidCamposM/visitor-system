@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\CreateVisit;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
@@ -49,16 +50,17 @@ class VisitController extends Controller
     }
 
     /**
-     * Recibe el formulario. StoreVisitRequest ya validó los datos (RF-03, RF-05, RF-08); si algo
-     * falla, Laravel vuelve al formulario con los errores y lo escrito.
+     * Guarda la visita (RF-04). StoreVisitRequest ya validó los datos (RF-03, RF-05, RF-08); si
+     * algo falla, Laravel vuelve al formulario con los errores y lo escrito.
      *
-     * Provisional (paso 3.7): aún no se guarda. El paso 3.8 guarda la visita con CreateVisit.
+     * Vuelve a la pantalla principal mientras no exista el listado de visitas (módulo 4).
      */
-    public function store(StoreVisitRequest $request): RedirectResponse
+    public function store(StoreVisitRequest $request, CreateVisit $createVisit): RedirectResponse
     {
+        $visit = $createVisit->handle($request->user(), $request->validated());
+
         return redirect()
-            ->route('visits.create')
-            ->withInput()
-            ->with('status', 'Los datos son válidos. Todavía no se guardan: eso llega en el siguiente paso.');
+            ->route('home')
+            ->with('status', "Visita registrada: {$visit->visitor_name} ({$visit->status->label()}).");
     }
 }
