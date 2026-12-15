@@ -182,6 +182,35 @@ return [
         'email' => [
             'unique' => 'Ya existe una cuenta con este correo electrónico.',
         ],
+
+        // Registrar visita (StoreVisitRequest).
+        'visitor_sex' => [
+            'required' => 'Indica si la persona visitante es hombre o mujer.',
+            'in' => 'Elige Hombre o Mujer.',
+        ],
+        'starts_on' => [
+            'required' => 'Indica la fecha Desde.',
+            'date_format' => 'Escribe una fecha válida.',
+        ],
+        'ends_on' => [
+            'required' => 'Indica la fecha Hasta.',
+            'date_format' => 'Escribe una fecha válida.',
+            'after_or_equal' => 'Hasta no puede ser anterior a Desde.',
+        ],
+        'types' => [
+            'required' => 'Marca al menos un tipo.',
+            'array' => 'Elige los tipos de la lista.',
+            'in' => 'Elige los tipos de la lista.',
+            'max' => 'Marca como máximo dos tipos.',
+        ],
+        'postgraduate_program' => [
+            'required' => 'Elige el programa de Postgrado.',
+            'in' => 'Elige un programa de la lista.',
+        ],
+        'responsible_id' => [
+            'required' => 'Elige a la persona responsable.',
+            'assignable' => 'Elige a la persona responsable de la lista.',
+        ],
     ],
 
     /*
@@ -202,6 +231,20 @@ return [
         'current_password' => 'contraseña actual',
         'remember' => 'recordarme',
         'role' => 'rol',
+
+        // Registrar visita.
+        'visitor_name' => 'nombre de la persona visitante',
+        'visitor_sex' => 'sexo',
+        'visitor_email' => 'correo electrónico',
+        'starts_on' => 'Desde',
+        'ends_on' => 'Hasta',
+        'types' => 'tipo',
+        'postgraduate_program' => 'programa',
+        'origin_institution' => 'institución de origen',
+        'purpose' => 'objetivo de la visita',
+        'country' => 'país',
+        'location' => 'lugar en la Facultad',
+        'responsible_id' => 'responsable',
     ],
 
 ];

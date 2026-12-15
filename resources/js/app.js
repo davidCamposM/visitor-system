@@ -67,3 +67,9 @@ for (const preview of document.querySelectorAll('[data-visit-status]')) {
     endsOn.addEventListener('input', update);
     update();
 }
+
+/*
+ * Si el formulario volvió con errores, el foco va al resumen para que se lea primero; sus
+ * enlaces llevan a cada campo.
+ */
+document.querySelector('[data-error-summary]')?.focus();

@@ -8,6 +8,8 @@
     $optionClasses = 'flex cursor-pointer items-center gap-2.5 rounded-md border border-line bg-white px-3 py-2 hover:border-navy has-checked:border-navy has-checked:bg-navy-soft/25';
     $inputClasses = 'size-4 shrink-0 accent-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy';
     $checkedTypes = (array) old('types', []);
+    // Adónde lleva cada error del resumen: el id del campo o del grupo de opciones.
+    $errorAnchors = ['postgraduate_program' => 'postgraduate-program'];
 @endphp
 
 <x-layouts.app title="Registrar visita">
@@ -25,14 +27,45 @@
             programa, que solo se pide para Postgrado.
         </p>
 
+        <x-status class="mt-6" />
+
+        {{--
+            Resumen de errores (RNF-03): son muchos campos y un error abajo puede pasar
+            inadvertido. Enlaza a cada campo en el orden del formulario; resources/js/app.js le
+            da el foco al cargar, para que el lector de pantalla lo lea primero.
+        --}}
+        @if ($errors->any())
+            @php($errorCount = count($errors->keys()))
+
+            <div
+                data-error-summary
+                tabindex="-1"
+                class="mt-8 border-l-4 border-danger bg-white px-4 py-3 focus:outline-2 focus:outline-offset-2 focus:outline-danger"
+            >
+                <h2 class="font-bold text-danger">
+                    {{ $errorCount === 1 ? 'Revisa este dato' : "Revisa estos {$errorCount} datos" }}
+                </h2>
+
+                <ul class="mt-2 list-disc space-y-1 pl-5 text-danger">
+                    @foreach ($errors->keys() as $field)
+                        <li>
+                            <a href="#{{ $errorAnchors[$field] ?? $field }}" class="underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
+                                {{ $errors->first($field) }}
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         {{-- novalidate: los errores los entrega el servidor, en español y junto a cada campo. --}}
-        <form method="POST" action="{{ url('/visitas') }}" class="mt-8 space-y-7" novalidate>
+        <form method="POST" action="{{ route('visits.store') }}" class="mt-8 space-y-7" novalidate>
             @csrf
 
             <x-form.input name="visitor_name" label="Nombre de la persona visitante" autocomplete="off" required />
 
             {{-- Una sola opción, ninguna marcada de antemano (pedido el 14-12-2026). --}}
-            <fieldset @if ($errors->has('visitor_sex')) aria-describedby="visitor_sex-error" @endif>
+            <fieldset id="visitor_sex" @if ($errors->has('visitor_sex')) aria-describedby="visitor_sex-error" @endif>
                 <legend class="font-bold text-ink">Sexo</legend>
 
                 <div class="mt-2 flex flex-wrap gap-2">
@@ -96,7 +129,7 @@
             </div>
 
             {{-- Hasta dos tipos (RF-08). La elección de programa va bajo Postgrado. --}}
-            <fieldset aria-describedby="types-hint{{ $errors->has('types') ? ' types-error' : '' }}">
+            <fieldset id="types" aria-describedby="types-hint{{ $errors->has('types') ? ' types-error' : '' }}">
                 <legend class="font-bold text-ink">Tipo</legend>
                 <p id="types-hint" class="mt-0.5 text-sm text-muted">Marca uno o dos.</p>
 

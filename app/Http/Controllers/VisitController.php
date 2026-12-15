@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
+use App\Http\Requests\StoreVisitRequest;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitType;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -44,5 +46,19 @@ class VisitController extends Controller
             // La autoridad parte con ella misma; el administrador elige siempre.
             'defaultResponsibleId' => $responsibles->contains($user) ? $user->id : null,
         ]);
+    }
+
+    /**
+     * Recibe el formulario. StoreVisitRequest ya validó los datos (RF-03, RF-05, RF-08); si algo
+     * falla, Laravel vuelve al formulario con los errores y lo escrito.
+     *
+     * Provisional (paso 3.7): aún no se guarda. El paso 3.8 guarda la visita con CreateVisit.
+     */
+    public function store(StoreVisitRequest $request): RedirectResponse
+    {
+        return redirect()
+            ->route('visits.create')
+            ->withInput()
+            ->with('status', 'Los datos son válidos. Todavía no se guardan: eso llega en el siguiente paso.');
     }
 }

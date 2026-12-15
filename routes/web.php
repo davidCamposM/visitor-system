@@ -35,6 +35,10 @@ Route::middleware('auth')->group(function () {
         ->name('visits.create')
         ->can('create', Visit::class);
 
+    Route::post('visitas', [VisitController::class, 'store'])
+        ->name('visits.store')
+        ->can('create', Visit::class);
+
     // Administración (RF-02). Cada ruta declara su permiso con ->can(): si la Policy
     // lo niega, Laravel responde 403 antes de llegar al controlador.
     Route::prefix('admin')->name('admin.')->group(function () {
