@@ -156,7 +156,7 @@ class LayoutTest extends TestCase
         return [
             'docente' => [Role::Teacher, ['Mis visitas', 'Mi contraseña']],
             'autoridad' => [Role::Authority, ['Mis visitas', 'Visitas de docentes', 'Mi contraseña']],
-            'administrador' => [Role::Admin, ['Todas las visitas', 'Cuentas', 'Mi contraseña']],
+            'administrador' => [Role::Admin, ['Todas las visitas', 'Visitas eliminadas', 'Cuentas', 'Mi contraseña']],
         ];
     }
 }

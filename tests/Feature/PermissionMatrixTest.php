@@ -73,6 +73,7 @@ class PermissionMatrixTest extends TestCase
             'ver "Mis visitas"' => ['GET', '/mis-visitas', 'sí', 'sí', 'no'],
             'ver "Visitas de docentes"' => ['GET', '/visitas-de-docentes', 'no', 'sí', 'no'],
             'ver "Todas las visitas"' => ['GET', '/admin/visitas', 'no', 'no', 'sí'],
+            'ver "Visitas eliminadas"' => ['GET', '/admin/visitas-eliminadas', 'no', 'no', 'sí'],
             'abrir el registro de visitas' => ['GET', '/visitas/registrar', 'sí', 'sí', 'sí'],
             'registrar una visita' => ['POST', '/visitas', 'sí', 'sí', 'sí'],
         ];
@@ -112,6 +113,18 @@ class PermissionMatrixTest extends TestCase
             foreach ($onlyTheAdmin as $relation => $expected) {
                 $matrix["{$verb} una visita {$relation}"] = [$method, $path, ...$expected];
             }
+        }
+
+        // Restaurar: solo el administrador, y solo una visita eliminada; las demás no se
+        // encuentran como eliminadas (404). A los otros roles se les niega sin decir si existe.
+        $restore = [
+            'propia' => ['no', 'no', null],
+            'de un docente' => ['no', 'no', 'no existe'],
+            'de otra autoridad' => ['no', 'no', 'no existe'],
+            'eliminada' => ['no', 'no', 'sí'],
+        ];
+        foreach ($restore as $relation => $expected) {
+            $matrix["restaurar una visita {$relation}"] = ['PATCH', '/visitas/{visit}/restaurar', ...$expected];
         }
 
         return $matrix + [
@@ -220,7 +233,7 @@ class PermissionMatrixTest extends TestCase
             }
         }
 
-        $this->assertSame(12, $checked, 'Rutas con una visita (7) o una cuenta (5).');
+        $this->assertSame(13, $checked, 'Rutas con una visita (8) o una cuenta (5).');
     }
 
     /**
@@ -360,6 +373,7 @@ class PermissionMatrixTest extends TestCase
             str_starts_with($action, 'guardar cambios en una visita') => $this->assertSame('Nombre cambiado', $visit->fresh()->visitor_name),
             str_starts_with($action, 'eliminar una visita') => $this->assertSame($actor->id, Visit::withTrashed()->findOrFail($visit->id)->deleted_by),
             str_starts_with($action, 'reasignar una visita') => $this->assertTrue($visit->fresh()->responsible->is($this->newResponsible($visit, $people))),
+            str_starts_with($action, 'restaurar una visita') => $this->assertNotSoftDeleted($visit),
             $action === 'cambiar su contraseña' => $this->assertTrue(Hash::check(self::NEW_PASSWORD, $actor->fresh()->password)),
             $action === 'crear una cuenta' => $this->assertTrue(User::where('email', 'cuenta.nueva@example.com')->exists()),
             $action === 'guardar cambios en otra cuenta' => $this->assertSame('Beto Cambiado', $beto->name),
