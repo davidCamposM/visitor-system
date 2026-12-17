@@ -4,8 +4,10 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\DeletedVisitController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\VisitController;
+use App\Http\Controllers\VisitResponsibleController;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Support\Facades\Route;
@@ -77,6 +79,25 @@ Route::middleware('auth')->group(function () {
         ->can('delete', 'visit')
         ->whereNumber('visit');
 
+    // Reasignar el responsable: solo el administrador (paso 6.2).
+    Route::get('visitas/{visit}/reasignar', [VisitResponsibleController::class, 'edit'])
+        ->name('visits.reassign')
+        ->can('reassign', 'visit')
+        ->whereNumber('visit');
+
+    Route::put('visitas/{visit}/reasignar', [VisitResponsibleController::class, 'update'])
+        ->name('visits.reassign.update')
+        ->can('reassign', 'visit')
+        ->whereNumber('visit');
+
+    // Restaurar una visita eliminada: solo el administrador (paso 6.3). withTrashed: aquí sí se
+    // busca entre las eliminadas; la Policy responde 404 si la visita no está eliminada.
+    Route::patch('visitas/{visit}/restaurar', [DeletedVisitController::class, 'restore'])
+        ->name('visits.restore')
+        ->can('restore', 'visit')
+        ->whereNumber('visit')
+        ->withTrashed();
+
     // Administración: visitas y cuentas (RF-02, Fase 2). Cada ruta declara su permiso con
     // ->can(): si la Policy lo niega, Laravel responde 403 antes de llegar al controlador.
     Route::prefix('admin')->name('admin.')->group(function () {
@@ -84,6 +105,12 @@ Route::middleware('auth')->group(function () {
         Route::get('visitas', [VisitController::class, 'all'])
             ->name('visits.index')
             ->can('viewAll', Visit::class);
+
+        // "Visitas eliminadas" (paso 6.3). Su nombre no empieza por "visits.", para que el menú
+        // no marque también "Todas las visitas".
+        Route::get('visitas-eliminadas', [DeletedVisitController::class, 'index'])
+            ->name('deleted-visits.index')
+            ->can('viewDeleted', Visit::class);
 
         Route::get('usuarios', [UserController::class, 'index'])
             ->name('users.index')
