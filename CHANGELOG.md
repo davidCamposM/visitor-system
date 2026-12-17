@@ -5,6 +5,23 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 
 ## [Sin publicar]
 
+## [0.6.0] - 2026-12-17
+
+### Módulo 6 — Funciones de administrador
+
+#### Agregado
+- Reasignar el responsable de una visita, solo para el administrador: el detalle ofrece
+  "Reasignar responsable", que muestra la visita y su responsable actual (y si su cuenta está
+  desactivada) y permite elegir a otra cuenta activa de docente o autoridad. La visita pasa a
+  los listados del nuevo responsable y sale de los del anterior; quién la registró no cambia.
+  Elegir a nadie, a la misma persona, a un administrador o a una cuenta desactivada no cambia
+  nada y muestra el error junto al campo.
+- "Visitas eliminadas", en el menú del administrador: las visitas eliminadas, la eliminada más
+  recientemente primero, con su responsable y quién la eliminó y cuándo. Cada una se restaura
+  con un botón y vuelve a estar a cargo de su responsable, en los mismos listados que antes de
+  eliminarla. Al restaurarla deja de figurar quién la eliminó.
+- La matriz de permisos cubre las cuatro rutas nuevas: docentes y autoridades reciben 403.
+
 ## [0.5.0] - 2026-12-15
 
 ### Módulo 5 — Filtros por fecha
