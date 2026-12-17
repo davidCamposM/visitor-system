@@ -96,6 +96,24 @@ class PermissionMatrixTest extends TestCase
             }
         }
 
+        // Reasignar el responsable: solo el administrador (Fase 2, Administración), sobre
+        // cualquier visita no eliminada.
+        $onlyTheAdmin = [
+            'propia' => ['no', 'no', null],
+            'de un docente' => ['no', 'no', 'sí'],
+            'de otra autoridad' => ['no', 'no', 'sí'],
+            'eliminada' => ['no existe', 'no existe', 'no existe'],
+        ];
+        $adminVisitActions = [
+            'abrir la reasignación de' => ['GET', '/visitas/{visit}/reasignar'],
+            'reasignar' => ['PUT', '/visitas/{visit}/reasignar'],
+        ];
+        foreach ($adminVisitActions as $verb => [$method, $path]) {
+            foreach ($onlyTheAdmin as $relation => $expected) {
+                $matrix["{$verb} una visita {$relation}"] = [$method, $path, ...$expected];
+            }
+        }
+
         return $matrix + [
             'abrir el cambio de su contraseña' => ['GET', '/mi-contrasena', 'sí', 'sí', 'sí'],
             'cambiar su contraseña' => ['PUT', '/mi-contrasena', 'sí', 'sí', 'sí'],
@@ -141,7 +159,7 @@ class PermissionMatrixTest extends TestCase
         $visit = $this->targetVisit($action, $actor, $people);
         $before = $this->snapshot();
 
-        $response = $this->actingAs($actor)->call($method, $this->url($path, $people, $visit), $this->payload($action, $actor, $people));
+        $response = $this->actingAs($actor)->call($method, $this->url($path, $people, $visit), $this->payload($action, $actor, $people, $visit));
 
         if ($expected !== 'sí') {
             $response->assertStatus($expected === 'no' ? 403 : 404);
@@ -202,7 +220,7 @@ class PermissionMatrixTest extends TestCase
             }
         }
 
-        $this->assertSame(10, $checked, 'Rutas con una visita (5) o una cuenta (5).');
+        $this->assertSame(12, $checked, 'Rutas con una visita (7) o una cuenta (5).');
     }
 
     /**
@@ -288,7 +306,7 @@ class PermissionMatrixTest extends TestCase
      * @param  array<string, User>  $people
      * @return array<string, mixed>
      */
-    private function payload(string $action, User $actor, array $people): array
+    private function payload(string $action, User $actor, array $people, ?Visit $target): array
     {
         $visit = [
             'visitor_sex' => 'female',
@@ -307,12 +325,23 @@ class PermissionMatrixTest extends TestCase
             // El administrador no puede ser responsable: registra la visita a nombre de un docente.
             $action === 'registrar una visita' => [...$visit, 'visitor_name' => 'Visita de la matriz', 'responsible_id' => $actor->role === Role::Admin ? $people['ana']->id : $actor->id],
             str_starts_with($action, 'guardar cambios en una visita') => [...$visit, 'visitor_name' => 'Nombre cambiado'],
+            str_starts_with($action, 'reasignar una visita') => ['responsible_id' => $this->newResponsible($target, $people)->id],
             $action === 'cambiar su contraseña' => ['current_password' => 'password', ...$password],
             $action === 'crear una cuenta' => ['name' => 'Cuenta Nueva', 'email' => 'cuenta.nueva@example.com', 'role' => Role::Teacher->value, ...$password],
             $action === 'guardar cambios en otra cuenta' => ['name' => 'Beto Cambiado', 'email' => $people['beto']->email, 'role' => Role::Teacher->value],
             $action === 'restablecer la contraseña de otra cuenta' => $password,
             default => [],
         };
+    }
+
+    /**
+     * A quién se reasigna una visita en la matriz: a Beto, salvo que ya sea suyo (entonces, a Ana).
+     *
+     * @param  array<string, User>  $people
+     */
+    private function newResponsible(Visit $visit, array $people): User
+    {
+        return $visit->responsible_id === $people['beto']->id ? $people['ana'] : $people['beto'];
     }
 
     /**
@@ -330,6 +359,7 @@ class PermissionMatrixTest extends TestCase
             ),
             str_starts_with($action, 'guardar cambios en una visita') => $this->assertSame('Nombre cambiado', $visit->fresh()->visitor_name),
             str_starts_with($action, 'eliminar una visita') => $this->assertSame($actor->id, Visit::withTrashed()->findOrFail($visit->id)->deleted_by),
+            str_starts_with($action, 'reasignar una visita') => $this->assertTrue($visit->fresh()->responsible->is($this->newResponsible($visit, $people))),
             $action === 'cambiar su contraseña' => $this->assertTrue(Hash::check(self::NEW_PASSWORD, $actor->fresh()->password)),
             $action === 'crear una cuenta' => $this->assertTrue(User::where('email', 'cuenta.nueva@example.com')->exists()),
             $action === 'guardar cambios en otra cuenta' => $this->assertSame('Beto Cambiado', $beto->name),

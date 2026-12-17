@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\VisitController;
+use App\Http\Controllers\VisitResponsibleController;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Support\Facades\Route;
@@ -75,6 +76,17 @@ Route::middleware('auth')->group(function () {
     Route::delete('visitas/{visit}', [VisitController::class, 'destroy'])
         ->name('visits.destroy')
         ->can('delete', 'visit')
+        ->whereNumber('visit');
+
+    // Reasignar el responsable: solo el administrador (paso 6.2).
+    Route::get('visitas/{visit}/reasignar', [VisitResponsibleController::class, 'edit'])
+        ->name('visits.reassign')
+        ->can('reassign', 'visit')
+        ->whereNumber('visit');
+
+    Route::put('visitas/{visit}/reasignar', [VisitResponsibleController::class, 'update'])
+        ->name('visits.reassign.update')
+        ->can('reassign', 'visit')
         ->whereNumber('visit');
 
     // Administración: visitas y cuentas (RF-02, Fase 2). Cada ruta declara su permiso con

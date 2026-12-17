@@ -73,6 +73,16 @@ class VisitPolicy
     }
 
     /**
+     * Reasignar el responsable de una visita: solo el administrador (Fase 2, Administración), que
+     * tiene todas las visitas en su entorno. Una visita eliminada no se encuentra (404) antes de
+     * llegar aquí. A quién se reasigna lo decide assign(), como al registrar.
+     */
+    public function reassign(User $user, Visit $visit): bool
+    {
+        return $user->role === Role::Admin;
+    }
+
+    /**
      * Registrar visitas: todos los roles. A quién se asigna cada una lo decide assign().
      */
     public function create(User $user): bool
