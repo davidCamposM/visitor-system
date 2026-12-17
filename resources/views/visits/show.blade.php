@@ -27,6 +27,16 @@
                     </a>
                 @endcan
 
+                {{-- Solo el administrador cambia el responsable (paso 6.2). --}}
+                @can('reassign', $visit)
+                    <a
+                        href="{{ route('visits.reassign', $visit) }}"
+                        class="inline-flex items-center justify-center rounded-md border-2 border-navy bg-white px-4 py-1.5 font-bold text-navy hover:bg-navy hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                    >
+                        Reasignar responsable
+                    </a>
+                @endcan
+
                 {{-- Lleva a una página que pide confirmar: un clic por error no elimina nada. --}}
                 @can('delete', $visit)
                     <a

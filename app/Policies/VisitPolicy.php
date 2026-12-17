@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\Role;
 use App\Models\User;
 use App\Models\Visit;
+use Illuminate\Auth\Access\Response;
 
 /**
  * Quién puede hacer qué con las visitas (RF-03, tabla de permisos de la Fase 2).
@@ -70,6 +71,38 @@ class VisitPolicy
     public function delete(User $user, Visit $visit): bool
     {
         return $this->view($user, $visit);
+    }
+
+    /**
+     * Reasignar el responsable de una visita: solo el administrador (Fase 2, Administración), que
+     * tiene todas las visitas en su entorno. Una visita eliminada no se encuentra (404) antes de
+     * llegar aquí. A quién se reasigna lo decide assign(), como al registrar.
+     */
+    public function reassign(User $user, Visit $visit): bool
+    {
+        return $user->role === Role::Admin;
+    }
+
+    /**
+     * Ver "Visitas eliminadas": solo el administrador, el único que las restaura (Fase 2).
+     */
+    public function viewDeleted(User $user): bool
+    {
+        return $user->role === Role::Admin;
+    }
+
+    /**
+     * Restaurar una visita eliminada: solo el administrador. A los demás se les niega (403) sin
+     * decir si la visita existe o está eliminada. Para el administrador, una visita que no está
+     * eliminada no es una visita eliminada: no se encuentra (404).
+     */
+    public function restore(User $user, Visit $visit): Response|bool
+    {
+        if ($user->role !== Role::Admin) {
+            return false;
+        }
+
+        return $visit->trashed() ? true : Response::denyAsNotFound();
     }
 
     /**

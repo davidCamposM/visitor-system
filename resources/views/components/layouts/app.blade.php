@@ -81,6 +81,10 @@
                                 <li><x-nav-link :href="route('admin.visits.index')" :current="request()->routeIs('admin.visits.*')">Todas las visitas</x-nav-link></li>
                             @endcan
 
+                            @can('viewDeleted', App\Models\Visit::class)
+                                <li><x-nav-link :href="route('admin.deleted-visits.index')" :current="request()->routeIs('admin.deleted-visits.*')">Visitas eliminadas</x-nav-link></li>
+                            @endcan
+
                             @can('viewAny', App\Models\User::class)
                                 <li><x-nav-link :href="route('admin.users.index')" :current="request()->routeIs('admin.users.*')">Cuentas</x-nav-link></li>
                             @endcan

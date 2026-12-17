@@ -210,6 +210,8 @@ return [
         'responsible_id' => [
             'required' => 'Elige a la persona responsable.',
             'assignable' => 'Elige a la persona responsable de la lista.',
+            // Reasignar responsable (ReassignVisitRequest).
+            'different' => ':name ya es la persona responsable. Elige a otra.',
         ],
 
         // Filtros de los listados (VisitFilterRequest).
