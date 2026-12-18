@@ -131,6 +131,33 @@ class VisitValidationTest extends TestCase
     }
 
     /**
+     * Con "Otro" hay que escribir el cargo (pedido el 18-12-2026), de hasta 100 caracteres.
+     */
+    public function test_other_position_must_be_written(): void
+    {
+        $this->submit($this->validData(['visitor_position' => 'other', 'visitor_position_other' => '']))
+            ->assertSessionHasErrors(['visitor_position_other' => 'Especifica el cargo de la persona visitante.']);
+
+        $this->submit($this->validData(['visitor_position' => 'other', 'visitor_position_other' => Str::repeat('a', 101)]))
+            ->assertSessionHasErrors(['visitor_position_other' => 'El campo cargo no debe tener más de 100 caracteres.']);
+
+        $this->submit($this->validData(['visitor_position' => 'other', 'visitor_position_other' => Str::repeat('a', 100)]))
+            ->assertSessionHasNoErrors();
+    }
+
+    /**
+     * Si no se eligió "Otro", lo escrito en el campo no importa: no se valida ni se guarda (sin
+     * JavaScript el campo se ve siempre).
+     */
+    public function test_written_position_is_ignored_unless_other_is_chosen(): void
+    {
+        $this->submit($this->validData(['visitor_position' => 'professor', 'visitor_position_other' => Str::repeat('a', 300)]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('visits', ['visitor_position' => 'professor', 'visitor_position_other' => null]);
+    }
+
+    /**
      * Las fechas llegan del calendario como AAAA-MM-DD; cualquier otra cosa, o un día que no
      * existe, se rechaza.
      */
@@ -399,7 +426,8 @@ class VisitValidationTest extends TestCase
             'visitor_sex' => 'female',
             'types' => ['postgraduate', 'seminar'],
             'postgraduate_program' => 'doctorate',
-            'visitor_position' => 'graduate_student',
+            'visitor_position' => 'other',
+            'visitor_position_other' => 'Consultora independiente',
             'responsible_id' => $people['beto']->id,
         ]), $people['dean'])->assertSessionHasErrors('visitor_email');
 
@@ -412,7 +440,8 @@ class VisitValidationTest extends TestCase
         $this->assertSame(['female'], $this->checked($form, 'visitor_sex'));
         $this->assertSame(['postgraduate', 'seminar'], $this->checked($form, 'types[]'));
         $this->assertSame(['doctorate'], $this->checked($form, 'postgraduate_program'));
-        $this->assertSame(['graduate_student'], $this->checked($form, 'visitor_position'));
+        $this->assertSame(['other'], $this->checked($form, 'visitor_position'));
+        $this->assertSame('Consultora independiente', $form->getElementById('visitor_position_other')->getAttribute('value'));
         $this->assertSame(
             (string) $people['beto']->id,
             $form->querySelector('select[name="responsible_id"] option[selected]')?->getAttribute('value'),

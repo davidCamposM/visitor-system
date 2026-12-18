@@ -211,6 +211,9 @@ return [
             'required' => 'Indica el cargo de la persona visitante en su institución de origen.',
             'in' => 'Elige un cargo de la lista.',
         ],
+        'visitor_position_other' => [
+            'required' => 'Especifica el cargo de la persona visitante.',
+        ],
         'responsible_id' => [
             'required' => 'Elige a la persona responsable.',
             'assignable' => 'Elige a la persona responsable de la lista.',
@@ -257,6 +260,7 @@ return [
         'postgraduate_program' => 'programa',
         'origin_institution' => 'institución de origen',
         'visitor_position' => 'cargo en la institución de origen',
+        'visitor_position_other' => 'cargo',
         'purpose' => 'objetivo de la visita',
         'country' => 'país',
         'location' => 'lugar en la Facultad',

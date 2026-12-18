@@ -38,12 +38,24 @@ class VisitFactory extends Factory
             'postgraduate_program' => null,
             'origin_institution' => 'Universidad de '.fake()->city(),
             'visitor_position' => fake()->randomElement(VisitorPosition::cases()),
+            // Con "Otro" se escribe el cargo; con uno de la lista, no.
+            'visitor_position_other' => fn (array $attributes) => self::isOther($attributes['visitor_position'])
+                ? fake()->randomElement(['Gerente de operaciones', 'Consultora independiente', 'Funcionario público'])
+                : null,
             'purpose' => fake()->sentence(),
             'country' => fake()->country(),
             'location' => fake()->randomElement(['Auditorio', 'Sala de reuniones', 'Laboratorio', 'Vivero']),
             'responsible_id' => User::factory()->teacher(),
             'created_by' => fn (array $attributes) => $attributes['responsible_id'],
         ];
+    }
+
+    /**
+     * Si el cargo, como enum o como texto, es "Otro".
+     */
+    private static function isOther(mixed $position): bool
+    {
+        return ($position instanceof VisitorPosition ? $position : VisitorPosition::tryFrom((string) $position)) === VisitorPosition::Other;
     }
 
     /**

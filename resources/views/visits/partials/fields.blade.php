@@ -151,7 +151,8 @@
 
 {{--
     Una sola opción (pedido el 17-12-2026). Ninguna marcada al registrar, ni al editar una visita
-    registrada antes de pedirlo: hay que elegirla.
+    registrada antes de pedirlo: hay que elegirla. "Otro" muestra un campo para escribir el cargo
+    (pedido el 18-12-2026).
 --}}
 <fieldset id="visitor_position" @if ($errors->has('visitor_position')) aria-describedby="visitor_position-error" @endif>
     <legend class="font-bold text-ink">Cargo en la institución de origen</legend>
@@ -164,11 +165,17 @@
                     name="visitor_position"
                     value="{{ $position->value }}" @checked($checkedPosition === $position->value)
                     required
+                    @if ($position === App\Enums\VisitorPosition::Other) data-reveals="visitor-position-other" aria-controls="visitor-position-other" @endif
                     class="{{ $inputClasses }}"
                 >
                 <span>{{ $position->label() }}</span>
             </label>
         @endforeach
+    </div>
+
+    {{-- Sin JavaScript se ve siempre; con JavaScript, solo con "Otro" elegido (resources/js/app.js). --}}
+    <div id="visitor-position-other" class="mt-3 ml-3 max-w-md border-l-2 border-navy-soft py-1 pl-5">
+        <x-form.input name="visitor_position_other" label="Especifica el cargo" :value="$visit->visitor_position_other" maxlength="100" autocomplete="off" />
     </div>
 
     @error('visitor_position')

@@ -25,6 +25,8 @@ class UpdateVisit
             $visit->fill(Arr::except($data, ['types', 'responsible_id']));
             // Sin Postgrado, la validación descarta el programa: se borra el que tenía (RF-08).
             $visit->postgraduate_program = $data['postgraduate_program'] ?? null;
+            // Sin "Otro", la validación descarta el cargo escrito: se borra el que tenía.
+            $visit->visitor_position_other = $data['visitor_position_other'] ?? null;
             $visit->save();
 
             // Los tipos llegan por su código (estable), no por su id.

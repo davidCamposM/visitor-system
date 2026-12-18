@@ -34,6 +34,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'postgraduate_program',
     'origin_institution',
     'visitor_position',
+    'visitor_position_other',
     'purpose',
     'country',
     'location',
@@ -97,6 +98,20 @@ class Visit extends Model
 
             return "{$start} al {$end}";
         });
+    }
+
+    /**
+     * Cargo para leer: el nombre del cargo de la lista o, con "Otro", el que se escribió
+     * ("Otro" si no se escribió ninguno). Vacío en las visitas registradas antes de pedirlo
+     * (17-12-2026). Lo usan el detalle y la exportación.
+     *
+     * @return Attribute<string|null, never>
+     */
+    protected function positionLabel(): Attribute
+    {
+        return Attribute::get(fn () => $this->visitor_position === VisitorPosition::Other
+            ? ($this->visitor_position_other ?? VisitorPosition::Other->label())
+            : $this->visitor_position?->label());
     }
 
     /**
