@@ -56,8 +56,8 @@ class RegisterVisitFormTest extends TestCase
         $this->assertSame(
             [
                 'Nombre de la persona visitante', 'Sexo', 'Correo electrónico', 'Desde', 'Hasta', 'Tipo',
-                'Programa', 'Institución de origen', 'Objetivo de la visita', 'País', 'Lugar en la Facultad',
-                'Responsable',
+                'Programa', 'Institución de origen', 'Cargo en la institución de origen', 'Objetivo de la visita',
+                'País', 'Lugar en la Facultad', 'Responsable',
             ],
             array_map($this->text(...), iterator_to_array($form->querySelectorAll('main form label[for], main form legend'))),
         );
@@ -104,6 +104,29 @@ class RegisterVisitFormTest extends TestCase
         $this->assertSame('radio', $form->querySelector('input[name="visitor_sex"]')->getAttribute('type'));
         $this->assertNull($form->querySelector('input[name="visitor_sex"][checked]'));
         $this->assertSame('Sexo', $this->legendOf($form, 'visitor_sex'));
+    }
+
+    /**
+     * Cargo de la persona visitante en su institución de origen (pedido el 17-12-2026): una sola
+     * opción de la lista, en este orden, y ninguna marcada de antemano al registrar.
+     */
+    public function test_visitor_position_is_a_single_choice_from_the_list(): void
+    {
+        $form = $this->formFor(User::factory()->teacher()->create());
+
+        $this->assertSame([
+            'professor' => 'Profesor/a',
+            'researcher' => 'Investigador/a',
+            'postdoc' => 'Postdoctorante',
+            'graduate_student' => 'Estudiante de postgrado',
+            'professional' => 'Profesional',
+            'businessperson' => 'Empresario/a',
+            'other' => 'Otro',
+        ], $this->choices($form, 'visitor_position'));
+        $this->assertSame('radio', $this->control($form, 'visitor_position')->getAttribute('type'));
+        $this->assertNotNull($this->control($form, 'visitor_position')->getAttribute('required'));
+        $this->assertNull($form->querySelector('input[name="visitor_position"][checked]'));
+        $this->assertSame('Cargo en la institución de origen', $this->legendOf($form, 'visitor_position'));
     }
 
     /**

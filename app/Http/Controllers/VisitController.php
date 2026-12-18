@@ -7,6 +7,7 @@ use App\Actions\DeleteVisit;
 use App\Actions\UpdateVisit;
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
+use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use App\Http\Requests\StoreVisitRequest;
@@ -202,6 +203,7 @@ class VisitController extends Controller
             'today' => now()->toDateString(),
             'types' => VisitType::query()->orderBy('id')->get(),
             'programs' => PostgraduateProgram::cases(),
+            'positions' => VisitorPosition::cases(),
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\PostgraduateProgram;
+use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Models\VisitType;
 use DateTimeImmutable;
@@ -63,6 +64,8 @@ abstract class VisitRequest extends FormRequest
                 Rule::in(PostgraduateProgram::cases()),
             ],
             'origin_institution' => ['required', 'string', 'max:255'],
+            // También al editar una visita registrada antes de pedirlo (17-12-2026).
+            'visitor_position' => ['required', Rule::in(VisitorPosition::cases())],
             'purpose' => ['required', 'string', 'max:2000'],
             'country' => ['required', 'string', 'max:255'],
             'location' => ['required', 'string', 'max:255'],

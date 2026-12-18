@@ -4,6 +4,7 @@ namespace Tests\Feature\Visits;
 
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
+use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use App\Models\User;
@@ -182,6 +183,21 @@ class VisitModelTest extends TestCase
     }
 
     /**
+     * El cargo de la persona visitante se lee con su nombre (Empresario/a…); en la base queda su
+     * código. Las visitas registradas antes de pedirlo (17-12-2026) no tienen cargo.
+     */
+    public function test_visitor_position_is_read_as_its_enum(): void
+    {
+        $visit = Visit::factory()->create(['visitor_position' => VisitorPosition::Businessperson])->fresh();
+
+        $this->assertSame(VisitorPosition::Businessperson, $visit->visitor_position);
+        $this->assertSame('Empresario/a', $visit->visitor_position->label());
+        $this->assertDatabaseHas('visits', ['id' => $visit->id, 'visitor_position' => 'businessperson']);
+
+        $this->assertNull(Visit::factory()->create(['visitor_position' => null])->fresh()->visitor_position);
+    }
+
+    /**
      * Eliminación recuperable: la visita sale de las consultas habituales, pero se conserva
      * con la fecha y la cuenta que la eliminó.
      */
@@ -210,6 +226,7 @@ class VisitModelTest extends TestCase
 
         $this->assertTrue($visit->ends_on->greaterThanOrEqualTo($visit->starts_on));
         $this->assertInstanceOf(VisitorSex::class, $visit->visitor_sex);
+        $this->assertInstanceOf(VisitorPosition::class, $visit->visitor_position);
         $this->assertCount(1, $visit->types);
         $this->assertNotSame('postgraduate', $visit->types->first()->code);
         $this->assertNull($visit->postgraduate_program);
