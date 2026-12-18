@@ -37,9 +37,27 @@
             </p>
         </div>
     @else
-        <p class="mt-6 max-w-prose text-lg text-muted">
-            {{ Number::format($visits->total()) }} {{ $visits->total() === 1 ? 'visita' : 'visitas' }} a tu cargo{{ $period ? " {$period}" : '' }}.
-        </p>
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <p class="max-w-prose text-lg text-muted">
+                {{ Number::format($visits->total()) }} {{ $visits->total() === 1 ? 'visita' : 'visitas' }} a tu cargo{{ $period ? " {$period}" : '' }}.
+            </p>
+
+            {{--
+                RF-10: descargar en Excel. Con filtros activos, dos opciones: solo las filtradas (las
+                de la tabla) o todas. "en Excel" lo leen los lectores de pantalla, que pueden
+                recorrer los enlaces sueltos.
+            --}}
+            @php($secondary = 'inline-flex items-center justify-center rounded-md border-2 border-navy bg-white px-4 py-1.5 font-bold text-navy hover:bg-navy hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy')
+            @if ($filter->isActive())
+                <div role="group" aria-labelledby="descargar-excel" class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <span id="descargar-excel" class="font-bold text-ink">Descargar Excel:</span>
+                    <a href="{{ route('visits.export', $filter->activeDates()) }}" class="{{ $secondary }}">Solo las filtradas<span class="sr-only">, en Excel</span></a>
+                    <a href="{{ route('visits.export') }}" class="{{ $secondary }}">Todas mis visitas<span class="sr-only">, en Excel</span></a>
+                </div>
+            @else
+                <a href="{{ route('visits.export') }}" class="{{ $secondary }}">Descargar Excel</a>
+            @endif
+        </div>
 
         <x-visit-table :visits="$visits" caption="Mis visitas, de la fecha de inicio más reciente a la más antigua" />
     @endif

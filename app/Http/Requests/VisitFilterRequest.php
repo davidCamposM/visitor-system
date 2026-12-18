@@ -99,6 +99,21 @@ class VisitFilterRequest extends FormRequest
     }
 
     /**
+     * Las fechas del filtro activo, para llevarlo a otra dirección (la descarga en Excel):
+     * ['desde' => '2026-12-01', 'hasta' => '2026-12-31']. La que falte, o ambas sin filtro, es
+     * null, y la dirección no la lleva.
+     *
+     * @return array{desde: ?string, hasta: ?string}
+     */
+    public function activeDates(): array
+    {
+        return [
+            'desde' => $this->from()?->format(self::DATE_FORMAT),
+            'hasta' => $this->to()?->format(self::DATE_FORMAT),
+        ];
+    }
+
+    /**
      * Aplica el filtro a la consulta del listado; con fechas que no sirven, no filtra.
      *
      * @param  Builder<Visit>  $query

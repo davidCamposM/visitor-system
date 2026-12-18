@@ -1,0 +1,67 @@
+<?php
+
+namespace Tests\Feature\Export\Concerns;
+
+use DateTimeInterface;
+use Illuminate\Testing\TestResponse;
+use OpenSpout\Reader\XLSX\Reader;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+/**
+ * Ayudas para leer un archivo Excel de visitas: sus filas, y lo que una descarga envía al navegador.
+ */
+trait ReadsExcelFiles
+{
+    /**
+     * Filas de la primera hoja. Las fechas quedan como AAAA-MM-DD; con $keepDates, como objeto.
+     *
+     * @return list<list<mixed>>
+     */
+    private function firstSheetRows(string $path, bool $keepDates = false): array
+    {
+        $reader = new Reader;
+        $reader->open($path);
+        $rows = [];
+
+        foreach ($reader->getSheetIterator() as $sheet) {
+            foreach ($sheet->getRowIterator() as $row) {
+                $rows[] = array_map(
+                    fn (mixed $value) => $value instanceof DateTimeInterface && ! $keepDates ? $value->format('Y-m-d') : $value,
+                    $row->toArray(),
+                );
+            }
+            break;
+        }
+
+        $reader->close();
+
+        return $rows;
+    }
+
+    /**
+     * Nombre de la persona visitante de cada fila, sin los encabezados.
+     *
+     * @param  list<list<mixed>>  $rows
+     * @return list<string>
+     */
+    private function names(array $rows): array
+    {
+        return array_column(array_slice($rows, 1), 0);
+    }
+
+    /**
+     * Envía la descarga, como al navegador, y devuelve lo enviado. Al enviarla se borra el archivo
+     * temporal en que se armó.
+     *
+     * @param  TestResponse<BinaryFileResponse>  $response
+     */
+    private function send(TestResponse $response): string
+    {
+        $this->assertInstanceOf(BinaryFileResponse::class, $response->baseResponse);
+
+        ob_start();
+        $response->baseResponse->sendContent();
+
+        return (string) ob_get_clean();
+    }
+}

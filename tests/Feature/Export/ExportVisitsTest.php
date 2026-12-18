@@ -12,8 +12,8 @@ use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use OpenSpout\Reader\XLSX\Reader;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Export\Concerns\ReadsExcelFiles;
 use Tests\Feature\Visits\Concerns\BuildsVisitWorld;
 use Tests\Feature\Visits\Concerns\ReadsVisitLists;
 use Tests\TestCase;
@@ -22,11 +22,12 @@ use ZipArchive;
 /**
  * RF-10: el archivo Excel de "Mis visitas" (acción ExportVisits). Tiene exactamente las visitas
  * del listado, en su orden, con o sin los filtros de fechas (RF-09), y todos sus datos. La
- * descarga desde el listado (paso 7.4) y el permiso por rol (paso 7.5) se prueban aparte.
+ * descarga desde "Mis visitas" se prueba en DownloadMyVisitsTest; el permiso por rol (paso 7.5),
+ * aparte.
  */
 class ExportVisitsTest extends TestCase
 {
-    use BuildsVisitWorld, ReadsVisitLists, RefreshDatabase;
+    use BuildsVisitWorld, ReadsExcelFiles, ReadsVisitLists, RefreshDatabase;
 
     /**
      * Encabezados del archivo, en el orden del formulario y del detalle.
@@ -299,43 +300,6 @@ class ExportVisitsTest extends TestCase
     private function newFile(): string
     {
         return $this->files[] = sys_get_temp_dir().'/prueba-exportacion-'.bin2hex(random_bytes(6)).'.xlsx';
-    }
-
-    /**
-     * Filas de la primera hoja. Con $keepDates, las fechas quedan como objeto.
-     *
-     * @return list<list<mixed>>
-     */
-    private function firstSheetRows(string $path, bool $keepDates = false): array
-    {
-        $reader = new Reader;
-        $reader->open($path);
-        $rows = [];
-
-        foreach ($reader->getSheetIterator() as $sheet) {
-            foreach ($sheet->getRowIterator() as $row) {
-                $rows[] = array_map(
-                    fn (mixed $value) => $value instanceof DateTimeInterface && ! $keepDates ? $value->format('Y-m-d') : $value,
-                    $row->toArray(),
-                );
-            }
-            break;
-        }
-
-        $reader->close();
-
-        return $rows;
-    }
-
-    /**
-     * Nombre de la persona visitante de cada fila, sin los encabezados.
-     *
-     * @param  list<list<mixed>>  $rows
-     * @return list<string>
-     */
-    private function names(array $rows): array
-    {
-        return array_column(array_slice($rows, 1), 0);
     }
 
     /**
