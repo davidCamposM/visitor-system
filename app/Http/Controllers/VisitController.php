@@ -47,11 +47,8 @@ class VisitController extends Controller
      */
     public function mine(VisitFilterRequest $request): View
     {
-        $user = $request->user();
-
-        // Las propias siempre están en el alcance del rol, así que aquí visibleTo no quita nada;
-        // se aplica igual porque es la regla única de permisos: si cambia, este listado la sigue.
-        $query = Visit::query()->visibleTo($user)->whereBelongsTo($user, 'responsible');
+        // La misma consulta que la exportación (RF-10): Visit::ownedBy.
+        $query = Visit::query()->ownedBy($request->user());
 
         return view('visits.mine', ['visits' => $this->listPage($query, $request), 'filter' => $request]);
     }
@@ -208,10 +205,9 @@ class VisitController extends Controller
     }
 
     /**
-     * Una página de un listado: primero la de fecha de inicio más reciente y, con la misma fecha,
-     * la registrada después, para que el orden sea siempre el mismo y ninguna visita se repita ni
-     * se pierda al cambiar de página. Los tipos, y lo que pida $with (por ejemplo, el
-     * responsable), se cargan en una sola consulta para toda la página, no uno por visita.
+     * Una página de un listado, en el orden de Visit::listOrder. Los tipos, y lo que pida $with
+     * (por ejemplo, el responsable), se cargan en una sola consulta para toda la página, no uno
+     * por visita.
      * Se aplican los filtros de fechas, y los enlaces de las páginas los conservan (RF-09).
      *
      * @param  Builder<Visit>  $query
@@ -222,8 +218,7 @@ class VisitController extends Controller
     {
         return $filter->apply($query)
             ->with(['types', ...$with])
-            ->orderByDesc('starts_on')
-            ->orderByDesc('id')
+            ->listOrder()
             ->paginate(self::PER_PAGE)
             ->withQueryString()
             // Pocas páginas a cada lado de la actual, para que la navegación quepa en el teléfono.

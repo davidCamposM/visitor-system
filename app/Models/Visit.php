@@ -160,6 +160,35 @@ class Visit extends Model
     }
 
     /**
+     * Visitas de "Mis visitas": las que tienen a la cuenta como responsable, también las que
+     * registró otra persona (RF-04). Es la única definición; la usan el listado y la exportación
+     * (RF-10), para que el archivo tenga siempre las mismas visitas que el listado.
+     *
+     * Las propias siempre están en el alcance del rol, así que visibleTo no quita nada; se aplica
+     * igual porque es la regla única de permisos: si cambia, este listado la sigue.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function ownedBy(Builder $query, User $user): void
+    {
+        $query->visibleTo($user)->whereBelongsTo($user, 'responsible');
+    }
+
+    /**
+     * Orden de los listados y de la exportación: primero la de fecha de inicio más reciente y, con
+     * la misma fecha, la registrada después. Así el orden es siempre el mismo y ninguna visita se
+     * repite ni se pierde al cambiar de página o al leer por bloques.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function listOrder(Builder $query): void
+    {
+        $query->orderByDesc('starts_on')->orderByDesc('id');
+    }
+
+    /**
      * Visitas que se solapan total o parcialmente con el período, días límite incluidos (RF-09).
      * Es la única definición del filtro de fechas; la usan el listado y la exportación.
      *
