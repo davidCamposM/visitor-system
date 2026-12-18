@@ -31,6 +31,7 @@ class VisitTablesTest extends TestCase
         'database/migrations/2026_12_14_162259_remove_status_from_visits_table.php',
         'database/migrations/2026_12_15_155540_add_list_order_index_to_visits_table.php',
         'database/migrations/2026_12_17_120000_add_visitor_position_to_visits_table.php',
+        'database/migrations/2026_12_18_120000_add_visitor_position_other_to_visits_table.php',
     ];
 
     /**
@@ -71,6 +72,8 @@ class VisitTablesTest extends TestCase
     public function test_visitor_position_is_empty_for_visits_registered_before(): void
     {
         $this->assertTrue($this->column('visits', 'visitor_position')['nullable']);
+        // El cargo escrito con "Otro" (pedido el 18-12-2026).
+        $this->assertTrue($this->column('visits', 'visitor_position_other')['nullable']);
     }
 
     /**

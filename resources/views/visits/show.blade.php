@@ -73,8 +73,8 @@
 
             {{-- Las visitas registradas antes de pedir el cargo (17-12-2026) no lo tienen. --}}
             <x-detail label="Cargo en la institución de origen">
-                @if ($visit->visitor_position)
-                    {{ $visit->visitor_position->label() }}
+                @if ($visit->position_label)
+                    {{ $visit->position_label }}
                 @else
                     <span class="text-muted">Sin informar</span>
                 @endif

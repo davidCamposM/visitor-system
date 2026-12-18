@@ -66,6 +66,14 @@ abstract class VisitRequest extends FormRequest
             'origin_institution' => ['required', 'string', 'max:255'],
             // También al editar una visita registrada antes de pedirlo (17-12-2026).
             'visitor_position' => ['required', Rule::in(VisitorPosition::cases())],
+            // Solo con "Otro" (pedido el 18-12-2026); si no, se descarta, como el programa sin
+            // Postgrado: sin JavaScript el campo se ve siempre.
+            'visitor_position_other' => [
+                Rule::excludeIf($this->input('visitor_position') !== VisitorPosition::Other->value),
+                'required',
+                'string',
+                'max:100',
+            ],
             'purpose' => ['required', 'string', 'max:2000'],
             'country' => ['required', 'string', 'max:255'],
             'location' => ['required', 'string', 'max:255'],

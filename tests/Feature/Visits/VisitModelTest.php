@@ -198,6 +198,20 @@ class VisitModelTest extends TestCase
     }
 
     /**
+     * Cargo para leer: el de la lista o, con "Otro", el que se escribió; vacío si no se informó.
+     * Lo usan el detalle y la exportación.
+     */
+    public function test_position_label_shows_the_written_position_for_other(): void
+    {
+        $label = fn (array $attributes) => Visit::factory()->make($attributes)->position_label;
+
+        $this->assertSame('Postdoctorante', $label(['visitor_position' => VisitorPosition::Postdoc, 'visitor_position_other' => null]));
+        $this->assertSame('Gerente', $label(['visitor_position' => VisitorPosition::Other, 'visitor_position_other' => 'Gerente']));
+        $this->assertSame('Otro', $label(['visitor_position' => VisitorPosition::Other, 'visitor_position_other' => null]));
+        $this->assertNull($label(['visitor_position' => null, 'visitor_position_other' => null]));
+    }
+
+    /**
      * Eliminación recuperable: la visita sale de las consultas habituales, pero se conserva
      * con la fecha y la cuenta que la eliminó.
      */
@@ -227,6 +241,10 @@ class VisitModelTest extends TestCase
         $this->assertTrue($visit->ends_on->greaterThanOrEqualTo($visit->starts_on));
         $this->assertInstanceOf(VisitorSex::class, $visit->visitor_sex);
         $this->assertInstanceOf(VisitorPosition::class, $visit->visitor_position);
+        // Con "Otro" (como enum o como texto) trae un cargo escrito; con uno de la lista, no.
+        $this->assertNull(Visit::factory()->create(['visitor_position' => VisitorPosition::Professor])->visitor_position_other);
+        $this->assertNotNull(Visit::factory()->create(['visitor_position' => VisitorPosition::Other])->visitor_position_other);
+        $this->assertNotNull(Visit::factory()->create(['visitor_position' => 'other'])->visitor_position_other);
         $this->assertCount(1, $visit->types);
         $this->assertNotSame('postgraduate', $visit->types->first()->code);
         $this->assertNull($visit->postgraduate_program);

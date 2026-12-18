@@ -119,6 +119,7 @@ class VolumeSeederTest extends TestCase
         // Cada persona visitante tiene un cargo de la lista (pedido el 17-12-2026), y hay de todos.
         $this->assertTrue($visits->every(fn (Visit $visit) => $visit->visitor_position !== null));
         $this->assertCount(count(VisitorPosition::cases()), $visits->pluck('visitor_position')->unique());
+        $this->assertTrue($visits->every(fn (Visit $visit) => ($visit->visitor_position === VisitorPosition::Other) === ($visit->visitor_position_other !== null)));
 
         // Responsables y creadores del volumen; algunas las registró una autoridad para un docente.
         $this->assertTrue($visits->every(fn (Visit $visit) => $accounts->contains($visit->responsible_id) && $accounts->contains($visit->created_by)));

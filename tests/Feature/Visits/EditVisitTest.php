@@ -377,8 +377,29 @@ class EditVisitTest extends TestCase
             ->assertSessionHasErrors(['visitor_position' => 'Indica el cargo de la persona visitante en su institución de origen.']);
         $this->assertNull($visit->fresh()->visitor_position);
 
-        $this->submit($ana, $visit, $this->validData(['visitor_position' => 'other']))->assertSessionHasNoErrors();
-        $this->assertSame(VisitorPosition::Other, $visit->fresh()->visitor_position);
+        $this->submit($ana, $visit, $this->validData(['visitor_position' => 'professional']))->assertSessionHasNoErrors();
+        $this->assertSame(VisitorPosition::Professional, $visit->fresh()->visitor_position);
+    }
+
+    /**
+     * El cargo escrito con "Otro" aparece al editar; si se cambia a un cargo de la lista, el
+     * texto se borra (pedido el 18-12-2026).
+     */
+    public function test_the_written_position_is_shown_and_cleared_when_no_longer_other(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        $visit = $this->storedVisit($ana);
+        $visit->forceFill(['visitor_position' => VisitorPosition::Other, 'visitor_position_other' => 'Gerente'])->save();
+
+        $form = $this->form($ana, $visit);
+        $this->assertSame(['other'], $this->checked($form, 'visitor_position'));
+        $this->assertSame(['visitor_position_other' => 'Gerente'], $this->values($form, ['visitor_position_other']));
+
+        $this->submit($ana, $visit, $this->validData(['visitor_position_other' => 'Gerente']))->assertSessionHasNoErrors();
+
+        $visit->refresh();
+        $this->assertSame(VisitorPosition::Businessperson, $visit->visitor_position);
+        $this->assertNull($visit->visitor_position_other);
     }
 
     private function form(User $user, Visit $visit): HTMLDocument

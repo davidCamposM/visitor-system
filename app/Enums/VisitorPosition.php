@@ -7,7 +7,8 @@ namespace App\Enums;
  * obligatorio en el formulario; las visitas registradas antes no lo tienen ("Sin informar").
  *
  * El valor se guarda en la columna `visits.visitor_position`; la etiqueta es lo que ve el
- * usuario. El orden de los casos es el orden en que el formulario muestra las opciones.
+ * usuario. El orden de los casos es el orden en que el formulario muestra las opciones. Con
+ * "Otro" se escribe el cargo, en `visits.visitor_position_other` (pedido el 18-12-2026).
  */
 enum VisitorPosition: string
 {

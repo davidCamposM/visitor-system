@@ -131,6 +131,20 @@ class VisitDetailTest extends TestCase
     }
 
     /**
+     * Con "Otro", la página muestra el cargo que se escribió (pedido el 18-12-2026).
+     */
+    public function test_the_page_shows_the_written_position_for_other(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        $visit = Visit::factory()->for($ana, 'responsible')->create([
+            'visitor_position' => VisitorPosition::Other,
+            'visitor_position_other' => 'Gerente de operaciones',
+        ]);
+
+        $this->assertSame('Gerente de operaciones', $this->details($this->page($ana, $visit))['Cargo en la institución de origen']);
+    }
+
+    /**
      * Si la cuenta responsable está desactivada, la página lo dice.
      */
     public function test_the_page_tells_when_the_responsible_account_is_deactivated(): void

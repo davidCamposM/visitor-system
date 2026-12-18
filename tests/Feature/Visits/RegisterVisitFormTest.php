@@ -56,8 +56,8 @@ class RegisterVisitFormTest extends TestCase
         $this->assertSame(
             [
                 'Nombre de la persona visitante', 'Sexo', 'Correo electrónico', 'Desde', 'Hasta', 'Tipo',
-                'Programa', 'Institución de origen', 'Cargo en la institución de origen', 'Objetivo de la visita',
-                'País', 'Lugar en la Facultad', 'Responsable',
+                'Programa', 'Institución de origen', 'Cargo en la institución de origen', 'Especifica el cargo',
+                'Objetivo de la visita', 'País', 'Lugar en la Facultad', 'Responsable',
             ],
             array_map($this->text(...), iterator_to_array($form->querySelectorAll('main form label[for], main form legend'))),
         );
@@ -127,6 +127,33 @@ class RegisterVisitFormTest extends TestCase
         $this->assertNotNull($this->control($form, 'visitor_position')->getAttribute('required'));
         $this->assertNull($form->querySelector('input[name="visitor_position"][checked]'));
         $this->assertSame('Cargo en la institución de origen', $this->legendOf($form, 'visitor_position'));
+    }
+
+    /**
+     * Al elegir "Otro" se escribe el cargo (pedido el 18-12-2026), en un campo bajo las opciones.
+     * La opción "Otro" lo muestra; sin JavaScript queda siempre visible. No lleva "required": si
+     * no se eligió "Otro", el campo no se usa.
+     */
+    public function test_other_position_reveals_a_field_to_write_it(): void
+    {
+        $form = $this->formFor(User::factory()->teacher()->create());
+
+        $field = $this->control($form, 'visitor_position_other');
+        $this->assertSame('text', $field->getAttribute('type'));
+        $this->assertSame('100', $field->getAttribute('maxlength'));
+        $this->assertFalse($field->hasAttribute('required'));
+        $this->assertSame('Especifica el cargo', $this->text($form->querySelector('label[for="visitor_position_other"]')));
+
+        $section = $form->getElementById('visitor-position-other');
+        $this->assertNotNull($section);
+        $this->assertTrue($section->contains($field));
+        $this->assertSame('visitor_position', $section->closest('fieldset')?->getAttribute('id'), 'Va dentro del grupo del cargo.');
+        $this->assertFalse($section->hasAttribute('hidden'), 'Sin JavaScript el campo debe verse.');
+
+        $other = $form->querySelector('input[name="visitor_position"][value="other"]');
+        $this->assertSame('visitor-position-other', $other->getAttribute('data-reveals'));
+        $this->assertSame('visitor-position-other', $other->getAttribute('aria-controls'));
+        $this->assertNull($form->querySelector('input[name="visitor_position"]:not([value="other"])[data-reveals]'));
     }
 
     /**
