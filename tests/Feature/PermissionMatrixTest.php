@@ -328,6 +328,7 @@ class PermissionMatrixTest extends TestCase
             'ends_on' => '2026-12-18',
             'types' => ['seminar'],
             'origin_institution' => 'Universidad Austral de Chile',
+            'visitor_position' => 'researcher',
             'purpose' => 'Dictar un seminario.',
             'country' => 'Chile',
             'location' => 'Auditorio',

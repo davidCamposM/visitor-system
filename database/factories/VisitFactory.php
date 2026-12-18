@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\PostgraduateProgram;
+use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Models\User;
 use App\Models\Visit;
@@ -36,6 +37,7 @@ class VisitFactory extends Factory
                 ->addDays(fake()->numberBetween(0, 10)),
             'postgraduate_program' => null,
             'origin_institution' => 'Universidad de '.fake()->city(),
+            'visitor_position' => fake()->randomElement(VisitorPosition::cases()),
             'purpose' => fake()->sentence(),
             'country' => fake()->country(),
             'location' => fake()->randomElement(['Auditorio', 'Sala de reuniones', 'Laboratorio', 'Vivero']),

@@ -71,6 +71,15 @@
 
             <x-detail label="Institución de origen">{{ $visit->origin_institution }}</x-detail>
 
+            {{-- Las visitas registradas antes de pedir el cargo (17-12-2026) no lo tienen. --}}
+            <x-detail label="Cargo en la institución de origen">
+                @if ($visit->visitor_position)
+                    {{ $visit->visitor_position->label() }}
+                @else
+                    <span class="text-muted">Sin informar</span>
+                @endif
+            </x-detail>
+
             {{-- Conserva los saltos de línea que se escribieron. --}}
             <x-detail label="Objetivo de la visita" class="whitespace-pre-line">{{ $visit->purpose }}</x-detail>
 

@@ -4,6 +4,7 @@ namespace Tests\Feature\Visits;
 
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
+use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Models\User;
 use App\Models\Visit;
@@ -45,6 +46,7 @@ class RegisterVisitTest extends TestCase
             'ends_on' => '2026-12-16',
             'types' => ['seminar'],
             'origin_institution' => 'Universidad Austral de Chile',
+            'visitor_position' => 'researcher',
             'purpose' => 'Seminario sobre manejo de bosque nativo.',
             'country' => 'Chile',
             'location' => 'Laboratorio de Dendrología',
@@ -77,6 +79,7 @@ class RegisterVisitTest extends TestCase
         $this->assertSame('2026-12-14', $visit->starts_on->toDateString());
         $this->assertSame('2026-12-16', $visit->ends_on->toDateString());
         $this->assertSame('Universidad Austral de Chile', $visit->origin_institution);
+        $this->assertSame(VisitorPosition::Researcher, $visit->visitor_position);
         $this->assertSame('Seminario sobre manejo de bosque nativo.', $visit->purpose);
         $this->assertSame('Chile', $visit->country);
         $this->assertSame('Laboratorio de Dendrología', $visit->location);

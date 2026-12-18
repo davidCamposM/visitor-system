@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
+use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use Carbon\CarbonInterface;
@@ -32,6 +33,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'ends_on',
     'postgraduate_program',
     'origin_institution',
+    'visitor_position',
     'purpose',
     'country',
     'location',
@@ -54,6 +56,8 @@ class Visit extends Model
             'starts_on' => 'date',
             'ends_on' => 'date',
             'postgraduate_program' => PostgraduateProgram::class,
+            // Vacío en las visitas registradas antes de pedirlo (17-12-2026).
+            'visitor_position' => VisitorPosition::class,
         ];
     }
 

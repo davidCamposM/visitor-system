@@ -30,6 +30,7 @@ class VisitTablesTest extends TestCase
         'database/migrations/2026_12_14_160428_add_visitor_sex_to_visits_table.php',
         'database/migrations/2026_12_14_162259_remove_status_from_visits_table.php',
         'database/migrations/2026_12_15_155540_add_list_order_index_to_visits_table.php',
+        'database/migrations/2026_12_17_120000_add_visitor_position_to_visits_table.php',
     ];
 
     /**
@@ -61,6 +62,15 @@ class VisitTablesTest extends TestCase
     public function test_postgraduate_program_is_optional(): void
     {
         $this->assertTrue($this->column('visits', 'postgraduate_program')['nullable']);
+    }
+
+    /**
+     * Cargo en la institución de origen (pedido el 17-12-2026): las visitas registradas antes no
+     * lo tienen, así que la columna admite vacío; el formulario lo exige en las nuevas.
+     */
+    public function test_visitor_position_is_empty_for_visits_registered_before(): void
+    {
+        $this->assertTrue($this->column('visits', 'visitor_position')['nullable']);
     }
 
     /**
