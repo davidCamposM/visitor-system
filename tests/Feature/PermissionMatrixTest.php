@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route as Router;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Tests\Feature\Export\Concerns\ReadsExcelFiles;
 use Tests\Feature\Visits\Concerns\BuildsVisitWorld;
 use Tests\TestCase;
 
@@ -26,7 +28,7 @@ use Tests\TestCase;
  */
 class PermissionMatrixTest extends TestCase
 {
-    use BuildsVisitWorld, RefreshDatabase;
+    use BuildsVisitWorld, ReadsExcelFiles, RefreshDatabase;
 
     /**
      * Rutas que trae Laravel y no son del sistema: el estado del servidor (/up) y los archivos con
@@ -71,6 +73,7 @@ class PermissionMatrixTest extends TestCase
     {
         $matrix = [
             'ver "Mis visitas"' => ['GET', '/mis-visitas', 'sí', 'sí', 'no'],
+            'descargar "Mis visitas" en Excel' => ['GET', '/mis-visitas/excel', 'sí', 'sí', 'no'],
             'ver "Visitas de docentes"' => ['GET', '/visitas-de-docentes', 'no', 'sí', 'no'],
             'ver "Todas las visitas"' => ['GET', '/admin/visitas', 'no', 'no', 'sí'],
             'ver "Visitas eliminadas"' => ['GET', '/admin/visitas-eliminadas', 'no', 'no', 'sí'],
@@ -183,6 +186,11 @@ class PermissionMatrixTest extends TestCase
 
         if ($method === 'GET') {
             $response->assertOk();
+
+            // Una descarga se envía, como en el navegador: así se borra su archivo temporal.
+            if ($response->baseResponse instanceof BinaryFileResponse) {
+                $this->send($response);
+            }
 
             return;
         }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateVisit;
 use App\Actions\DeleteVisit;
+use App\Actions\ExportVisits;
 use App\Actions\UpdateVisit;
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
@@ -20,7 +21,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\File;
 use Illuminate\View\View;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 /**
  * Visitas académicas (RF-03 a RF-08). Los permisos se declaran en las rutas (VisitPolicy).
@@ -31,6 +36,11 @@ class VisitController extends Controller
      * Visitas por página en los listados.
      */
     private const PER_PAGE = 20;
+
+    /**
+     * Tipo de archivo de Excel (.xlsx), para que el navegador lo reconozca.
+     */
+    private const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
     /**
      * Nombre de cada listado, para el enlace "Volver a …" del detalle.
@@ -51,6 +61,36 @@ class VisitController extends Controller
         $query = Visit::query()->ownedBy($request->user());
 
         return view('visits.mine', ['visits' => $this->listPage($query, $request), 'filter' => $request]);
+    }
+
+    /**
+     * Descarga "Mis visitas" en Excel (RF-10): las visitas del listado, con los filtros de fechas de
+     * la dirección (RF-09) o todas. El archivo se arma en la carpeta temporal y se borra al
+     * enviarlo; como tiene datos personales, no se guarda en ninguna caché.
+     */
+    public function export(VisitFilterRequest $request, ExportVisits $exportVisits): BinaryFileResponse|RedirectResponse
+    {
+        // Unas fechas que no sirven no se ignoran (se descargaría otra cosa que la pedida): se
+        // vuelve al listado con esas fechas, que muestra el error.
+        if ($request->isUsed() && ! $request->isActive()) {
+            return redirect()->route('visits.mine', $request->only(['desde', 'hasta']));
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'mis-visitas-') ?: throw new RuntimeException('No se pudo crear el archivo temporal.');
+
+        try {
+            $exportVisits->handle($request->user(), $path, $request->from(), $request->to());
+        } catch (Throwable $error) {
+            File::delete($path);
+
+            throw $error;
+        }
+
+        $response = response()->download($path, $this->exportFileName($request), ['Content-Type' => self::XLSX])
+            ->deleteFileAfterSend();
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
     }
 
     /**
@@ -223,6 +263,26 @@ class VisitController extends Controller
             ->withQueryString()
             // Pocas páginas a cada lado de la actual, para que la navegación quepa en el teléfono.
             ->onEachSide(1);
+    }
+
+    /**
+     * Nombre del archivo Excel: el período filtrado ("mis-visitas-2026-12-01-al-2026-12-31.xlsx",
+     * "mis-visitas-desde-2026-12-01.xlsx" o "mis-visitas-hasta-2026-12-31.xlsx") o, si son todas,
+     * el día de la descarga ("mis-visitas-2026-12-18.xlsx").
+     */
+    private function exportFileName(VisitFilterRequest $filter): string
+    {
+        $from = $filter->from()?->toDateString();
+        $to = $filter->to()?->toDateString();
+
+        $period = match (true) {
+            $from !== null && $to !== null => "{$from}-al-{$to}",
+            $from !== null => "desde-{$from}",
+            $to !== null => "hasta-{$to}",
+            default => now()->toDateString(),
+        };
+
+        return "mis-visitas-{$period}.xlsx";
     }
 
     /**
