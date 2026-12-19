@@ -33,13 +33,6 @@ class DownloadMyVisitsTest extends TestCase
 
     private User $ana;
 
-    /**
-     * Archivos que crea la prueba para leer lo descargado; se borran al terminar.
-     *
-     * @var list<string>
-     */
-    private array $files = [];
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -57,13 +50,6 @@ class DownloadMyVisitsTest extends TestCase
         ] as $name => [$from, $to]) {
             Visit::factory()->for($this->ana, 'responsible')->create(['visitor_name' => $name, 'starts_on' => $from, 'ends_on' => $to]);
         }
-    }
-
-    protected function tearDown(): void
-    {
-        array_map(unlink(...), array_filter($this->files, is_file(...)));
-
-        parent::tearDown();
     }
 
     /**
@@ -294,18 +280,5 @@ class DownloadMyVisitsTest extends TestCase
         }
 
         return $links;
-    }
-
-    /**
-     * Filas de un archivo Excel recibido.
-     *
-     * @return list<list<mixed>>
-     */
-    private function rowsOf(string $content): array
-    {
-        $path = $this->files[] = sys_get_temp_dir().'/prueba-descarga-'.bin2hex(random_bytes(6)).'.xlsx';
-        file_put_contents($path, $content);
-
-        return $this->firstSheetRows($path);
     }
 }
