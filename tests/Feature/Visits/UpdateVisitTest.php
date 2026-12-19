@@ -36,6 +36,7 @@ class UpdateVisitTest extends TestCase
             'ends_on' => '2027-01-15',
             'types' => ['undergraduate', 'other'],
             'origin_institution' => 'Universidad de Concepción',
+            'visitor_position' => 'postdoc',
             'purpose' => 'Codirigir una tesis.',
             'country' => 'Perú',
             'location' => 'Laboratorio',

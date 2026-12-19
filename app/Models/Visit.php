@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
+use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use Carbon\CarbonInterface;
@@ -32,6 +33,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'ends_on',
     'postgraduate_program',
     'origin_institution',
+    'visitor_position',
+    'visitor_position_other',
     'purpose',
     'country',
     'location',
@@ -54,6 +57,8 @@ class Visit extends Model
             'starts_on' => 'date',
             'ends_on' => 'date',
             'postgraduate_program' => PostgraduateProgram::class,
+            // Vacío en las visitas registradas antes de pedirlo (17-12-2026).
+            'visitor_position' => VisitorPosition::class,
         ];
     }
 
@@ -93,6 +98,20 @@ class Visit extends Model
 
             return "{$start} al {$end}";
         });
+    }
+
+    /**
+     * Cargo para leer: el nombre del cargo de la lista o, con "Otro", el que se escribió
+     * ("Otro" si no se escribió ninguno). Vacío en las visitas registradas antes de pedirlo
+     * (17-12-2026). Lo usan el detalle y la exportación.
+     *
+     * @return Attribute<string|null, never>
+     */
+    protected function positionLabel(): Attribute
+    {
+        return Attribute::get(fn () => $this->visitor_position === VisitorPosition::Other
+            ? ($this->visitor_position_other ?? VisitorPosition::Other->label())
+            : $this->visitor_position?->label());
     }
 
     /**
@@ -138,6 +157,67 @@ class Visit extends Model
                 ->orWhereHas('responsible', fn (Builder $responsible) => $responsible->where('role', Role::Teacher))),
             Role::Teacher => $query->where('responsible_id', $user->id),
         };
+    }
+
+    /**
+     * Visitas de "Mis visitas": las que tienen a la cuenta como responsable, también las que
+     * registró otra persona (RF-04). Es la única definición; la usan el listado y la exportación
+     * (RF-10), para que el archivo tenga siempre las mismas visitas que el listado.
+     *
+     * Las propias siempre están en el alcance del rol, así que visibleTo no quita nada; se aplica
+     * igual porque es la regla única de permisos: si cambia, este listado la sigue.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function ownedBy(Builder $query, User $user): void
+    {
+        $query->visibleTo($user)->whereBelongsTo($user, 'responsible');
+    }
+
+    /**
+     * Visitas de "Visitas de docentes": las de todos los docentes según su rol actual, también las
+     * de cuentas desactivadas; nunca las de una autoridad. Es la única definición; la usan el
+     * listado y su exportación (RF-10, cambio del 19-12-2026). Parte de visibleTo, así que solo una
+     * autoridad (o el administrador) obtiene alguna; quién ve y descarga el listado lo decide
+     * VisitPolicy.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function ofTeachersFor(Builder $query, User $user): void
+    {
+        $query->visibleTo($user)->whereRelation('responsible', 'role', Role::Teacher);
+    }
+
+    /**
+     * Orden de los listados y de la exportación: primero la de fecha de inicio más reciente y, con
+     * la misma fecha, la registrada después. Así el orden es siempre el mismo y ninguna visita se
+     * repite ni se pierde al cambiar de página o al leer por bloques.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function listOrder(Builder $query): void
+    {
+        $query->orderByDesc('starts_on')->orderByDesc('id');
+    }
+
+    /**
+     * Visitas que van después de $visit en el orden de listOrder. La exportación lee así cada bloque,
+     * a partir de la última visita leída, en vez de pedir a la base de datos que ordene y salte todas
+     * las anteriores cada vez. Si listOrder cambia, esto cambia con él.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function afterInListOrder(Builder $query, self $visit): void
+    {
+        $startsOn = $visit->getRawOriginal('starts_on');
+
+        $query->where(fn (Builder $query) => $query
+            ->where('starts_on', '<', $startsOn)
+            ->orWhere(fn (Builder $query) => $query->where('starts_on', $startsOn)->where('id', '<', $visit->id)));
     }
 
     /**

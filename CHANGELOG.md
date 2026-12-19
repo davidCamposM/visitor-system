@@ -5,6 +5,61 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 
 ## [Sin publicar]
 
+## [0.7.0] - 2026-12-19
+
+### Módulo 7 — Exportación a Excel
+
+#### Agregado
+- Cargo de la persona visitante en su institución de origen (pedido el 17-12-2026, RF-05):
+  Profesor/a, Investigador/a, Postdoctorante, Estudiante de postgrado, Profesional,
+  Empresario/a u Otro. Es obligatorio al registrar y al editar. Con "Otro" aparece "Especifica
+  el cargo", un texto obligatorio de hasta 100 caracteres. Las visitas registradas antes dicen
+  "Sin informar" en el detalle y piden elegir el cargo al editarlas.
+- "Descargar Excel" en "Mis visitas", para docentes y autoridades (RF-10). Sin filtros baja
+  todas las visitas del listado. Con filtros activos ofrece "Solo las filtradas" o "Todas mis
+  visitas". Si el listado no tiene visitas, no se ofrece.
+- Las autoridades también descargan "Visitas de docentes" (pedido el 19-12-2026), con los
+  mismos botones: "Solo las filtradas" o "Todas las visitas de docentes".
+- El archivo tiene las mismas visitas que el listado, en el mismo orden. Su hoja "Visitas" tiene
+  15 columnas en el orden del detalle, desde la persona visitante hasta la fecha de registro,
+  con el cargo o "Sin informar". Las fechas son fechas de Excel (dd-mm-aaaa), y los
+  encabezados quedan fijos y con filtros.
+- El nombre del archivo dice qué contiene: `mis-visitas-2026-12-01-al-2026-12-31.xlsx` (o
+  `-desde-…`, `-hasta-…`), o el día de la descarga si son todas. El de "Visitas de docentes"
+  empieza con `visitas-de-docentes-`.
+
+#### Seguridad
+- Quién descarga se decide en el servidor, con permisos propios (`VisitPolicy@export` y
+  `@exportTeachers`):
+  - docentes y autoridades descargan "Mis visitas";
+  - solo las autoridades descargan "Visitas de docentes";
+  - el administrador no descarga en esta versión (403). Sigue recuperando las visitas
+    eliminadas en "Visitas eliminadas".
+- Ningún archivo incluye visitas eliminadas ni visitas de fuera del alcance de la cuenta. El
+  de "Visitas de docentes" no incluye las de las autoridades, e incluye las de docentes con la
+  cuenta desactivada, igual que el listado.
+- Un texto que empieza con "=" se guarda como texto, nunca como fórmula.
+- El archivo se arma en la carpeta temporal y se borra al enviarlo, también si algo falla. La
+  respuesta pide no guardarlo en caché.
+- La matriz de permisos cubre las dos rutas nuevas.
+
+#### Rendimiento
+- Librería OpenSpout, elegida frente a Laravel Excel: con 20.000 filas usa 2 MB y 1 s, frente a
+  242 MB y 3,2 s.
+- Las visitas se leen por bloques de 500, cada uno a partir de la última leída, así que la
+  memoria no crece con el número de visitas.
+- Medido con el volumen de prueba de 20.000 visitas (RNF-05):
+  - el Excel de "Mis visitas" de quien tiene más visitas (3.049) tarda 0,84 s, dentro de la
+    meta de 2 s;
+  - el de "Visitas de docentes" (16.882) tarda 5,3 s. Su límite es de 8 s, aceptado el
+    19-12-2026. Con el volumen esperado serían unos 1,3 s.
+
+#### Requisitos del servidor
+- La descarga necesita la extensión `zip` de PHP y una carpeta temporal con permiso de
+  escritura.
+- Dos columnas nuevas para el cargo (`php artisan migrate`). Las visitas existentes quedan sin
+  cargo.
+
 ## [0.6.0] - 2026-12-17
 
 ### Módulo 6 — Funciones de administrador

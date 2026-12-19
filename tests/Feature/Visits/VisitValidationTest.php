@@ -37,6 +37,7 @@ class VisitValidationTest extends TestCase
             'ends_on' => '2026-12-16',
             'types' => ['seminar'],
             'origin_institution' => 'Universidad Austral de Chile',
+            'visitor_position' => 'researcher',
             'purpose' => 'Seminario sobre manejo de bosque nativo.',
             'country' => 'Chile',
             'location' => 'Laboratorio de Dendrología',
@@ -81,7 +82,7 @@ class VisitValidationTest extends TestCase
     #[DataProvider('requiredFields')]
     public function test_every_field_is_required(string $field, string $message): void
     {
-        $data = in_array($field, ['visitor_sex', 'types'], true)
+        $data = in_array($field, ['visitor_sex', 'types', 'visitor_position'], true)
             ? Arr::except($this->validData(), $field)
             : $this->validData([$field => '']);
 
@@ -101,6 +102,7 @@ class VisitValidationTest extends TestCase
             'hasta' => ['ends_on', 'Indica la fecha Hasta.'],
             'tipo' => ['types', 'Marca al menos un tipo.'],
             'institución' => ['origin_institution', 'El campo institución de origen es obligatorio.'],
+            'cargo' => ['visitor_position', 'Indica el cargo de la persona visitante en su institución de origen.'],
             'objetivo' => ['purpose', 'El campo objetivo de la visita es obligatorio.'],
             'país' => ['country', 'El campo país es obligatorio.'],
             'lugar' => ['location', 'El campo lugar en la Facultad es obligatorio.'],
@@ -117,6 +119,42 @@ class VisitValidationTest extends TestCase
     {
         $this->submit($this->validData(['visitor_sex' => 'other']))
             ->assertSessionHasErrors(['visitor_sex' => 'Elige Hombre o Mujer.']);
+    }
+
+    /**
+     * El cargo en la institución de origen (pedido el 17-12-2026) es uno de la lista.
+     */
+    public function test_position_is_one_of_the_list(): void
+    {
+        $this->submit($this->validData(['visitor_position' => 'rector']))
+            ->assertSessionHasErrors(['visitor_position' => 'Elige un cargo de la lista.']);
+    }
+
+    /**
+     * Con "Otro" hay que escribir el cargo (pedido el 18-12-2026), de hasta 100 caracteres.
+     */
+    public function test_other_position_must_be_written(): void
+    {
+        $this->submit($this->validData(['visitor_position' => 'other', 'visitor_position_other' => '']))
+            ->assertSessionHasErrors(['visitor_position_other' => 'Especifica el cargo de la persona visitante.']);
+
+        $this->submit($this->validData(['visitor_position' => 'other', 'visitor_position_other' => Str::repeat('a', 101)]))
+            ->assertSessionHasErrors(['visitor_position_other' => 'El campo cargo no debe tener más de 100 caracteres.']);
+
+        $this->submit($this->validData(['visitor_position' => 'other', 'visitor_position_other' => Str::repeat('a', 100)]))
+            ->assertSessionHasNoErrors();
+    }
+
+    /**
+     * Si no se eligió "Otro", lo escrito en el campo no importa: no se valida ni se guarda (sin
+     * JavaScript el campo se ve siempre).
+     */
+    public function test_written_position_is_ignored_unless_other_is_chosen(): void
+    {
+        $this->submit($this->validData(['visitor_position' => 'professor', 'visitor_position_other' => Str::repeat('a', 300)]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('visits', ['visitor_position' => 'professor', 'visitor_position_other' => null]);
     }
 
     /**
@@ -335,7 +373,7 @@ class VisitValidationTest extends TestCase
             'starts_on' => '2026-12-16',
             'ends_on' => '2026-12-15',
             'types' => ['postgraduate'],
-        ]), 'visitor_sex');
+        ]), ['visitor_sex', 'visitor_position']);
 
         $this->submit($data)->assertRedirect('/visitas/registrar');
         $form = $this->html($this->get('/visitas/registrar')->getContent());
@@ -343,7 +381,7 @@ class VisitValidationTest extends TestCase
         $summary = $form->querySelector('main [data-error-summary]');
         $this->assertNotNull($summary, 'Falta el resumen de errores.');
         $this->assertSame('-1', $summary->getAttribute('tabindex'), 'El resumen recibe el foco al cargar.');
-        $this->assertSame('Revisa estos 4 datos', $this->text($summary->querySelector('h2')));
+        $this->assertSame('Revisa estos 5 datos', $this->text($summary->querySelector('h2')));
 
         $links = [];
         foreach ($summary->querySelectorAll('a') as $link) {
@@ -355,6 +393,7 @@ class VisitValidationTest extends TestCase
             '#visitor_sex' => 'Indica si la persona visitante es hombre o mujer.',
             '#ends_on' => 'Hasta no puede ser anterior a Desde.',
             '#postgraduate-program' => 'Elige el programa de Postgrado.',
+            '#visitor_position' => 'Indica el cargo de la persona visitante en su institución de origen.',
         ], $links);
 
         // Cada enlace lleva a un elemento que existe y que anuncia su propio error.
@@ -387,6 +426,8 @@ class VisitValidationTest extends TestCase
             'visitor_sex' => 'female',
             'types' => ['postgraduate', 'seminar'],
             'postgraduate_program' => 'doctorate',
+            'visitor_position' => 'other',
+            'visitor_position_other' => 'Consultora independiente',
             'responsible_id' => $people['beto']->id,
         ]), $people['dean'])->assertSessionHasErrors('visitor_email');
 
@@ -399,6 +440,8 @@ class VisitValidationTest extends TestCase
         $this->assertSame(['female'], $this->checked($form, 'visitor_sex'));
         $this->assertSame(['postgraduate', 'seminar'], $this->checked($form, 'types[]'));
         $this->assertSame(['doctorate'], $this->checked($form, 'postgraduate_program'));
+        $this->assertSame(['other'], $this->checked($form, 'visitor_position'));
+        $this->assertSame('Consultora independiente', $form->getElementById('visitor_position_other')->getAttribute('value'));
         $this->assertSame(
             (string) $people['beto']->id,
             $form->querySelector('select[name="responsible_id"] option[selected]')?->getAttribute('value'),

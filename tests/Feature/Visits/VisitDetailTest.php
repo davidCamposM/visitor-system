@@ -3,6 +3,7 @@
 namespace Tests\Feature\Visits;
 
 use App\Enums\PostgraduateProgram;
+use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Models\User;
 use App\Models\Visit;
@@ -91,6 +92,7 @@ class VisitDetailTest extends TestCase
                 'ends_on' => '2026-12-18',
                 'postgraduate_program' => PostgraduateProgram::Doctorate,
                 'origin_institution' => 'Universidad Austral de Chile',
+                'visitor_position' => VisitorPosition::Postdoc,
                 'purpose' => "Dictar un seminario.\nReunirse con el grupo de investigación.",
                 'country' => 'Chile',
                 'location' => 'Auditorio',
@@ -107,12 +109,39 @@ class VisitDetailTest extends TestCase
             'Estado' => 'Próxima',
             'Tipo' => 'Postgrado (Doctorado) Seminario',
             'Institución de origen' => 'Universidad Austral de Chile',
+            'Cargo en la institución de origen' => 'Postdoctorante',
             'Objetivo de la visita' => 'Dictar un seminario. Reunirse con el grupo de investigación.',
             'País' => 'Chile',
             'Lugar en la Facultad' => 'Auditorio',
             'Responsable' => 'Ana Muñoz (Docente)',
             'Registrada por' => 'Diego Soto, el 15 dic. 2026',
         ], $this->details($page));
+    }
+
+    /**
+     * Las visitas registradas antes de pedir el cargo (17-12-2026) no tienen uno: la página
+     * dice "Sin informar".
+     */
+    public function test_the_page_tells_when_the_position_was_not_given(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        $visit = Visit::factory()->for($ana, 'responsible')->create(['visitor_position' => null]);
+
+        $this->assertSame('Sin informar', $this->details($this->page($ana, $visit))['Cargo en la institución de origen']);
+    }
+
+    /**
+     * Con "Otro", la página muestra el cargo que se escribió (pedido el 18-12-2026).
+     */
+    public function test_the_page_shows_the_written_position_for_other(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        $visit = Visit::factory()->for($ana, 'responsible')->create([
+            'visitor_position' => VisitorPosition::Other,
+            'visitor_position_other' => 'Gerente de operaciones',
+        ]);
+
+        $this->assertSame('Gerente de operaciones', $this->details($this->page($ana, $visit))['Cargo en la institución de origen']);
     }
 
     /**
