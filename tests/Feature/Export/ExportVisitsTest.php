@@ -22,8 +22,8 @@ use ZipArchive;
 /**
  * RF-10: el archivo Excel de "Mis visitas" (acción ExportVisits). Tiene exactamente las visitas
  * del listado, en su orden, con o sin los filtros de fechas (RF-09), y todos sus datos. La
- * descarga desde "Mis visitas" se prueba en DownloadMyVisitsTest; el permiso por rol (paso 7.5),
- * aparte.
+ * descarga desde "Mis visitas" se prueba en DownloadMyVisitsTest, y quién descarga, en
+ * ExportPermissionTest.
  */
 class ExportVisitsTest extends TestCase
 {

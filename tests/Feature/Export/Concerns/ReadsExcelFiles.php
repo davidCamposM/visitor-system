@@ -39,6 +39,23 @@ trait ReadsExcelFiles
     }
 
     /**
+     * Filas de un archivo Excel recibido (por ejemplo, el que envía una descarga).
+     *
+     * @return list<list<mixed>>
+     */
+    private function rowsOf(string $content): array
+    {
+        $path = sys_get_temp_dir().'/prueba-excel-'.bin2hex(random_bytes(6)).'.xlsx';
+        file_put_contents($path, $content);
+
+        try {
+            return $this->firstSheetRows($path);
+        } finally {
+            unlink($path);
+        }
+    }
+
+    /**
      * Nombre de la persona visitante de cada fila, sin los encabezados.
      *
      * @param  list<list<mixed>>  $rows

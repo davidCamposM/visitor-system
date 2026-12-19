@@ -52,6 +52,28 @@ class VisitPolicyTest extends TestCase
         ];
     }
 
+    /**
+     * RF-10, "Descargar Excel" (Fase 2): cada uno descarga su entorno propio, así que docentes y
+     * autoridades; el administrador no, en la versión 1.
+     */
+    #[DataProvider('downloadsByRole')]
+    public function test_only_teachers_and_authorities_download_their_visits(Role $role, bool $expected): void
+    {
+        $this->assertSame($expected, (new VisitPolicy)->export($this->account($role, id: 1)));
+    }
+
+    /**
+     * @return array<string, array{Role, bool}>
+     */
+    public static function downloadsByRole(): array
+    {
+        return [
+            'docente' => [Role::Teacher, true],
+            'autoridad' => [Role::Authority, true],
+            'administrador (v1)' => [Role::Admin, false],
+        ];
+    }
+
     #[DataProvider('assignments')]
     public function test_each_role_assigns_visits_only_to_the_allowed_responsibles(
         Role $role,

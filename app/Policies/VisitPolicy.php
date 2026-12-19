@@ -47,6 +47,20 @@ class VisitPolicy
     }
 
     /**
+     * Descargar en Excel sus visitas (RF-10, Fase 2 "Descargar Excel"): cada uno descarga su
+     * entorno propio, así que docentes y autoridades. El administrador no, en la versión 1. Qué
+     * visitas trae el archivo lo decide Visit::ownedBy(), como en "Mis visitas". Si se agrega un
+     * rol, `match` falla en vez de darle la descarga por descuido.
+     */
+    public function export(User $user): bool
+    {
+        return match ($user->role) {
+            Role::Teacher, Role::Authority => true,
+            Role::Admin => false,
+        };
+    }
+
+    /**
      * Consultar una visita: solo si está en el entorno de la cuenta (RF-03). La regla no se repite
      * aquí: se le pregunta a Visit::visibleTo(), su única definición, la misma de los listados.
      * Una visita eliminada no está en ningún entorno.

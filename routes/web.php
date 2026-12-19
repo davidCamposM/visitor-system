@@ -39,10 +39,10 @@ Route::middleware('auth')->group(function () {
         ->can('viewOwn', Visit::class);
 
     // "Mis visitas" en Excel (RF-10), con los filtros de fechas de la dirección o sin ellos.
-    // Quien ve el listado descarga sus visitas.
+    // Docentes y autoridades; el administrador no, en la versión 1 (VisitPolicy@export).
     Route::get('mis-visitas/excel', [VisitController::class, 'export'])
         ->name('visits.export')
-        ->can('viewOwn', Visit::class);
+        ->can('export', Visit::class);
 
     Route::get('visitas-de-docentes', [VisitController::class, 'teachers'])
         ->name('visits.teachers')
