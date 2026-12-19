@@ -74,6 +74,28 @@ class VisitPolicyTest extends TestCase
         ];
     }
 
+    /**
+     * RF-10, cambio pedido el 19-12-2026: "Visitas de docentes" la descargan quienes la ven, las
+     * autoridades.
+     */
+    #[DataProvider('teacherDownloadsByRole')]
+    public function test_only_authorities_download_the_visits_of_teachers(Role $role, bool $expected): void
+    {
+        $this->assertSame($expected, (new VisitPolicy)->exportTeachers($this->account($role, id: 1)));
+    }
+
+    /**
+     * @return array<string, array{Role, bool}>
+     */
+    public static function teacherDownloadsByRole(): array
+    {
+        return [
+            'docente' => [Role::Teacher, false],
+            'autoridad' => [Role::Authority, true],
+            'administrador' => [Role::Admin, false],
+        ];
+    }
+
     #[DataProvider('assignments')]
     public function test_each_role_assigns_visits_only_to_the_allowed_responsibles(
         Role $role,

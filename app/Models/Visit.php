@@ -176,6 +176,21 @@ class Visit extends Model
     }
 
     /**
+     * Visitas de "Visitas de docentes": las de todos los docentes según su rol actual, también las
+     * de cuentas desactivadas; nunca las de una autoridad. Es la única definición; la usan el
+     * listado y su exportación (RF-10, cambio del 19-12-2026). Parte de visibleTo, así que solo una
+     * autoridad (o el administrador) obtiene alguna; quién ve y descarga el listado lo decide
+     * VisitPolicy.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function ofTeachersFor(Builder $query, User $user): void
+    {
+        $query->visibleTo($user)->whereRelation('responsible', 'role', Role::Teacher);
+    }
+
+    /**
      * Orden de los listados y de la exportación: primero la de fecha de inicio más reciente y, con
      * la misma fecha, la registrada después. Así el orden es siempre el mismo y ninguna visita se
      * repite ni se pierde al cambiar de página o al leer por bloques.
@@ -186,6 +201,23 @@ class Visit extends Model
     protected function listOrder(Builder $query): void
     {
         $query->orderByDesc('starts_on')->orderByDesc('id');
+    }
+
+    /**
+     * Visitas que van después de $visit en el orden de listOrder. La exportación lee así cada bloque,
+     * a partir de la última visita leída, en vez de pedir a la base de datos que ordene y salte todas
+     * las anteriores cada vez. Si listOrder cambia, esto cambia con él.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function afterInListOrder(Builder $query, self $visit): void
+    {
+        $startsOn = $visit->getRawOriginal('starts_on');
+
+        $query->where(fn (Builder $query) => $query
+            ->where('starts_on', '<', $startsOn)
+            ->orWhere(fn (Builder $query) => $query->where('starts_on', $startsOn)->where('id', '<', $visit->id)));
     }
 
     /**
