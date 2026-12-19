@@ -48,6 +48,12 @@ Route::middleware('auth')->group(function () {
         ->name('visits.teachers')
         ->can('viewTeachers', Visit::class);
 
+    // "Visitas de docentes" en Excel (RF-10, cambio pedido el 19-12-2026): solo las autoridades
+    // (VisitPolicy@exportTeachers).
+    Route::get('visitas-de-docentes/excel', [VisitController::class, 'exportTeachers'])
+        ->name('visits.teachers.export')
+        ->can('exportTeachers', Visit::class);
+
     Route::get('visitas/registrar', [VisitController::class, 'create'])
         ->name('visits.create')
         ->can('create', Visit::class);

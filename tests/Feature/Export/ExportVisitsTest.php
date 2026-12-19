@@ -12,6 +12,7 @@ use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Export\Concerns\ReadsExcelFiles;
 use Tests\Feature\Visits\Concerns\BuildsVisitWorld;
@@ -139,6 +140,25 @@ class ExportVisitsTest extends TestCase
         $this->assertSame(24, $count);
         $this->assertNotContains('de Ana, eliminada', $this->names($rows));
         $this->assertNotContains('de Beto', $this->names($rows));
+    }
+
+    /**
+     * Las visitas se leen por bloques de 500, cada uno a partir de la última leída: aunque el corte
+     * caiga entre visitas con la misma fecha de inicio, ninguna se repite ni se pierde, y el orden es
+     * el del listado.
+     */
+    public function test_reading_in_blocks_never_repeats_or_skips_a_visit(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        // 520 visitas en dos fechas: el corte entre la fila 500 y la 501 cae dentro de la segunda.
+        Visit::factory()->count(260)->for($ana, 'responsible')->create(['starts_on' => '2026-12-10', 'ends_on' => '2026-12-12']);
+        Visit::factory()->count(260)->for($ana, 'responsible')->create(['starts_on' => '2026-11-10', 'ends_on' => '2026-11-12']);
+        Visit::query()->update(['visitor_name' => DB::raw("concat('Visita ', id)")]);
+
+        [$rows, $count] = $this->export($ana);
+
+        $this->assertSame(520, $count);
+        $this->assertSame(Visit::query()->ownedBy($ana)->listOrder()->pluck('visitor_name')->all(), $this->names($rows));
     }
 
     /**
@@ -280,7 +300,7 @@ class ExportVisitsTest extends TestCase
     {
         $path = $this->newFile();
         $count = app(ExportVisits::class)->handle(
-            $user,
+            Visit::query()->ownedBy($user),
             $path,
             $from === null ? null : CarbonImmutable::parse($from),
             $to === null ? null : CarbonImmutable::parse($to),
@@ -292,7 +312,7 @@ class ExportVisitsTest extends TestCase
     private function exportFile(User $user): string
     {
         $path = $this->newFile();
-        app(ExportVisits::class)->handle($user, $path);
+        app(ExportVisits::class)->handle(Visit::query()->ownedBy($user), $path);
 
         return $path;
     }

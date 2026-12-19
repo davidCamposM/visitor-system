@@ -61,6 +61,16 @@ class VisitPolicy
     }
 
     /**
+     * Descargar en Excel "Visitas de docentes" (RF-10, cambio pedido el 19-12-2026): quienes ven ese
+     * listado, las autoridades. Qué visitas trae el archivo lo decide Visit::ofTeachersFor(), como
+     * en el listado.
+     */
+    public function exportTeachers(User $user): bool
+    {
+        return $user->role === Role::Authority;
+    }
+
+    /**
      * Consultar una visita: solo si está en el entorno de la cuenta (RF-03). La regla no se repite
      * aquí: se le pregunta a Visit::visibleTo(), su única definición, la misma de los listados.
      * Una visita eliminada no está en ningún entorno.

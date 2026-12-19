@@ -75,6 +75,7 @@ class PermissionMatrixTest extends TestCase
             'ver "Mis visitas"' => ['GET', '/mis-visitas', 'sí', 'sí', 'no'],
             'descargar "Mis visitas" en Excel' => ['GET', '/mis-visitas/excel', 'sí', 'sí', 'no'],
             'ver "Visitas de docentes"' => ['GET', '/visitas-de-docentes', 'no', 'sí', 'no'],
+            'descargar "Visitas de docentes" en Excel' => ['GET', '/visitas-de-docentes/excel', 'no', 'sí', 'no'],
             'ver "Todas las visitas"' => ['GET', '/admin/visitas', 'no', 'no', 'sí'],
             'ver "Visitas eliminadas"' => ['GET', '/admin/visitas-eliminadas', 'no', 'no', 'sí'],
             'abrir el registro de visitas' => ['GET', '/visitas/registrar', 'sí', 'sí', 'sí'],

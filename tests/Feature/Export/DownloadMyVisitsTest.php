@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Visit;
 use Dom\Element;
 use Dom\HTMLDocument;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -242,7 +243,7 @@ class DownloadMyVisitsTest extends TestCase
     {
         $used = null;
         $this->mock(ExportVisits::class, function (MockInterface $mock) use (&$used) {
-            $mock->shouldReceive('handle')->once()->andReturnUsing(function (User $user, string $path) use (&$used) {
+            $mock->shouldReceive('handle')->once()->andReturnUsing(function (Builder $visits, string $path) use (&$used) {
                 $this->assertFileExists($path);
                 $used = $path;
 

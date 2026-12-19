@@ -42,22 +42,9 @@
                 {{ Number::format($visits->total()) }} {{ $visits->total() === 1 ? 'visita' : 'visitas' }} a tu cargo{{ $period ? " {$period}" : '' }}.
             </p>
 
-            {{--
-                RF-10: descargar en Excel, si la cuenta puede (VisitPolicy@export). Con filtros
-                activos, dos opciones: solo las filtradas (las de la tabla) o todas. "en Excel" lo
-                leen los lectores de pantalla, que pueden recorrer los enlaces sueltos.
-            --}}
+            {{-- RF-10: descargar en Excel, si la cuenta puede (VisitPolicy@export). --}}
             @can('export', App\Models\Visit::class)
-                @php($secondary = 'inline-flex items-center justify-center rounded-md border-2 border-navy bg-white px-4 py-1.5 font-bold text-navy hover:bg-navy hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy')
-                @if ($filter->isActive())
-                    <div role="group" aria-labelledby="descargar-excel" class="flex flex-wrap items-center gap-x-3 gap-y-2">
-                        <span id="descargar-excel" class="font-bold text-ink">Descargar Excel:</span>
-                        <a href="{{ route('visits.export', $filter->activeDates()) }}" class="{{ $secondary }}">Solo las filtradas<span class="sr-only">, en Excel</span></a>
-                        <a href="{{ route('visits.export') }}" class="{{ $secondary }}">Todas mis visitas<span class="sr-only">, en Excel</span></a>
-                    </div>
-                @else
-                    <a href="{{ route('visits.export') }}" class="{{ $secondary }}">Descargar Excel</a>
-                @endif
+                <x-excel-download :filter="$filter" route="visits.export" all="Todas mis visitas" />
             @endcan
         </div>
 
