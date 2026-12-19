@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
+use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Models\User;
 use App\Models\Visit;
@@ -106,6 +107,13 @@ class VolumeSeeder extends Seeder
     private const LOCATIONS = [
         'Auditorio', 'Sala de reuniones', 'Laboratorio de productos forestales', 'Vivero',
         'Biblioteca', 'Sala de clases', 'Predio experimental', 'Decanato',
+    ];
+
+    /**
+     * Cargos escritos con "Otro".
+     */
+    private const OTHER_POSITIONS = [
+        'Gerente de operaciones', 'Consultora independiente', 'Funcionario público', 'Guardaparques',
     ];
 
     private Randomizer $random;
@@ -245,7 +253,7 @@ class VolumeSeeder extends Seeder
 
         for ($i = 0; $i < $total; $i++) {
             $account = $accounts[$this->weighted($weights, $weightSum)];
-            [$name, $sex, $email] = $people[$this->random->getInt(0, count($people) - 1)];
+            [$name, $sex, $email, $position, $positionOther] = $people[$this->random->getInt(0, count($people) - 1)];
 
             $start = $this->random->getInt(0, $days);
             $chance = $this->random->getInt(1, 100);
@@ -282,6 +290,8 @@ class VolumeSeeder extends Seeder
                 'ends_on' => $day($start + $length),
                 'postgraduate_program' => $program,
                 'origin_institution' => "Universidad de {$city}",
+                'visitor_position' => $position,
+                'visitor_position_other' => $positionOther,
                 'purpose' => self::PURPOSES[$this->random->getInt(0, count(self::PURPOSES) - 1)],
                 'country' => self::CITIES[$city],
                 'location' => self::LOCATIONS[$this->random->getInt(0, count(self::LOCATIONS) - 1)],
@@ -327,9 +337,11 @@ class VolumeSeeder extends Seeder
     }
 
     /**
-     * Personas visitantes para elegir al azar: nombre, sexo y correo.
+     * Personas visitantes para elegir al azar: nombre, sexo, correo, cargo y, con "Otro", el
+     * cargo escrito. El cargo va por turnos, sin usar el azar, para que el resto del volumen siga
+     * siendo el mismo de antes.
      *
-     * @return list<array{string, string, string}>
+     * @return list<array{string, string, string, string, string|null}>
      */
     private function people(Generator $faker): array
     {
@@ -338,7 +350,9 @@ class VolumeSeeder extends Seeder
         for ($i = 0; $i < 800; $i++) {
             $sex = $i % 2 === 0 ? VisitorSex::Female : VisitorSex::Male;
             $name = ($sex === VisitorSex::Female ? $faker->firstNameFemale() : $faker->firstNameMale()).' '.$faker->lastName().' '.$faker->lastName();
-            $people[] = [$name, $sex->value, Str::slug($name, '.').'@example.org'];
+            $position = VisitorPosition::cases()[$i % count(VisitorPosition::cases())];
+            $positionOther = $position === VisitorPosition::Other ? self::OTHER_POSITIONS[$i % count(self::OTHER_POSITIONS)] : null;
+            $people[] = [$name, $sex->value, Str::slug($name, '.').'@example.org', $position->value, $positionOther];
         }
 
         return $people;

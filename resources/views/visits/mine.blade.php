@@ -37,9 +37,16 @@
             </p>
         </div>
     @else
-        <p class="mt-6 max-w-prose text-lg text-muted">
-            {{ Number::format($visits->total()) }} {{ $visits->total() === 1 ? 'visita' : 'visitas' }} a tu cargo{{ $period ? " {$period}" : '' }}.
-        </p>
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <p class="max-w-prose text-lg text-muted">
+                {{ Number::format($visits->total()) }} {{ $visits->total() === 1 ? 'visita' : 'visitas' }} a tu cargo{{ $period ? " {$period}" : '' }}.
+            </p>
+
+            {{-- RF-10: descargar en Excel, si la cuenta puede (VisitPolicy@export). --}}
+            @can('export', App\Models\Visit::class)
+                <x-excel-download :filter="$filter" route="visits.export" all="Todas mis visitas" />
+            @endcan
+        </div>
 
         <x-visit-table :visits="$visits" caption="Mis visitas, de la fecha de inicio más reciente a la más antigua" />
     @endif

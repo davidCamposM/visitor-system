@@ -4,6 +4,7 @@ namespace Tests\Feature\Visits;
 
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
+use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Models\User;
 use App\Models\Visit;
@@ -45,6 +46,7 @@ class RegisterVisitTest extends TestCase
             'ends_on' => '2026-12-16',
             'types' => ['seminar'],
             'origin_institution' => 'Universidad Austral de Chile',
+            'visitor_position' => 'researcher',
             'purpose' => 'Seminario sobre manejo de bosque nativo.',
             'country' => 'Chile',
             'location' => 'Laboratorio de Dendrología',
@@ -77,6 +79,8 @@ class RegisterVisitTest extends TestCase
         $this->assertSame('2026-12-14', $visit->starts_on->toDateString());
         $this->assertSame('2026-12-16', $visit->ends_on->toDateString());
         $this->assertSame('Universidad Austral de Chile', $visit->origin_institution);
+        $this->assertSame(VisitorPosition::Researcher, $visit->visitor_position);
+        $this->assertNull($visit->visitor_position_other);
         $this->assertSame('Seminario sobre manejo de bosque nativo.', $visit->purpose);
         $this->assertSame('Chile', $visit->country);
         $this->assertSame('Laboratorio de Dendrología', $visit->location);
@@ -88,6 +92,21 @@ class RegisterVisitTest extends TestCase
         $this->assertTrue($visit->creator->is($teacher));
         $this->assertNull($visit->deleted_at);
         $this->assertNull($visit->deleted_by);
+    }
+
+    /**
+     * Con "Otro" se guarda también el cargo escrito (pedido el 18-12-2026), sin espacios sobrantes.
+     */
+    public function test_other_position_is_saved_with_what_was_written(): void
+    {
+        $this->submit(User::factory()->teacher()->create(), $this->validData([
+            'visitor_position' => 'other',
+            'visitor_position_other' => '  Gerente de operaciones ',
+        ]))->assertSessionHasNoErrors();
+
+        $visit = Visit::sole();
+        $this->assertSame(VisitorPosition::Other, $visit->visitor_position);
+        $this->assertSame('Gerente de operaciones', $visit->visitor_position_other);
     }
 
     /**

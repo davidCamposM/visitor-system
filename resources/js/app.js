@@ -1,11 +1,13 @@
 /*
- * Secciones que dependen de una casilla: <input type="checkbox" data-reveals="id-de-la-sección">.
- * La sección se muestra solo con la casilla marcada. Mientras está oculta queda desactivada, así
- * que sus opciones no se envían. Sin JavaScript la sección se ve siempre y el formulario funciona.
+ * Secciones que dependen de una opción: <input type="checkbox|radio" data-reveals="id-de-la-sección">.
+ * La sección se muestra solo con la opción marcada. Mientras está oculta, sus campos quedan
+ * desactivados, así que no se envían. Sin JavaScript la sección se ve siempre y el formulario
+ * funciona.
  *
- * Uso: la elección de programa aparece al marcar Postgrado (RF-08).
+ * Usos: la elección de programa aparece al marcar Postgrado (RF-08) y el campo para escribir el
+ * cargo, al elegir "Otro" (pedido el 18-12-2026).
  */
-for (const toggle of document.querySelectorAll('input[type="checkbox"][data-reveals]')) {
+for (const toggle of document.querySelectorAll('input[data-reveals]')) {
     const section = document.getElementById(toggle.dataset.reveals);
 
     if (!section) {
@@ -15,12 +17,24 @@ for (const toggle of document.querySelectorAll('input[type="checkbox"][data-reve
     const sync = () => {
         section.hidden = !toggle.checked;
 
+        for (const field of section.querySelectorAll('fieldset, input, select, textarea')) {
+            field.disabled = !toggle.checked;
+        }
+
         if (section instanceof HTMLFieldSetElement) {
             section.disabled = !toggle.checked;
         }
     };
 
-    toggle.addEventListener('change', sync);
+    // Un botón de opción no avisa cuando se desmarca: se escucha a todo su grupo.
+    const group = toggle.type === 'radio' && toggle.form
+        ? toggle.form.querySelectorAll(`input[type="radio"][name="${CSS.escape(toggle.name)}"]`)
+        : [toggle];
+
+    for (const option of group) {
+        option.addEventListener('change', sync);
+    }
+
     sync();
 }
 

@@ -5,7 +5,7 @@
     con lo que se envió.
 
     Necesita $visit y las opciones de VisitController@formOptions: $sexes, $statuses, $today,
-    $types y $programs.
+    $types, $programs y $positions.
 --}}
 @php
     $optionClasses = 'flex cursor-pointer items-center gap-2.5 rounded-md border border-line bg-white px-3 py-2 hover:border-navy has-checked:border-navy has-checked:bg-navy-soft/25';
@@ -17,6 +17,7 @@
     $checkedSex = $submitted ? old('visitor_sex') : $visit->visitor_sex?->value;
     $checkedTypes = $submitted ? (array) old('types', []) : $visit->types->pluck('code')->all();
     $checkedProgram = $submitted ? old('postgraduate_program') : $visit->postgraduate_program?->value;
+    $checkedPosition = $submitted ? old('visitor_position') : $visit->visitor_position?->value;
 @endphp
 
 <x-form.input name="visitor_name" label="Nombre de la persona visitante" :value="$visit->visitor_name" autocomplete="off" required />
@@ -147,6 +148,40 @@
 </fieldset>
 
 <x-form.input name="origin_institution" label="Institución de origen" :value="$visit->origin_institution" autocomplete="off" required />
+
+{{--
+    Una sola opción (pedido el 17-12-2026). Ninguna marcada al registrar, ni al editar una visita
+    registrada antes de pedirlo: hay que elegirla. "Otro" muestra un campo para escribir el cargo
+    (pedido el 18-12-2026).
+--}}
+<fieldset id="visitor_position" @if ($errors->has('visitor_position')) aria-describedby="visitor_position-error" @endif>
+    <legend class="font-bold text-ink">Cargo en la institución de origen</legend>
+
+    <div class="mt-2 flex flex-wrap gap-2">
+        @foreach ($positions as $position)
+            <label class="{{ $optionClasses }}">
+                <input
+                    type="radio"
+                    name="visitor_position"
+                    value="{{ $position->value }}" @checked($checkedPosition === $position->value)
+                    required
+                    @if ($position === App\Enums\VisitorPosition::Other) data-reveals="visitor-position-other" aria-controls="visitor-position-other" @endif
+                    class="{{ $inputClasses }}"
+                >
+                <span>{{ $position->label() }}</span>
+            </label>
+        @endforeach
+    </div>
+
+    {{-- Sin JavaScript se ve siempre; con JavaScript, solo con "Otro" elegido (resources/js/app.js). --}}
+    <div id="visitor-position-other" class="mt-3 ml-3 max-w-md border-l-2 border-navy-soft py-1 pl-5">
+        <x-form.input name="visitor_position_other" label="Especifica el cargo" :value="$visit->visitor_position_other" maxlength="100" autocomplete="off" />
+    </div>
+
+    @error('visitor_position')
+        <p id="visitor_position-error" class="mt-1.5 text-sm font-bold text-danger">{{ $message }}</p>
+    @enderror
+</fieldset>
 
 <x-form.textarea name="purpose" label="Objetivo de la visita" :value="$visit->purpose" rows="4" required />
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Visits;
 
 use App\Enums\PostgraduateProgram;
+use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Models\User;
 use App\Models\Visit;
@@ -45,6 +46,7 @@ class EditVisitTest extends TestCase
             'types' => ['postgraduate', 'other'],
             'postgraduate_program' => 'both',
             'origin_institution' => 'Universidad de Concepción',
+            'visitor_position' => 'businessperson',
             'purpose' => 'Codirigir una tesis.',
             'country' => 'Perú',
             'location' => 'Laboratorio',
@@ -68,6 +70,7 @@ class EditVisitTest extends TestCase
                 'ends_on' => '2026-12-18',
                 'postgraduate_program' => PostgraduateProgram::Doctorate,
                 'origin_institution' => 'Universidad Austral de Chile',
+                'visitor_position' => VisitorPosition::Researcher,
                 'purpose' => 'Dictar un seminario.',
                 'country' => 'Chile',
                 'location' => 'Auditorio',
@@ -159,6 +162,7 @@ class EditVisitTest extends TestCase
         $this->assertSame(['female'], $this->checked($form, 'visitor_sex'));
         $this->assertSame(['postgraduate', 'seminar'], $this->checked($form, 'types[]'));
         $this->assertSame(['doctorate'], $this->checked($form, 'postgraduate_program'));
+        $this->assertSame(['researcher'], $this->checked($form, 'visitor_position'));
     }
 
     /**
@@ -236,6 +240,7 @@ class EditVisitTest extends TestCase
             'ends_on' => '2027-01-15',
             'postgraduate_program' => 'both',
             'origin_institution' => 'Universidad de Concepción',
+            'visitor_position' => 'businessperson',
             'purpose' => 'Codirigir una tesis.',
             'country' => 'Perú',
             'location' => 'Laboratorio',
@@ -338,6 +343,7 @@ class EditVisitTest extends TestCase
         $this->assertSame(['male'], $this->checked($form, 'visitor_sex'));
         $this->assertSame(['postgraduate', 'other'], $this->checked($form, 'types[]'));
         $this->assertSame(['both'], $this->checked($form, 'postgraduate_program'));
+        $this->assertSame(['businessperson'], $this->checked($form, 'visitor_position'));
     }
 
     /**
@@ -353,6 +359,47 @@ class EditVisitTest extends TestCase
             ->assertSessionHasErrors('types');
 
         $this->assertSame([], $this->checked($this->form($ana, $visit), 'types[]'));
+    }
+
+    /**
+     * Una visita registrada antes de pedir el cargo (17-12-2026) no tiene uno. Al editarla, el
+     * formulario no marca ninguno y pide elegirlo; con el cargo elegido, se guarda.
+     */
+    public function test_a_visit_without_position_must_get_one_when_edited(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        $visit = $this->storedVisit($ana);
+        $visit->forceFill(['visitor_position' => null])->save();
+
+        $this->assertSame([], $this->checked($this->form($ana, $visit), 'visitor_position'));
+
+        $this->submit($ana, $visit, Arr::except($this->validData(), 'visitor_position'))
+            ->assertSessionHasErrors(['visitor_position' => 'Indica el cargo de la persona visitante en su institución de origen.']);
+        $this->assertNull($visit->fresh()->visitor_position);
+
+        $this->submit($ana, $visit, $this->validData(['visitor_position' => 'professional']))->assertSessionHasNoErrors();
+        $this->assertSame(VisitorPosition::Professional, $visit->fresh()->visitor_position);
+    }
+
+    /**
+     * El cargo escrito con "Otro" aparece al editar; si se cambia a un cargo de la lista, el
+     * texto se borra (pedido el 18-12-2026).
+     */
+    public function test_the_written_position_is_shown_and_cleared_when_no_longer_other(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        $visit = $this->storedVisit($ana);
+        $visit->forceFill(['visitor_position' => VisitorPosition::Other, 'visitor_position_other' => 'Gerente'])->save();
+
+        $form = $this->form($ana, $visit);
+        $this->assertSame(['other'], $this->checked($form, 'visitor_position'));
+        $this->assertSame(['visitor_position_other' => 'Gerente'], $this->values($form, ['visitor_position_other']));
+
+        $this->submit($ana, $visit, $this->validData(['visitor_position_other' => 'Gerente']))->assertSessionHasNoErrors();
+
+        $visit->refresh();
+        $this->assertSame(VisitorPosition::Businessperson, $visit->visitor_position);
+        $this->assertNull($visit->visitor_position_other);
     }
 
     private function form(User $user, Visit $visit): HTMLDocument
