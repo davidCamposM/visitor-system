@@ -16,9 +16,9 @@ use Tests\TestCase;
 /**
  * RNF-05 y RF-10: con el volumen acordado (20.000 visitas, unas cuatro veces lo esperado), el Excel
  * de "Mis visitas" de quien tiene más visitas se arma en menos de 2 segundos. "Visitas de docentes"
- * (unas 17.000 visitas, casi todo el volumen) tiene un límite propio y provisional, a la espera de
- * que se decida si basta (19-12-2026; medido: 5,3 s). Las visitas se leen por bloques de 500, cada
- * uno a partir de la última leída: la memoria no crece con el número de visitas.
+ * (unas 17.000 visitas, casi todo el volumen) tiene un límite propio de 8 segundos, aceptado el
+ * 19-12-2026 (medido: 5,3 s; con el volumen esperado, ~1,3 s). Las visitas se leen por bloques de 500,
+ * cada uno a partir de la última leída: la memoria no crece con el número de visitas.
  */
 class ExportPerformanceTest extends TestCase
 {
@@ -30,7 +30,7 @@ class ExportPerformanceTest extends TestCase
     private const LIMIT_MS = 2000;
 
     /**
-     * Límite provisional de "Visitas de docentes", en milisegundos.
+     * Límite de "Visitas de docentes", en milisegundos (aceptado el 19-12-2026).
      */
     private const TEACHERS_LIMIT_MS = 8000;
 
