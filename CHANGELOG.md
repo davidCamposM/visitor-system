@@ -25,6 +25,16 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
   Antes de terminar, revisa el paquete (sin `.env`, sin dependencias de desarrollo, entre
   otras cosas). Cada versión va en su propia carpeta: se actualiza subiendo la nueva al lado y
   renombrando la carpeta pública, y se vuelve atrás de la misma forma.
+- `php artisan users:create-admin --sql=<archivo>`: en vez de crear la cuenta en la base de este
+  computador, escribe el SQL para importarla en phpMyAdmin, porque el servidor no tiene consola.
+  Pide los mismos datos y exige la misma contraseña. En el archivo, la contraseña va cifrada, y
+  el nombre y el correo van de forma que ningún carácter (una tilde, un apóstrofo) cambie el
+  SQL. Nunca sobrescribe un archivo existente, y si el correo ya existe en el servidor, la
+  importación se detiene sin cambiar nada.
+- `deploy/server-check.php`: página de revisión del servidor, que se sube, se abre una vez y se
+  borra. Dice si PHP ve el HTTPS, si están las extensiones `zip` e `intl`, si OPcache nota los
+  archivos nuevos, si PHP puede escribir en `storage` y en la carpeta temporal, y si se conecta a
+  la base. Nunca muestra la contraseña.
 
 #### Cambiado
 - La cookie de la sesión y la de los formularios se ajustan solas a la dirección del sistema: con

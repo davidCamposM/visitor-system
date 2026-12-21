@@ -104,6 +104,46 @@ class DeployStubsTest extends TestCase
         ], $rules);
     }
 
+    public function test_the_server_check_reports_without_showing_the_database_password(): void
+    {
+        $db = config('database.connections.'.config('database.default'));
+        File::makeDirectory($this->dir.'/visitas', recursive: true);
+        File::makeDirectory($this->dir.'/visitas-privado/storage/framework/views', recursive: true);
+        File::makeDirectory($this->dir.'/visitas-privado/storage/logs', recursive: true);
+        File::copy(base_path('deploy/server-check.php'), $this->dir.'/visitas/server-check.php');
+
+        $check = function (string $password) use ($db): string {
+            File::put($this->dir.'/visitas-privado/.env', implode("\n", [
+                'APP_NAME="Sistema de Visitas"',
+                "DB_HOST={$db['host']}",
+                "DB_PORT={$db['port']}",
+                "DB_DATABASE={$db['database']}",
+                "DB_USERNAME={$db['username']}",
+                "DB_PASSWORD=\"{$password}\"",
+            ]));
+
+            $result = Process::path($this->dir.'/visitas')
+                ->command(['env', '-i', 'PATH='.getenv('PATH'), PHP_BINARY, '-r', "\$_SERVER['HTTPS'] = 'on'; require 'server-check.php';"])
+                ->run();
+            $this->assertTrue($result->successful(), $result->errorOutput());
+
+            return $result->output();
+        };
+
+        $output = $check($db['password']);
+        $this->assertStringContainsString('PHP ve el HTTPS: sí', $output);
+        $this->assertStringContainsString('Puede escribir en visitas-privado/storage/framework/views: sí', $output);
+        $this->assertStringContainsString('Puede leer visitas-privado/.env: sí', $output);
+        $this->assertStringContainsString('Conexión a la base de datos: sí', $output);
+        $this->assertStringContainsString('BORRA este archivo', $output);
+        $this->assertStringNotContainsString($db['password'], $output);
+
+        $wrong = 'clave-equivocada-'.Str::random(12);
+        $output = $check($wrong);
+        $this->assertStringContainsString('Conexión a la base de datos: NO (', $output);
+        $this->assertStringNotContainsString($wrong, $output);
+    }
+
     private function entryFor(string $version): string
     {
         return str_replace('__VERSION__', $version, File::get(base_path('deploy/stubs/index.php')));

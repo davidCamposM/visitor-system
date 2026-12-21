@@ -165,8 +165,12 @@ PRIMER DESPLIEGUE (la carpeta www del servidor aún no tiene el sistema)
   4. Permiso 777 a www/visitas-privado/storage (Recurse into subdirectories, Apply to
      directories only).
   5. phpMyAdmin: elegir la base del sistema -> Importar -> base-de-datos/tablas-$VERSION.sql.
-  6. Subir la carpeta visitas a www/visitas.
-  7. Comprobar (docs/DESPLIEGUE.md, sección 10).
+  6. Administrador: en el computador, php artisan users:create-admin --sql=paquete/administrador.sql;
+     importarlo igual que las tablas y borrar el archivo.
+  7. Subir la carpeta visitas a www/visitas.
+  8. Revisar el servidor: subir deploy/server-check.php a www/visitas/, abrirlo en el navegador
+     y borrarlo enseguida.
+  9. Comprobar (docs/DESPLIEGUE.md, sección 10).
 
 ACTUALIZACIÓN (ya hay una versión funcionando)
   0. Respaldar la base en phpMyAdmin (Exportar).
