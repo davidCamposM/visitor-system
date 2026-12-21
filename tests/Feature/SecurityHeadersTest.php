@@ -251,18 +251,23 @@ class SecurityHeadersTest extends TestCase
     /**
      * La página de diagnóstico de errores de Laravel (solo con APP_DEBUG activo, nunca en
      * producción) trae su propio código sin la marca: ahí se omite la política, para que se pueda
-     * leer. En producción, un error 500 la lleva como cualquier respuesta.
+     * leer. Las páginas de error del sistema (paso 8.5) la llevan siempre, y en producción un error
+     * 500 también.
      */
     public function test_the_debug_page_still_works_and_production_errors_keep_the_policy(): void
     {
         Exceptions::fake();
         Route::get('/prueba-de-falla', fn () => throw new RuntimeException('Falla de prueba.'));
+        Route::get('/prueba-de-mantenimiento', fn () => abort(503));
 
         config(['app.debug' => true]);
         $this->get('/prueba-de-falla')
             ->assertStatus(500)
             ->assertHeaderMissing('Content-Security-Policy')
             ->assertHeader('X-Frame-Options', 'DENY');
+
+        // Un error con página propia del sistema (aquí, mantenimiento) no es la de diagnóstico.
+        $this->assertArrayHasKey('script-src', $this->policyOf($this->get('/prueba-de-mantenimiento')->assertStatus(503)));
 
         config(['app.debug' => false]);
         $response = $this->get('/prueba-de-falla')->assertStatus(500);
