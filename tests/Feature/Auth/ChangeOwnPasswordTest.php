@@ -86,6 +86,32 @@ class ChangeOwnPasswordTest extends TestCase
         $this->assertFalse(Hash::check('password', $user->password));
     }
 
+    /**
+     * RNF-01 (revisión del paso 8.4): solo cambia la contraseña. Otros datos agregados a mano al
+     * enviar el formulario (rol, estado, nombre, correo) no cambian nada: nadie se da a sí mismo el
+     * rol de administrador.
+     */
+    public function test_only_the_password_changes_even_with_other_data_added_by_hand(): void
+    {
+        $user = User::factory()->teacher()->create(['name' => 'Ana Rojas', 'email' => 'ana.rojas@example.com']);
+
+        $this->actingAs($user)
+            ->put('/mi-contrasena', $this->validData([
+                'role' => Role::Admin->value,
+                'is_active' => '0',
+                'name' => 'Otro Nombre',
+                'email' => 'otro.correo@example.com',
+            ]))
+            ->assertRedirect('/mi-contrasena');
+
+        $user->refresh();
+        $this->assertTrue(Hash::check('nueva2026segura', $user->password));
+        $this->assertSame(Role::Teacher, $user->role);
+        $this->assertTrue($user->is_active);
+        $this->assertSame('Ana Rojas', $user->name);
+        $this->assertSame('ana.rojas@example.com', $user->email);
+    }
+
     public function test_the_current_password_must_be_correct(): void
     {
         $user = User::factory()->create();
