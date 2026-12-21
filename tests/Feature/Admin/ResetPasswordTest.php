@@ -43,6 +43,30 @@ class ResetPasswordTest extends TestCase
     }
 
     /**
+     * RNF-01 (revisión del paso 8.4): restablecer cambia solo la contraseña. Un rol, un estado o un
+     * nombre agregados a mano al enviar el formulario no cambian nada.
+     */
+    public function test_resetting_changes_only_the_password_even_with_other_data_added_by_hand(): void
+    {
+        $account = User::factory()->teacher()->inactive()->create(['name' => 'Bruno Díaz']);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put($this->resetUrl($account), [
+                ...$this->newPassword(),
+                'role' => Role::Admin->value,
+                'is_active' => '1',
+                'name' => 'Otro Nombre',
+            ])
+            ->assertRedirect('/admin/usuarios');
+
+        $account->refresh();
+        $this->assertTrue(Hash::check('nueva2026segura', $account->password));
+        $this->assertSame(Role::Teacher, $account->role);
+        $this->assertFalse($account->is_active);
+        $this->assertSame('Bruno Díaz', $account->name);
+    }
+
+    /**
      * La contraseña anterior deja de funcionar y la nueva sí funciona.
      */
     public function test_the_old_password_stops_working(): void

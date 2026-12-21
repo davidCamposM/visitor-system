@@ -151,6 +151,32 @@ class EditAccountTest extends TestCase
     }
 
     /**
+     * RNF-01 (revisión del paso 8.4): editar no cambia la contraseña ni el estado, aunque alguien
+     * los agregue a mano al enviar el formulario. Para eso están "Restablecer contraseña" y
+     * "Desactivar", cada uno con su permiso.
+     */
+    public function test_editing_ignores_a_password_or_status_added_by_hand(): void
+    {
+        $account = User::factory()->create(['password' => 'clave2026original']);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put($this->updateUrl($account), [
+                'name' => 'Otro Nombre',
+                'email' => $account->email,
+                'role' => Role::Teacher->value,
+                'password' => 'otra2026clave',
+                'password_confirmation' => 'otra2026clave',
+                'is_active' => '0',
+            ])
+            ->assertRedirect('/admin/usuarios');
+
+        $account->refresh();
+        $this->assertSame('Otro Nombre', $account->name);
+        $this->assertTrue(Hash::check('clave2026original', $account->password));
+        $this->assertTrue($account->is_active);
+    }
+
+    /**
      * Guardar sin cambiar el correo no choca con el propio correo de la cuenta.
      */
     public function test_the_account_can_keep_its_own_email(): void
