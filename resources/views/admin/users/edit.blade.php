@@ -17,6 +17,8 @@
             Los cambios se aplican de inmediato, también si la persona tiene la sesión abierta.
         </p>
 
+        <x-error-summary />
+
         {{-- novalidate: los errores los entrega el servidor, en español y junto a cada campo. --}}
         <form method="POST" action="{{ route('admin.users.update', $account) }}" class="mt-8 space-y-6" novalidate>
             @csrf

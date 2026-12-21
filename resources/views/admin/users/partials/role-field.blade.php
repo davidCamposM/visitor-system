@@ -10,7 +10,8 @@
 @endphp
 
 {{-- Grupo de opciones: el lector de pantalla anuncia "Rol" antes de cada opción. --}}
-<fieldset @if ($errors->has('role')) aria-describedby="role-error" @endif>
+{{-- id: el resumen de errores lleva aquí. --}}
+<fieldset id="role" @if ($errors->has('role')) aria-describedby="role-error" @endif>
     <legend class="font-bold text-ink">Rol</legend>
     <p class="mt-0.5 text-sm text-muted">Define qué visitas verá la persona y qué podrá hacer.</p>
 
