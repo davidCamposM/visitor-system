@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * Cabeceras de seguridad de cada respuesta (RNF-01, paso 8.4). Le dicen al navegador:
@@ -57,7 +58,8 @@ class AddSecurityHeaders
      *  - con `npm run dev`, Vite sirve los estilos y scripts desde su propio servidor y los cambia
      *    en vivo, sin la marca;
      *  - la página de diagnóstico de errores de Laravel (APP_DEBUG activo, nunca en producción)
-     *    trae su propio código sin la marca.
+     *    trae su propio código sin la marca. Es la de una falla (500) que no es un error HTTP; los
+     *    errores HTTP, como el mantenimiento (503), tienen página propia del sistema (paso 8.5).
      */
     private function appliesContentPolicy(Response $response): bool
     {
@@ -65,7 +67,12 @@ class AddSecurityHeaders
             return false;
         }
 
-        return ! (config('app.debug') && $response->getStatusCode() >= 500);
+        $exception = $response->exception ?? null;
+
+        return ! (config('app.debug')
+            && $response->getStatusCode() >= 500
+            && $exception !== null
+            && ! $exception instanceof HttpExceptionInterface);
     }
 
     /**

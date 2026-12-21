@@ -39,10 +39,12 @@ class PermissionMatrixTest extends TestCase
 
     /**
      * Rutas sin permiso propio (can:), abiertas a quien aún no entra (la entrada) o a cualquier
-     * cuenta: salir, la pantalla principal (lleva a cada rol a la suya) y la propia contraseña.
+     * cuenta: salir, la pantalla principal (lleva a cada rol a la suya), la propia contraseña y
+     * "Seguir conectado" (renueva la propia sesión, paso 8.5).
      */
     private const OPEN_TO_ANY_ACCOUNT = [
         'GET /login', 'POST /login', 'POST /logout', 'GET /', 'GET /mi-contrasena', 'PUT /mi-contrasena',
+        'POST /sesion/extender',
     ];
 
     /**

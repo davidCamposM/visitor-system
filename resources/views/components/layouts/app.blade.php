@@ -100,6 +100,11 @@
             {{ $slot }}
         </main>
 
+        {{-- Aviso antes de que venza la sesión (paso 8.5). --}}
+        @auth
+            <x-session-timeout />
+        @endauth
+
         <footer class="border-t border-line">
             <div class="mx-auto flex max-w-5xl flex-wrap justify-between gap-2 px-4 py-4 text-sm text-muted sm:px-6">
                 <p>{{ config('app.name') }}, Facultad de Ciencias Forestales</p>
