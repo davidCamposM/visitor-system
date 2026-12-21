@@ -1,16 +1,18 @@
 {{--
     Elección del rol, compartida por "Crear cuenta" y "Editar cuenta".
-    Recibe $selectedRole: el valor marcado ('teacher', 'authority' o 'admin').
+    Recibe $selectedRole: el valor marcado ('teacher', 'authority' o 'admin'), y $roles: los roles
+    que se ofrecen (al editar, solo los del mismo perfil, Role::changeableTo).
 --}}
 @php
     use App\Enums\Role;
 
     // Del rol más común al menos común.
-    $roles = [Role::Teacher, Role::Authority, Role::Admin];
+    $roles ??= [Role::Teacher, Role::Authority, Role::Admin];
 @endphp
 
 {{-- Grupo de opciones: el lector de pantalla anuncia "Rol" antes de cada opción. --}}
-<fieldset @if ($errors->has('role')) aria-describedby="role-error" @endif>
+{{-- id: el resumen de errores lleva aquí. --}}
+<fieldset id="role" @if ($errors->has('role')) aria-describedby="role-error" @endif>
     <legend class="font-bold text-ink">Rol</legend>
     <p class="mt-0.5 text-sm text-muted">Define qué visitas verá la persona y qué podrá hacer.</p>
 

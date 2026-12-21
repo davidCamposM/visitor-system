@@ -2,7 +2,8 @@
     "Visitas eliminadas" (Fase 2, Administración; paso 6.3). Solo llega el administrador
     (VisitPolicy@viewDeleted). Cada fila se restaura con su botón (VisitPolicy@restore); una visita
     eliminada no tiene detalle, así que su nombre no es un enlace. En pantallas angostas, lo que no
-    cabe en columnas va bajo el nombre, como en los demás listados.
+    cabe en columnas va bajo el nombre, como en los demás listados, y esa columna puede cortar una
+    palabra larga para que "Restaurar" quepa (RNF-04).
 --}}
 <x-layouts.app title="Visitas eliminadas">
     <h1 class="text-3xl font-bold text-ink">Visitas eliminadas</h1>
@@ -31,7 +32,7 @@
                 >Ir a la primera página</a>
             </p>
         @else
-            <div class="mt-6 overflow-x-auto rounded-lg border border-line bg-white">
+            <div class="relative mt-6 overflow-x-auto rounded-lg border border-line bg-white">
                 <table class="w-full text-left">
                     <caption class="sr-only">Visitas eliminadas, de la eliminada más recientemente a la más antigua</caption>
 
@@ -52,7 +53,7 @@
                             @endphp
 
                             <tr>
-                                <th scope="row" class="px-4 py-3 align-top font-normal">
+                                <th scope="row" class="px-4 py-3 align-top font-normal wrap-anywhere">
                                     <span class="block font-bold">{{ $visit->visitor_name }}</span>
                                     <span class="block text-sm text-muted">{{ $visit->origin_institution }}</span>
                                     <span class="mt-1 block text-sm lg:hidden">A cargo de {{ $visit->responsible->name }}</span>

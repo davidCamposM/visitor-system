@@ -6,7 +6,8 @@
 --}}
 @props(['label'])
 
-<div class="grid gap-1 px-4 py-3 sm:grid-cols-3 sm:gap-4 sm:px-6">
+{{-- grid-cols-1: el dato no se ensancha más que la tarjeta, y un valor largo (un correo) se corta. --}}
+<div class="grid grid-cols-1 gap-1 px-4 py-3 sm:grid-cols-3 sm:gap-4 sm:px-6">
     <dt class="text-sm font-bold text-muted sm:pt-0.5">{{ $label }}</dt>
     <dd {{ $attributes->class(['text-ink sm:col-span-2']) }}>{{ $slot }}</dd>
 </div>

@@ -76,7 +76,7 @@
             <span data-status="{{ $status->value }}" hidden @class([
                 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5',
                 'bg-navy-soft/45 text-navy-dark' => $status === App\Enums\VisitStatus::Upcoming,
-                'bg-leaf/12 text-leaf' => $status === App\Enums\VisitStatus::InProgress,
+                'bg-leaf/6 text-leaf' => $status === App\Enums\VisitStatus::InProgress,
                 'bg-line text-ink' => $status === App\Enums\VisitStatus::Finished,
             ])>
                 <span aria-hidden="true" class="size-1.5 rounded-full bg-current"></span>

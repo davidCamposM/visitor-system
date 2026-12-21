@@ -87,3 +87,117 @@ for (const preview of document.querySelectorAll('[data-visit-status]')) {
  * enlaces llevan a cada campo.
  */
 document.querySelector('[data-error-summary]')?.focus();
+
+/*
+ * Aviso antes de que venza la sesión (WCAG 2.2.1, paso 8.5; diálogo <x-session-timeout>). La
+ * sesión se cierra tras data-lifetime segundos sin pedir una página; data-warn-before segundos
+ * antes se abre el aviso, cuyo "Seguir conectado" la renueva (POST a data-extend-url) sin salir de
+ * la página. Si nadie responde, la sesión se cierra igual y el aviso pasa a decirlo.
+ *
+ * Las pestañas del sistema comparten la hora de la última página pedida (localStorage): usar el
+ * sistema en otra pestaña también aleja el aviso en esta.
+ */
+const sessionTimeout = document.querySelector('dialog[data-session-timeout]');
+
+if (sessionTimeout) {
+    const lifetime = Number(sessionTimeout.dataset.lifetime) * 1000;
+    const warnBefore = Number(sessionTimeout.dataset.warnBefore) * 1000;
+    const warning = sessionTimeout.querySelector('[data-session-warning]');
+    const expired = sessionTimeout.querySelector('[data-session-expired]');
+    const error = sessionTimeout.querySelector('[data-session-error]');
+    const storageKey = 'sistema-visitas:ultima-actividad';
+    let lastActivity = Date.now();
+
+    // Sin localStorage (navegación privada estricta), cada pestaña cuenta solo lo suyo.
+    const remember = (time) => {
+        lastActivity = time;
+        try {
+            localStorage.setItem(storageKey, String(time));
+        } catch {
+            // Solo esta pestaña.
+        }
+    };
+
+    const latestActivity = () => {
+        try {
+            return Math.max(lastActivity, Number(localStorage.getItem(storageKey)) || 0);
+        } catch {
+            return lastActivity;
+        }
+    };
+
+    const showExpired = () => {
+        warning.hidden = true;
+        expired.hidden = false;
+        sessionTimeout.setAttribute('aria-labelledby', 'sesion-cerrada');
+        sessionTimeout.setAttribute('aria-describedby', 'sesion-cerrada-explicacion');
+
+        if (!sessionTimeout.open) {
+            sessionTimeout.showModal();
+        }
+
+        expired.querySelector('a').focus();
+    };
+
+    const check = () => {
+        // Ya dijo que la sesión se cerró: no hay nada más que avisar, aunque la persona lo cierre.
+        if (!expired.hidden) {
+            return;
+        }
+
+        const elapsed = Date.now() - latestActivity();
+
+        if (elapsed >= lifetime) {
+            showExpired();
+        } else if (elapsed >= lifetime - warnBefore) {
+            if (!sessionTimeout.open) {
+                error.hidden = true;
+                sessionTimeout.showModal();
+            }
+        } else if (sessionTimeout.open) {
+            sessionTimeout.close(); // Otra pestaña renovó la sesión.
+        }
+    };
+
+    const extend = async () => {
+        error.hidden = true;
+
+        try {
+            const response = await fetch(sessionTimeout.dataset.extendUrl, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-CSRF-TOKEN': sessionTimeout.dataset.csrf },
+                credentials: 'same-origin',
+            });
+
+            // 204: renovada. Otra respuesta (401, o la entrada tras una redirección): ya se cerró.
+            if (response.status === 204) {
+                remember(Date.now());
+                sessionTimeout.close();
+            } else {
+                showExpired();
+            }
+        } catch {
+            // Sin conexión: el aviso sigue abierto y se puede volver a intentar.
+            error.hidden = false;
+        }
+    };
+
+    sessionTimeout.querySelector('[data-session-extend]').addEventListener('click', extend);
+    sessionTimeout.querySelector('[data-session-dismiss]').addEventListener('click', () => sessionTimeout.close());
+
+    // Escape cierra el diálogo; en el aviso, además, equivale a "Seguir conectado".
+    sessionTimeout.addEventListener('cancel', () => {
+        if (expired.hidden) {
+            extend();
+        }
+    });
+
+    remember(Date.now());
+    setInterval(check, 15_000);
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('storage', (event) => {
+        if (event.key === storageKey) {
+            check();
+        }
+    });
+}

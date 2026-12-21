@@ -10,7 +10,7 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <x-layouts.head :title="$title" />
-    <body class="flex min-h-screen flex-col bg-paper font-sans text-ink antialiased">
+    <body class="flex min-h-screen flex-col bg-paper font-sans wrap-break-word text-ink antialiased">
         <a
             href="#contenido"
             class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-10 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:font-bold focus:text-navy focus:outline-2 focus:outline-navy"
@@ -99,6 +99,11 @@
         <main id="contenido" class="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6">
             {{ $slot }}
         </main>
+
+        {{-- Aviso antes de que venza la sesión (paso 8.5). --}}
+        @auth
+            <x-session-timeout />
+        @endauth
 
         <footer class="border-t border-line">
             <div class="mx-auto flex max-w-5xl flex-wrap justify-between gap-2 px-4 py-4 text-sm text-muted sm:px-6">

@@ -17,6 +17,8 @@
             Los cambios se aplican de inmediato, también si la persona tiene la sesión abierta.
         </p>
 
+        <x-error-summary />
+
         {{-- novalidate: los errores los entrega el servidor, en español y junto a cada campo. --}}
         <form method="POST" action="{{ route('admin.users.update', $account) }}" class="mt-8 space-y-6" novalidate>
             @csrf
@@ -26,14 +28,14 @@
 
             <x-form.input name="email" label="Correo electrónico" type="email" :value="$account->email" autocomplete="off" required />
 
-            @if ($isOwnAccount)
-                {{-- Nadie cambia su propio rol: así siempre queda al menos un administrador. --}}
+            @if ($account->role->changeableTo() === [])
+                {{-- El administrador es otro perfil: su rol no cambia (Role::changeableTo), tampoco el propio. --}}
                 <div>
                     <p class="font-bold text-ink">Rol</p>
                     <p class="mt-1.5 rounded-md border border-line bg-paper px-3 py-2.5">
                         <span class="block font-bold text-ink">{{ $account->role->label() }}</span>
                         <span class="block text-sm text-muted">
-                            No puedes cambiar tu propio rol. Si hace falta, pídeselo a otro administrador.
+                            Una cuenta de administrador no cambia de rol: es otro perfil. Si la persona también registrará visitas, necesita una cuenta de docente o autoridad aparte.
                         </span>
                     </p>
 
@@ -42,7 +44,11 @@
                     @enderror
                 </div>
             @else
-                @include('admin.users.partials.role-field', ['selectedRole' => old('role', $account->role->value)])
+                {{-- Docente y autoridad se intercambian; ninguno pasa a administrador. --}}
+                @include('admin.users.partials.role-field', [
+                    'selectedRole' => old('role', $account->role->value),
+                    'roles' => $account->role->changeableTo(),
+                ])
             @endif
 
             <div class="flex flex-wrap items-center gap-4 pt-2">

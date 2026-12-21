@@ -5,6 +5,87 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 
 ## [Sin publicar]
 
+## [0.8.0] - 2026-12-21
+
+### Módulo 8 — Calidad y endurecimiento
+
+La conservación de los datos (paso 8.6, RNF-02) queda para una versión siguiente: espera la
+respuesta de la Facultad sobre por cuánto tiempo se guardan las visitas.
+
+#### Agregado
+- Páginas de error en español, con el diseño del sistema. Antes eran las de Laravel, en inglés y
+  sin enlaces. Hay páginas para 403, 404, 419, 429, 500 y 503, y una general para los demás
+  errores (por ejemplo, 405). Cada una:
+  - dice qué pasó en palabras simples;
+  - ofrece "Ir a la página principal", salvo en mantenimiento;
+  - muestra el código del error;
+  - nunca muestra detalles técnicos: la falla queda solo en el registro del servidor.
+
+  El 403 conserva el motivo propio de la acción, por ejemplo "No puedes desactivar tu propia
+  cuenta.", pero no el texto en inglés de Laravel.
+- Aviso antes de que venza la sesión (WCAG 2.2.1). Cinco minutos antes de cumplir 2 horas sin
+  usar el sistema, aparece "Tu sesión está por cerrarse" con el botón "Seguir conectado". El
+  botón (o la tecla Esc) renueva la sesión sin salir de la página ni perder lo escrito.
+  - Si nadie responde, la sesión se cierra igual (computadores compartidos) y el aviso pasa a
+    "Tu sesión se cerró", para que la persona copie lo que escribió.
+  - Las pestañas del sistema comparten la última actividad: usar una aleja el aviso en las
+    demás.
+- Sesión vencida al enviar un formulario. Antes, quien enviaba un formulario después de más de
+  2 horas sin usar el sistema llegaba a la entrada sin explicación, y lo escrito se perdía.
+  Ahora la entrada dice "Tu sesión se cerró por inactividad y lo que enviaste no se guardó…" y,
+  al volver a ingresar, la persona llega de nuevo a ese formulario. Si lo enviado era "Cerrar
+  sesión", dice que la sesión ya se había cerrado.
+- Manual de uso en PDF, con un capítulo por tipo de cuenta. Se entrega aparte y no está en el
+  repositorio.
+
+#### Cambiado
+- Teléfono y computador (RNF-04): se revisaron 24 pantallas en 6 anchos, de 320 a 1280 px.
+  - Un correo largo ya no se sale del detalle de la visita.
+  - En "Cuentas", el estado va bajo el nombre en el teléfono.
+  - "Editar" y "Restaurar" caben en 320 px.
+  - Una palabra más larga que la pantalla se corta en vez de ensanchar la página.
+- Accesibilidad (RNF-03, WCAG 2.2 AA): se revisaron 30 pantallas con axe-core, con el teclado y
+  con el texto más espaciado.
+  - El borde de los campos y la etiqueta "Estado: En curso" ahora tienen el contraste
+    suficiente.
+  - Todos los formularios con errores abren con un resumen que lee el lector de pantalla, con
+    un enlace a cada campo por corregir.
+
+#### Corregido
+- Una cuenta de docente o autoridad podía pasar a administrador, y sus visitas quedaban a cargo
+  de un administrador. El administrador es otro perfil (decidido el 21-12-2026):
+  - docente y autoridad se siguen intercambiando;
+  - ninguna cuenta pasa a ser de administrador;
+  - una cuenta de administrador no cambia de rol.
+
+  El formulario solo ofrece los roles posibles, y el servidor rechaza los demás.
+- En un computador compartido, "Atrás" después de cerrar sesión mostraba la página de quien
+  salió. Ahora el navegador no guarda ninguna página del sistema.
+
+#### Seguridad
+- Dependencias: `composer audit` encontró 26 avisos (8 graves) en Symfony y Guzzle. Se
+  actualizaron dentro de lo que ya permitía `composer.json`: Laravel 13.48, Symfony 8.2 y
+  Guzzle 8.8.1. La integración continua ahora ejecuta `composer audit --locked`, así que un
+  aviso nuevo hace fallar el pull request.
+- Cabeceras en cada respuesta, también en errores y descargas (`AddSecurityHeaders`):
+  - política de contenido con una marca distinta en cada respuesta: solo se ejecutan los
+    scripts y estilos del propio sistema;
+  - `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: same-origin`, COOP, CORP y
+    `Permissions-Policy`;
+  - `Cache-Control: no-store, private`;
+  - sin `X-Powered-By`, que anunciaba la versión de PHP.
+- Menos superficie: se quitaron la página `/up` de Laravel (cargaba un script externo) y la
+  ruta `storage/{path}`, que no se usaban.
+- Revisión de permisos y del código: sin problemas, salvo el cambio de rol (ver Corregido). Hay
+  pruebas nuevas para datos agregados a mano en los formularios de cuentas.
+- "Seguir conectado" usa una ruta nueva, `POST /sesion/extender`. Solo renueva la propia
+  sesión, y la matriz de permisos la cubre.
+
+#### Requisitos del servidor
+- Nada nuevo: no hay migraciones ni extensiones de PHP nuevas.
+- Para el despliegue (módulo 9) quedan HSTS y las cookies `secure`, que dependen del dominio
+  y de HTTPS.
+
 ## [0.7.0] - 2026-12-19
 
 ### Módulo 7 — Exportación a Excel

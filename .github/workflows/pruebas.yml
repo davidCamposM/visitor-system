@@ -45,6 +45,11 @@ jobs:
       - name: Dependencias PHP
         run: composer install --no-interaction --prefer-dist --no-progress
 
+      # Falla si una dependencia PHP tiene un aviso de seguridad publicado: se corrige
+      # actualizándola (composer update) antes de fusionar.
+      - name: Avisos de seguridad (Composer)
+        run: composer audit --locked
+
       - name: Configuración
         run: |
           cp .env.example .env

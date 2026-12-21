@@ -21,7 +21,8 @@
             Todos los datos son obligatorios, salvo el programa, que solo se pide para Postgrado.
         </p>
 
-        @include('visits.partials.error-summary')
+        {{-- Adónde lleva el error del programa: su grupo de opciones. --}}
+        <x-error-summary :anchors="['postgraduate_program' => 'postgraduate-program']" />
 
         {{-- novalidate: los errores los entrega el servidor, en español y junto a cada campo. --}}
         <form method="POST" action="{{ route('visits.update', $visit) }}" class="mt-8 space-y-7" novalidate>

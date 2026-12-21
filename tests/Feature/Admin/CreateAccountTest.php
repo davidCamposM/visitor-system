@@ -92,6 +92,19 @@ class CreateAccountTest extends TestCase
     }
 
     /**
+     * RNF-01 (revisión del paso 8.4): la cuenta nace activa aunque alguien agregue a mano otro
+     * estado al enviar el formulario.
+     */
+    public function test_a_new_account_is_active_even_with_a_status_added_by_hand(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->post('/admin/usuarios', $this->validData(['is_active' => '0']))
+            ->assertRedirect('/admin/usuarios');
+
+        $this->assertTrue(User::firstWhere('email', 'rosa.contreras@example.com')->is_active);
+    }
+
+    /**
      * RNF-01: la contraseña se guarda cifrada (hash), nunca como se escribió.
      */
     public function test_the_password_is_stored_hashed(): void

@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Sin la dirección storage/{path} que entrega estos archivos con un enlace firmado: el
+            // sistema no la usa (el Excel se arma en la carpeta temporal y se envía directo).
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

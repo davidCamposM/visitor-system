@@ -1,6 +1,8 @@
 {{--
     Tabla paginada de visitas, común a "Mis visitas", "Visitas de docentes" y "Todas las visitas".
-    En pantallas angostas, lo que no cabe en columnas va bajo el nombre de la persona visitante.
+    En pantallas angostas, lo que no cabe en columnas va bajo el nombre de la persona visitante, y
+    esa columna puede cortar una palabra larga para que el estado quepa (RNF-04). El marco es
+    relative para que el texto oculto no ensanche la página si la tabla se desplaza.
     Si la página pedida ya no existe, lo dice y ofrece volver a la primera.
 
     Uso: <x-visit-table :visits="$visits" caption="Mis visitas, de la más reciente a la más antigua" />
@@ -18,7 +20,7 @@
         >Ir a la primera página</a>
     </p>
 @else
-    <div class="mt-6 overflow-x-auto rounded-lg border border-line bg-white">
+    <div class="relative mt-6 overflow-x-auto rounded-lg border border-line bg-white">
         <table class="w-full text-left">
             <caption class="sr-only">{{ $caption }}</caption>
 
@@ -37,7 +39,7 @@
             <tbody class="divide-y divide-line">
                 @foreach ($visits as $visit)
                     <tr>
-                        <th scope="row" class="px-4 py-3 align-top font-normal">
+                        <th scope="row" class="px-4 py-3 align-top font-normal wrap-anywhere">
                             {{-- El nombre lleva al detalle de la visita (RF-06). --}}
                             <span class="block font-bold">
                                 <a

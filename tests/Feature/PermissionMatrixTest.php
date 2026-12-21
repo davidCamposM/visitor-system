@@ -31,17 +31,20 @@ class PermissionMatrixTest extends TestCase
     use BuildsVisitWorld, ReadsExcelFiles, RefreshDatabase;
 
     /**
-     * Rutas que trae Laravel y no son del sistema: el estado del servidor (/up) y los archivos con
-     * enlace firmado (storage/{path}, que el sistema no usa).
+     * Rutas que trae Laravel y no son del sistema. Ninguna desde el paso 8.4 (revisión de
+     * seguridad): el estado del servidor (/up) cargaba código de otro sitio, y los archivos con
+     * enlace firmado (storage/{path}) el sistema no los usa; ambas se quitaron.
      */
-    private const FRAMEWORK_ROUTES = ['GET /up', 'GET /storage/{path}', 'PUT /storage/{path}'];
+    private const FRAMEWORK_ROUTES = [];
 
     /**
      * Rutas sin permiso propio (can:), abiertas a quien aún no entra (la entrada) o a cualquier
-     * cuenta: salir, la pantalla principal (lleva a cada rol a la suya) y la propia contraseña.
+     * cuenta: salir, la pantalla principal (lleva a cada rol a la suya), la propia contraseña y
+     * "Seguir conectado" (renueva la propia sesión, paso 8.5).
      */
     private const OPEN_TO_ANY_ACCOUNT = [
         'GET /login', 'POST /login', 'POST /logout', 'GET /', 'GET /mi-contrasena', 'PUT /mi-contrasena',
+        'POST /sesion/extender',
     ];
 
     /**

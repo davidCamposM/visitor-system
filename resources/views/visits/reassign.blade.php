@@ -31,6 +31,8 @@
             {{ $responsible->name }}. Quién la registró no cambia.
         </p>
 
+        <x-error-summary />
+
         {{-- novalidate: el error lo entrega el servidor, en español y junto al campo. --}}
         <form method="POST" action="{{ route('visits.reassign.update', $visit) }}" class="mt-8 space-y-7" novalidate>
             @csrf

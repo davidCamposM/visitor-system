@@ -10,6 +10,8 @@
 
         <x-status class="mt-6" />
 
+        <x-error-summary />
+
         {{-- novalidate: los errores los entrega el servidor, en español y junto a cada campo. --}}
         <form method="POST" action="{{ route('password.update') }}" class="mt-8 space-y-6" novalidate>
             @csrf

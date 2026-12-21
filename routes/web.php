@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\DeletedVisitController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\VisitController;
@@ -24,6 +25,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/', HomeController::class)->name('home');
 
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+
+    // "Seguir conectado": el aviso de sesión por vencer la renueva sin salir de la página (paso 8.5).
+    // Renueva la propia sesión, así que vale para cualquier cuenta.
+    Route::post('sesion/extender', [SessionController::class, 'extend'])->name('session.extend');
 
     // "Mi contraseña", para cualquier rol. Máximo 6 intentos por minuto, para que nadie
     // adivine la contraseña actual desde una sesión ajena.

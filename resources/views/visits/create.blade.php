@@ -20,7 +20,8 @@
 
         <x-status class="mt-6" />
 
-        @include('visits.partials.error-summary')
+        {{-- Adónde lleva el error del programa: su grupo de opciones. --}}
+        <x-error-summary :anchors="['postgraduate_program' => 'postgraduate-program']" />
 
         {{-- novalidate: los errores los entrega el servidor, en español y junto a cada campo. --}}
         <form method="POST" action="{{ route('visits.store') }}" class="mt-8 space-y-7" novalidate>
