@@ -12,7 +12,7 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <x-layouts.head :title="$title" />
-    <body class="flex min-h-screen bg-paper font-sans text-ink antialiased">
+    <body class="flex min-h-screen bg-paper font-sans wrap-break-word text-ink antialiased">
         <a
             href="#contenido"
             class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-10 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:font-bold focus:text-navy focus:outline-2 focus:outline-navy"

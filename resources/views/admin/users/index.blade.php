@@ -20,16 +20,18 @@
         Las desactivadas no pueden iniciar sesión.
     </p>
 
-    <div class="mt-8 overflow-x-auto rounded-lg border border-line bg-white">
+    {{-- relative: el texto oculto de "Editar" se queda en el marco. La primera columna puede cortar
+         una palabra larga (un correo) para que las demás quepan. --}}
+    <div class="relative mt-8 overflow-x-auto rounded-lg border border-line bg-white">
         <table class="w-full text-left">
             <caption class="sr-only">Cuentas de usuario, ordenadas por nombre</caption>
 
             <thead class="border-b border-line bg-paper text-sm text-muted">
                 <tr>
                     <th scope="col" class="px-4 py-3 font-bold">Nombre y correo</th>
-                    {{-- En pantallas angostas el rol va bajo el nombre, para que la tabla quepa. --}}
+                    {{-- En el teléfono el rol y el estado van bajo el nombre, para que "Editar" quepa. --}}
                     <th scope="col" class="hidden px-4 py-3 font-bold sm:table-cell">Rol</th>
-                    <th scope="col" class="px-4 py-3 font-bold">Estado</th>
+                    <th scope="col" class="hidden px-4 py-3 font-bold sm:table-cell">Estado</th>
                     <th scope="col" class="px-4 py-3"><span class="sr-only">Acciones</span></th>
                 </tr>
             </thead>
@@ -37,32 +39,22 @@
             <tbody class="divide-y divide-line">
                 @foreach ($users as $user)
                     <tr @class(['text-muted' => ! $user->is_active])>
-                        <th scope="row" class="px-4 py-3 align-top font-normal">
+                        <th scope="row" class="px-4 py-3 align-top font-normal wrap-anywhere">
                             <span class="block font-bold {{ $user->is_active ? 'text-ink' : '' }}">
                                 {{ $user->name }}
                                 @if ($user->is(auth()->user()))
                                     <span class="font-normal text-muted">(tú)</span>
                                 @endif
                             </span>
-                            <span class="block text-sm wrap-anywhere text-muted">{{ $user->email }}</span>
+                            <span class="block text-sm text-muted">{{ $user->email }}</span>
                             <span class="mt-1 block text-sm sm:hidden">{{ $user->role->label() }}</span>
+                            <span class="mt-1 block sm:hidden"><x-account-status :active="$user->is_active" /></span>
                         </th>
 
                         <td class="hidden px-4 py-3 align-top sm:table-cell">{{ $user->role->label() }}</td>
 
-                        <td class="px-4 py-3 align-top whitespace-nowrap">
-                            {{-- El estado se dice con palabras; el color solo acompaña. --}}
-                            @if ($user->is_active)
-                                <span class="inline-flex items-center gap-1.5 text-sm font-bold text-leaf">
-                                    <span class="size-2 rounded-full bg-leaf" aria-hidden="true"></span>
-                                    Activa
-                                </span>
-                            @else
-                                <span class="inline-flex items-center gap-1.5 text-sm font-bold text-muted">
-                                    <span class="size-2 rounded-full border border-muted" aria-hidden="true"></span>
-                                    Desactivada
-                                </span>
-                            @endif
+                        <td class="hidden px-4 py-3 align-top whitespace-nowrap sm:table-cell">
+                            <x-account-status :active="$user->is_active" />
                         </td>
 
                         <td class="px-4 py-3 text-right align-top">
