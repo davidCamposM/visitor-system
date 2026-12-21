@@ -13,6 +13,18 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
   El servidor de la Facultad no lo hace por su cuenta. La dirección de destino sale de `APP_URL`,
   no de lo que envía el navegador. En el computador de desarrollo y en la base de pruebas no
   cambia nada.
+- `deploy/package.sh`: arma en el computador el paquete para subir por SFTP al servidor, que no
+  tiene consola. Deja en `paquete/<versión>/`:
+  - la carpeta pública `visitas`, con la entrada que apunta a la parte privada y el CSS y la
+    letra compilados para `/visitas`;
+  - la carpeta privada `visitas-privado`, con su doble bloqueo para internet, las carpetas de
+    `storage` y el código de la versión sin lo de desarrollo ni ningún `.htaccess`;
+  - el SQL de las tablas para importar en phpMyAdmin, sin `DROP` ni `LOCK TABLES`;
+  - un `LEEME.txt` con qué subir y dónde.
+
+  Antes de terminar, revisa el paquete (sin `.env`, sin dependencias de desarrollo, entre
+  otras cosas). Cada versión va en su propia carpeta: se actualiza subiendo la nueva al lado y
+  renombrando la carpeta pública, y se vuelve atrás de la misma forma.
 
 #### Cambiado
 - La cookie de la sesión y la de los formularios se ajustan solas a la dirección del sistema: con

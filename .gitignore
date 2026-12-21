@@ -51,3 +51,6 @@ GEMINI.md
 # Documentación local (por ahora no se publica)
 /docs/
 /README.md
+
+# Paquetes para subir al servidor (deploy/package.sh): se arman de nuevo cuando hace falta
+/paquete/
