@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Models\Visit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -112,23 +113,99 @@ class EditAccountTest extends TestCase
     }
 
     /**
-     * El cambio de rol se aplica de inmediato: un docente ascendido a administrador
-     * ya puede entrar a la administración de cuentas.
+     * El cambio de rol se aplica de inmediato: un docente que pasa a autoridad ya ve
+     * "Visitas de docentes".
      */
     public function test_a_role_change_takes_effect_immediately(): void
     {
         $account = User::factory()->teacher()->create();
 
-        $this->actingAs($account)->get('/admin/usuarios')->assertForbidden();
+        $this->actingAs($account)->get('/visitas-de-docentes')->assertForbidden();
 
         $this->actingAs(User::factory()->admin()->create())
             ->put($this->updateUrl($account), [
                 'name' => $account->name,
                 'email' => $account->email,
-                'role' => Role::Admin->value,
+                'role' => Role::Authority->value,
             ]);
 
-        $this->actingAs($account->refresh())->get('/admin/usuarios')->assertOk();
+        $this->actingAs($account->refresh())->get('/visitas-de-docentes')->assertOk();
+    }
+
+    /**
+     * Docente y autoridad se intercambian: una autoridad que deja el cargo vuelve a ser docente.
+     */
+    public function test_an_authority_can_go_back_to_teacher(): void
+    {
+        $account = User::factory()->authority()->create();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put($this->updateUrl($account), [
+                'name' => $account->name,
+                'email' => $account->email,
+                'role' => Role::Teacher->value,
+            ])
+            ->assertRedirect('/admin/usuarios');
+
+        $this->assertSame(Role::Teacher, $account->refresh()->role);
+    }
+
+    /**
+     * El administrador es otro perfil (decidido el 21-12-2026): una cuenta de docente o de
+     * autoridad nunca pasa a ser de administrador. El formulario no lo ofrece y, si alguien lo
+     * envía a mano, se rechaza. Antes se permitía, y las visitas de la cuenta quedaban a cargo de
+     * un administrador, algo que el sistema no admite (revisión de permisos del paso 8.4).
+     */
+    #[DataProvider('nonAdminRoles')]
+    public function test_a_teacher_or_authority_never_becomes_an_administrator(Role $role): void
+    {
+        $account = User::factory()->create(['role' => $role]);
+        Visit::factory()->create(['responsible_id' => $account->id]);
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get($this->editUrl($account))
+            ->assertOk()
+            ->assertSee('value="teacher"', false)
+            ->assertSee('value="authority"', false)
+            ->assertDontSee('value="admin"', false);
+
+        $this->actingAs($admin)
+            ->put($this->updateUrl($account), [
+                'name' => $account->name,
+                'email' => $account->email,
+                'role' => Role::Admin->value,
+            ])
+            ->assertSessionHasErrors(['role' => 'Una cuenta de docente o autoridad no puede pasar a ser de administrador: es otro perfil. Si la persona administrará el sistema, crea una cuenta de administrador aparte.']);
+
+        $this->assertSame($role, $account->refresh()->role);
+    }
+
+    /**
+     * Tampoco al revés: una cuenta de administrador no pasa a docente ni a autoridad. El
+     * formulario muestra el rol sin opciones para cambiarlo.
+     */
+    #[DataProvider('nonAdminRoles')]
+    public function test_an_administrator_account_never_changes_its_role(Role $role): void
+    {
+        $account = User::factory()->admin()->create();
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get($this->editUrl($account))
+            ->assertOk()
+            ->assertDontSee('name="role"', false)
+            ->assertSee('Una cuenta de administrador no cambia de rol: es otro perfil.');
+
+        $this->actingAs($admin)
+            ->put($this->updateUrl($account), [
+                'name' => $account->name,
+                'email' => $account->email,
+                'role' => $role->value,
+            ])
+            ->assertSessionHasErrors(['role' => 'Una cuenta de administrador no cambia de rol: es otro perfil. Si la persona también registrará visitas, crea una cuenta de docente o autoridad aparte.']);
+
+        $this->assertSame(Role::Admin, $account->refresh()->role);
     }
 
     /**
@@ -240,8 +317,9 @@ class EditAccountTest extends TestCase
     }
 
     /**
-     * Nadie cambia su propio rol: así siempre queda al menos un administrador.
-     * El formulario no ofrece el cambio y el servidor lo rechaza si se fuerza.
+     * Nadie cambia su propio rol (una cuenta de administrador no cambia de rol): así siempre
+     * queda al menos un administrador. El formulario no ofrece el cambio y el servidor lo rechaza
+     * si se fuerza.
      */
     public function test_administrators_cannot_change_their_own_role(): void
     {
@@ -251,7 +329,7 @@ class EditAccountTest extends TestCase
             ->get($this->editUrl($admin))
             ->assertOk()
             ->assertDontSee('name="role"', false)
-            ->assertSee('No puedes cambiar tu propio rol.');
+            ->assertSee('Una cuenta de administrador no cambia de rol: es otro perfil.');
 
         $this->actingAs($admin)
             ->put($this->updateUrl($admin), [
@@ -259,7 +337,7 @@ class EditAccountTest extends TestCase
                 'email' => $admin->email,
                 'role' => Role::Teacher->value,
             ])
-            ->assertSessionHasErrors(['role' => 'No puedes cambiar tu propio rol. Si hace falta, pídeselo a otro administrador.']);
+            ->assertSessionHasErrors('role');
 
         $this->assertSame(Role::Admin, $admin->refresh()->role);
     }

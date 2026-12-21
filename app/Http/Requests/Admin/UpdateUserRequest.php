@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin;
 use App\Enums\Role;
 use App\Http\Requests\Concerns\NormalizesEmail;
 use App\Models\User;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -30,10 +31,12 @@ class UpdateUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             // El correo de la propia cuenta no cuenta como repetido.
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($account)],
-            // Nadie cambia su propio rol: así siempre queda al menos un administrador.
-            'role' => $account->is($this->user())
+            // Solo dentro del mismo perfil (Role::changeableTo): docente y autoridad se intercambian;
+            // una cuenta de administrador no cambia de rol, tampoco la propia, así que siempre queda
+            // al menos un administrador.
+            'role' => $account->role->changeableTo() === []
                 ? ['prohibited']
-                : ['required', Rule::enum(Role::class)],
+                : ['required', Rule::enum(Role::class), $this->sameProfile(...)],
         ];
     }
 
@@ -43,7 +46,22 @@ class UpdateUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'role.prohibited' => 'No puedes cambiar tu propio rol. Si hace falta, pídeselo a otro administrador.',
+            'role.prohibited' => 'Una cuenta de administrador no cambia de rol: es otro perfil. Si la persona también registrará visitas, crea una cuenta de docente o autoridad aparte.',
         ];
+    }
+
+    /**
+     * Una cuenta de docente o autoridad no pasa a administrador. Un valor que no es un rol ya lo
+     * rechaza Rule::enum.
+     */
+    private function sameProfile(string $attribute, mixed $value, Closure $fail): void
+    {
+        /** @var User $account */
+        $account = $this->route('user');
+        $role = is_string($value) ? Role::tryFrom($value) : null;
+
+        if ($role !== null && ! in_array($role, $account->role->changeableTo(), true)) {
+            $fail('Una cuenta de docente o autoridad no puede pasar a ser de administrador: es otro perfil. Si la persona administrará el sistema, crea una cuenta de administrador aparte.');
+        }
     }
 }

@@ -28,6 +28,17 @@ class RoleTest extends TestCase
     }
 
     /**
+     * A qué rol puede pasar una cuenta al editarla (decidido el 21-12-2026): docente y autoridad se
+     * intercambian; el administrador es otro perfil, al que no se pasa y del que no se sale.
+     */
+    public function test_teacher_and_authority_switch_but_the_administrator_is_apart(): void
+    {
+        $this->assertSame([Role::Teacher, Role::Authority], Role::Teacher->changeableTo());
+        $this->assertSame([Role::Teacher, Role::Authority], Role::Authority->changeableTo());
+        $this->assertSame([], Role::Admin->changeableTo());
+    }
+
+    /**
      * El valor guardado en la base de datos no cambia aunque cambie la etiqueta.
      */
     public function test_each_role_is_stored_with_its_english_code(): void

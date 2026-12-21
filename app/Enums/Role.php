@@ -36,4 +36,20 @@ enum Role: string
             self::Teacher => 'Registra y consulta solo sus propias visitas.',
         };
     }
+
+    /**
+     * Roles a los que puede pasar una cuenta con este rol al editarla (decidido el 21-12-2026).
+     * Docente y autoridad se intercambian (una autoridad deja el cargo y vuelve a ser docente). El
+     * administrador es otro perfil: ninguna cuenta pasa a él ni sale de él. Si una persona necesita
+     * ambos perfiles, tiene dos cuentas. Así una visita nunca queda a cargo de un administrador.
+     *
+     * @return list<self>
+     */
+    public function changeableTo(): array
+    {
+        return match ($this) {
+            self::Teacher, self::Authority => [self::Teacher, self::Authority],
+            self::Admin => [],
+        };
+    }
 }
