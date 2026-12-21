@@ -141,9 +141,13 @@ return [
     | be regarded as available. Typically, this will be the root path of
     | your application, but you're free to change this when necessary.
     |
+    | Si el .env no lo dice, se deduce de APP_URL: con el sistema en
+    | https://<sitio>/visitas, la cookie solo se envía a /visitas y no a los
+    | demás sitios del mismo dominio (paso 9.2).
+    |
     */
 
-    'path' => env('SESSION_PATH', '/'),
+    'path' => env('SESSION_PATH', rtrim((string) parse_url((string) env('APP_URL', ''), PHP_URL_PATH), '/') ?: '/'),
 
     /*
     |--------------------------------------------------------------------------
@@ -167,9 +171,12 @@ return [
     | to the server if the browser has a HTTPS connection. This will keep
     | the cookie from being sent to you when it can't be done securely.
     |
+    | Si el .env no lo dice, se deduce de APP_URL: con https, la cookie solo
+    | viaja cifrada (paso 9.2).
+    |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    'secure' => env('SESSION_SECURE_COOKIE', str_starts_with((string) env('APP_URL', ''), 'https://')),
 
     /*
     |--------------------------------------------------------------------------

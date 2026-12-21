@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\RedirectToHttps;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // En todas las respuestas, también las de error: cabeceras de seguridad (RNF-01, paso 8.4).
         $middleware->append(AddSecurityHeaders::class);
+
+        // En el servidor (APP_URL con https): un pedido por http va a la misma página con https,
+        // antes de abrir la sesión (paso 9.2). Va después de las cabeceras para que la
+        // redirección también las lleve.
+        $middleware->append(RedirectToHttps::class);
 
         // En todas las páginas: una cuenta desactivada pierde su sesión abierta.
         $middleware->web(append: [

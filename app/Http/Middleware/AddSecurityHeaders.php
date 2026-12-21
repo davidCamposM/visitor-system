@@ -19,8 +19,9 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  *  - que no guarde ninguna página: en un computador compartido, quien llega después no ve con
  *    "Atrás" las visitas de quien cerró su sesión.
  *
- * HSTS (usar siempre HTTPS) no va aquí: afecta a todo el dominio de la Facultad y se decide al
- * desplegar (paso 9.2).
+ * HSTS (que el navegador use siempre HTTPS) no va aquí: valdría para todo el dominio de la
+ * Facultad, no solo para el sistema, y lo decide el administrador del servidor (paso 9.2). Sin
+ * HSTS, RedirectToHttps lleva igual de http a https.
  */
 class AddSecurityHeaders
 {

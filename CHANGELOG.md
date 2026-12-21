@@ -5,6 +5,21 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 
 ## [Sin publicar]
 
+### Módulo 9 — Despliegue
+
+#### Agregado
+- En el servidor (cuando la dirección del sistema, `APP_URL`, empieza con `https`), entrar por
+  `http` lleva a la misma página con `https`, antes de abrir la sesión o procesar un formulario.
+  El servidor de la Facultad no lo hace por su cuenta. La dirección de destino sale de `APP_URL`,
+  no de lo que envía el navegador. En el computador de desarrollo y en la base de pruebas no
+  cambia nada.
+
+#### Cambiado
+- La cookie de la sesión y la de los formularios se ajustan solas a la dirección del sistema: con
+  `https`, solo viajan cifradas, y con el sistema en una subcarpeta (`/visitas`), solo se envían a
+  esa subcarpeta y no a los demás sitios del mismo dominio. El `.env` ya no necesita
+  `SESSION_PATH` ni `SESSION_SECURE_COOKIE`, aunque si los dice, mandan ellos.
+
 ## [0.8.0] - 2026-12-21
 
 ### Módulo 8 — Calidad y endurecimiento
