@@ -1,12 +1,13 @@
 {{--
-    Resumen de errores de un formulario de visita (RNF-03): son muchos campos y un error abajo
-    puede pasar inadvertido. Enlaza a cada campo en el orden del formulario; resources/js/app.js le
-    da el foco al cargar, para que el lector de pantalla lo lea primero.
+    Resumen de errores de un formulario (RNF-03): dice cuántos datos revisar y enlaza a cada campo
+    en el orden del formulario. resources/js/app.js le da el foco al cargar, para que el lector de
+    pantalla lo lea primero; sin errores no se muestra.
+
+    Uso: <x-error-summary />
+         Con anchors, adónde lleva el error de un campo cuyo id no es su nombre:
+         <x-error-summary :anchors="['postgraduate_program' => 'postgraduate-program']" />
 --}}
-@php
-    // Adónde lleva cada error del resumen: el id del campo o del grupo de opciones.
-    $errorAnchors = ['postgraduate_program' => 'postgraduate-program'];
-@endphp
+@props(['anchors' => []])
 
 @if ($errors->any())
     @php($errorCount = count($errors->keys()))
@@ -23,7 +24,7 @@
         <ul class="mt-2 list-disc space-y-1 pl-5 text-danger">
             @foreach ($errors->keys() as $field)
                 <li>
-                    <a href="#{{ $errorAnchors[$field] ?? $field }}" class="underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
+                    <a href="#{{ $anchors[$field] ?? $field }}" class="underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
                         {{ $errors->first($field) }}
                     </a>
                 </li>

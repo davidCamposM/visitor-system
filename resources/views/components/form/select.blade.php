@@ -37,7 +37,7 @@
             'mt-1.5 block w-full rounded-md border bg-white px-3 py-2 text-base text-ink',
             'focus:outline-2 focus:outline-offset-1',
             'border-danger focus:outline-danger' => $hasError,
-            'border-line focus:outline-navy' => ! $hasError,
+            'border-field focus:outline-navy' => ! $hasError,
         ]) }}
     >
         {{ $slot }}
