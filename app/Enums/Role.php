@@ -64,4 +64,12 @@ enum Role: string
             self::Admin => [],
         };
     }
+
+    /**
+     * Si una cuenta con este rol puede quedar con $role: el que ya tiene, u otro de su perfil.
+     */
+    public function canChangeTo(self $role): bool
+    {
+        return $role === $this || in_array($role, $this->changeableTo(), true);
+    }
 }

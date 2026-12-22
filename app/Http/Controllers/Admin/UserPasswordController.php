@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\SetPassword;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ResetUserPasswordRequest;
 use App\Models\User;
@@ -14,14 +15,9 @@ use Illuminate\Http\RedirectResponse;
  */
 class UserPasswordController extends Controller
 {
-    /**
-     * Guarda la contraseña nueva (cifrada por el cast "hashed" del modelo). Las
-     * sesiones abiertas de esa cuenta se cierran en su siguiente visita
-     * (middleware AuthenticateSession).
-     */
-    public function update(ResetUserPasswordRequest $request, User $user): RedirectResponse
+    public function update(ResetUserPasswordRequest $request, User $user, SetPassword $setPassword): RedirectResponse
     {
-        $user->update(['password' => $request->validated('password')]);
+        $setPassword->handle($user, $request->validated('password'));
 
         return redirect()
             ->route('admin.users.index')

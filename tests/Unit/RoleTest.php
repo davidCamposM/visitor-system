@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Enums\Role;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class RoleTest extends TestCase
@@ -36,6 +37,30 @@ class RoleTest extends TestCase
         $this->assertSame([Role::Teacher, Role::Authority], Role::Teacher->changeableTo());
         $this->assertSame([Role::Teacher, Role::Authority], Role::Authority->changeableTo());
         $this->assertSame([], Role::Admin->changeableTo());
+    }
+
+    #[DataProvider('roleChanges')]
+    public function test_a_role_only_changes_within_its_profile(Role $from, Role $to, bool $allowed): void
+    {
+        $this->assertSame($allowed, $from->canChangeTo($to));
+    }
+
+    /**
+     * @return array<string, array{Role, Role, bool}>
+     */
+    public static function roleChanges(): array
+    {
+        return [
+            'docente → docente' => [Role::Teacher, Role::Teacher, true],
+            'docente → autoridad' => [Role::Teacher, Role::Authority, true],
+            'docente → administrador' => [Role::Teacher, Role::Admin, false],
+            'autoridad → docente' => [Role::Authority, Role::Teacher, true],
+            'autoridad → autoridad' => [Role::Authority, Role::Authority, true],
+            'autoridad → administrador' => [Role::Authority, Role::Admin, false],
+            'administrador → docente' => [Role::Admin, Role::Teacher, false],
+            'administrador → autoridad' => [Role::Admin, Role::Authority, false],
+            'administrador → administrador (no cambia)' => [Role::Admin, Role::Admin, true],
+        ];
     }
 
     /**

@@ -31,8 +31,8 @@ class UserPolicy
     }
 
     /**
-     * Editar nombre, correo y rol de una cuenta: solo el administrador. Que no cambie
-     * su propio rol lo controla la validación (UpdateUserRequest).
+     * Editar nombre, correo y rol de una cuenta: solo el administrador. A qué rol puede pasar lo dice
+     * Role::changeableTo.
      */
     public function update(User $user, User $account): bool
     {
@@ -40,9 +40,8 @@ class UserPolicy
     }
 
     /**
-     * Desactivar una cuenta: solo el administrador, y nunca la suya. Se quedaría fuera
-     * del sistema y, si es el único administrador, nadie podría volver a administrarlo.
-     * El mensaje se muestra en la página 403.
+     * Desactivar una cuenta: solo el administrador, y nunca la suya, porque se quedaría fuera del
+     * sistema. El mensaje se muestra en la página 403.
      */
     public function deactivate(User $user, User $account): Response
     {

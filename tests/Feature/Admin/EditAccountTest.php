@@ -314,6 +314,22 @@ class EditAccountTest extends TestCase
         $admin->refresh();
         $this->assertSame('Andrea Soto', $admin->name);
         $this->assertSame('andrea@example.com', $admin->email);
+        $this->assertSame(Role::Admin, $admin->role);
+    }
+
+    /**
+     * El formulario de un administrador no envía el rol. Si alguien lo agrega a mano y en blanco, la
+     * cuenta conserva el suyo.
+     */
+    public function test_a_blank_role_added_by_hand_keeps_the_administrator(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->put($this->updateUrl($admin), ['name' => 'Andrea Soto', 'email' => 'andrea@example.com', 'role' => ''])
+            ->assertRedirect('/admin/usuarios');
+
+        $this->assertSame(Role::Admin, $admin->refresh()->role);
     }
 
     /**

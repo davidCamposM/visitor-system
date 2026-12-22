@@ -161,6 +161,6 @@ class VisitPolicyTest extends TestCase
      */
     private function account(Role $role, int $id, bool $active = true): User
     {
-        return (new User(['role' => $role, 'is_active' => $active]))->forceFill(['id' => $id]);
+        return (new User)->forceFill(['id' => $id, 'role' => $role, 'is_active' => $active]);
     }
 }

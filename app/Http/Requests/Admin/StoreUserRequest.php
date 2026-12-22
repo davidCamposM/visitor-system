@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Domain\AccountData;
 use App\Enums\Role;
 use App\Http\Requests\Concerns\NormalizesEmail;
 use Illuminate\Foundation\Http\FormRequest;
@@ -29,5 +30,17 @@ class StoreUserRequest extends FormRequest
             // Misma política que el comando del administrador: AppServiceProvider.
             'password' => ['required', 'confirmed', Password::defaults()],
         ];
+    }
+
+    /**
+     * Los datos ya validados, sin la contraseña.
+     */
+    public function accountData(): AccountData
+    {
+        return new AccountData(
+            name: $this->validated('name'),
+            email: $this->validated('email'),
+            role: Role::from($this->validated('role')),
+        );
     }
 }

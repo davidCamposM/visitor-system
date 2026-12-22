@@ -187,7 +187,7 @@ class ServerCheckTest extends TestCase
         $this->write(self::VERSION_FOLDER.'/database/migrations/2099_01_01_000000_migracion_que_falta.php', '<?php');
         $this->writeFileList();
         // Un administrador inactivo no sirve, y un docente activo no lo reemplaza.
-        $this->admin->update(['is_active' => false]);
+        $this->admin->forceFill(['is_active' => false])->save();
         User::factory()->teacher()->create();
 
         $output = $this->check();

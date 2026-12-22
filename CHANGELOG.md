@@ -57,6 +57,10 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 - El tipo de visita "Otros": quedan Pregrado, Postgrado y Seminario. Trae una migración, que se detiene
   sin cambiar nada si alguna visita usa ese tipo.
 
+#### Corregido
+- Siempre queda al menos un administrador activo. Si dos se desactivaban entre sí en el mismo momento,
+  el sistema podía quedar sin ninguno, y nadie habría podido volver a administrarlo.
+
 #### Seguridad
 - `league/commonmark` 2.11.1 corrige un aviso publicado el 22-12-2026: un texto en formato Markdown
   podía agotar la memoria. Es una librería que trae Laravel; el sistema no procesa Markdown, así que no

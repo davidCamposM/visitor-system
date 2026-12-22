@@ -2,6 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\ActivateAccount;
+use App\Actions\CreateAccount;
+use App\Actions\DeactivateAccount;
+use App\Actions\UpdateAccount;
+use App\Domain\BrokenRule;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
@@ -36,13 +41,9 @@ class UserController extends Controller
         return view('admin.users.create');
     }
 
-    /**
-     * Crea la cuenta activa. La contraseña se guarda cifrada: el modelo User la pasa
-     * por hash automáticamente (cast "hashed").
-     */
-    public function store(StoreUserRequest $request): RedirectResponse
+    public function store(StoreUserRequest $request, CreateAccount $createAccount): RedirectResponse
     {
-        $user = User::create($request->validated());
+        $user = $createAccount->handle($request->accountData(), $request->validated('password'));
 
         return redirect()
             ->route('admin.users.index')
@@ -54,13 +55,9 @@ class UserController extends Controller
         return view('admin.users.edit', ['account' => $user]);
     }
 
-    /**
-     * Guarda nombre, correo y rol. Si es la propia cuenta, el rol no viene en los
-     * datos validados y no cambia.
-     */
-    public function update(UpdateUserRequest $request, User $user): RedirectResponse
+    public function update(UpdateUserRequest $request, User $user, UpdateAccount $updateAccount): RedirectResponse
     {
-        $user->update($request->validated());
+        $updateAccount->handle($user, $request->accountData());
 
         return redirect()
             ->route('admin.users.index')
@@ -68,21 +65,28 @@ class UserController extends Controller
     }
 
     /**
-     * Desactiva la cuenta: no podrá iniciar sesión y, si tiene una sesión abierta, se
-     * cierra en su siguiente visita (middleware EnsureUserIsActive). No se borra nada.
+     * Nadie desactiva su propia cuenta (UserPolicy), así que la regla del último administrador solo se
+     * rompe si otro desactivó en ese mismo instante la de quien lo pide. Queda en el registro y, al
+     * volver al listado, se cierra su sesión y se le dice por qué (EnsureUserIsActive).
      */
-    public function deactivate(User $user): RedirectResponse
+    public function deactivate(User $user, DeactivateAccount $deactivateAccount): RedirectResponse
     {
-        $user->update(['is_active' => false]);
+        try {
+            $deactivateAccount->handle($user);
+        } catch (BrokenRule $error) {
+            report($error);
+
+            return redirect()->route('admin.users.index');
+        }
 
         return redirect()
             ->route('admin.users.index')
             ->with('status', "Cuenta desactivada: {$user->name}. Ya no puede iniciar sesión.");
     }
 
-    public function activate(User $user): RedirectResponse
+    public function activate(User $user, ActivateAccount $activateAccount): RedirectResponse
     {
-        $user->update(['is_active' => true]);
+        $activateAccount->handle($user);
 
         return redirect()
             ->route('admin.users.index')

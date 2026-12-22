@@ -20,7 +20,7 @@ class ArchitectureTest extends TestCase
      */
     private const LAYERS = [
         'Actions' => ['Domain', 'Enums', 'Models'],
-        'Console' => ['Actions', 'Enums', 'Models'],
+        'Console' => ['Actions', 'Domain', 'Enums', 'Models'],
         'Domain' => ['Enums'],
         'Enums' => [],
         'Http' => ['Actions', 'Domain', 'Enums', 'Models'],
@@ -87,11 +87,6 @@ class ArchitectureTest extends TestCase
      * un incumplimiento nuevo hace fallar su regla, y uno ya corregido que siga aquí también falla.
      */
     private const PENDING = [
-        'app/Console/Commands/CreateAdminCommand.php: create()' => 'M3',
-        'app/Http/Controllers/Admin/UserController.php: create()' => 'M3',
-        'app/Http/Controllers/Admin/UserController.php: update()' => 'M3',
-        'app/Http/Controllers/Admin/UserPasswordController.php: update()' => 'M3',
-        'app/Http/Controllers/Auth/PasswordController.php: update()' => 'M3',
         'app/Http/Requests/VisitFilterRequest.php: view()' => 'M4',
         'isDate(): app/Http/Requests/VisitFilterRequest.php y app/Http/Requests/VisitRequest.php' => 'M4',
         'app/Http/Controllers/VisitController.php: más de 7 acciones' => 'M5',

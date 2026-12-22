@@ -44,18 +44,12 @@ final readonly class VisitData
         $texts = [$visitorName, $visitorEmail, $originInstitution, $visitorPositionOther, $purpose, $country, $location];
         $typeCount = count(array_unique($types));
 
-        $rules = [
+        BrokenRule::check([
             'Ningún texto queda en blanco.' => ! array_any($texts, fn (?string $text) => $text !== null && trim($text) === ''),
             'Hasta es igual o posterior a Desde.' => $endsOn->toDateString() >= $startsOn->toDateString(),
             'Una visita tiene uno o dos tipos distintos.' => $typeCount === count($types) && $typeCount >= 1 && $typeCount <= self::MAX_TYPES,
             'El programa va solo con Postgrado.' => $postgraduateProgram === null || in_array(self::POSTGRADUATE, $types, true),
             'El cargo se escribe siempre con "Otro", y solo con él.' => ($visitorPosition === VisitorPosition::Other) === ($visitorPositionOther !== null),
-        ];
-
-        foreach ($rules as $rule => $isFollowed) {
-            if (! $isFollowed) {
-                throw new BrokenRule($rule);
-            }
-        }
+        ]);
     }
 }

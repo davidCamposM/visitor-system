@@ -16,7 +16,7 @@ class UserPolicyTest extends TestCase
     #[DataProvider('roles')]
     public function test_only_administrators_can_view_the_accounts(Role $role, bool $allowed): void
     {
-        $user = new User(['role' => $role]);
+        $user = $this->account($role);
 
         $this->assertSame($allowed, (new UserPolicy)->viewAny($user));
     }
@@ -24,7 +24,7 @@ class UserPolicyTest extends TestCase
     #[DataProvider('roles')]
     public function test_only_administrators_can_create_accounts(Role $role, bool $allowed): void
     {
-        $user = new User(['role' => $role]);
+        $user = $this->account($role);
 
         $this->assertSame($allowed, (new UserPolicy)->create($user));
     }
@@ -32,8 +32,8 @@ class UserPolicyTest extends TestCase
     #[DataProvider('roles')]
     public function test_only_administrators_can_edit_accounts(Role $role, bool $allowed): void
     {
-        $user = new User(['role' => $role]);
-        $account = new User(['role' => Role::Teacher]);
+        $user = $this->account($role);
+        $account = $this->account(Role::Teacher);
 
         $this->assertSame($allowed, (new UserPolicy)->update($user, $account));
     }
@@ -41,8 +41,8 @@ class UserPolicyTest extends TestCase
     #[DataProvider('roles')]
     public function test_only_administrators_can_change_the_status_of_other_accounts(Role $role, bool $allowed): void
     {
-        $user = (new User(['role' => $role]))->forceFill(['id' => 1]);
-        $account = (new User(['role' => Role::Teacher]))->forceFill(['id' => 2]);
+        $user = $this->account($role, 1);
+        $account = $this->account(Role::Teacher, 2);
 
         $this->assertSame($allowed, (new UserPolicy)->deactivate($user, $account)->allowed());
         $this->assertSame($allowed, (new UserPolicy)->activate($user, $account)->allowed());
@@ -51,15 +51,15 @@ class UserPolicyTest extends TestCase
     #[DataProvider('roles')]
     public function test_only_administrators_can_reset_the_password_of_other_accounts(Role $role, bool $allowed): void
     {
-        $user = (new User(['role' => $role]))->forceFill(['id' => 1]);
-        $account = (new User(['role' => Role::Teacher]))->forceFill(['id' => 2]);
+        $user = $this->account($role, 1);
+        $account = $this->account(Role::Teacher, 2);
 
         $this->assertSame($allowed, (new UserPolicy)->resetPassword($user, $account)->allowed());
     }
 
     public function test_nobody_resets_their_own_password_without_the_current_one(): void
     {
-        $admin = (new User(['role' => Role::Admin]))->forceFill(['id' => 1]);
+        $admin = $this->account(Role::Admin, 1);
 
         $response = (new UserPolicy)->resetPassword($admin, $admin);
 
@@ -69,7 +69,7 @@ class UserPolicyTest extends TestCase
 
     public function test_nobody_can_deactivate_their_own_account(): void
     {
-        $admin = (new User(['role' => Role::Admin]))->forceFill(['id' => 1]);
+        $admin = $this->account(Role::Admin, 1);
 
         $response = (new UserPolicy)->deactivate($admin, $admin);
 
@@ -87,5 +87,13 @@ class UserPolicyTest extends TestCase
             'autoridad' => [Role::Authority, false],
             'docente' => [Role::Teacher, false],
         ];
+    }
+
+    /**
+     * Cuenta sin guardar en la base de datos; el id permite distinguirla de las demás.
+     */
+    private function account(Role $role, int $id = 1): User
+    {
+        return (new User)->forceFill(['id' => $id, 'role' => $role]);
     }
 }

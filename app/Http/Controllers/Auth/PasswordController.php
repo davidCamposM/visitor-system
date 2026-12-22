@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\SetPassword;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ChangePasswordRequest;
 use Illuminate\Http\RedirectResponse;
@@ -17,13 +18,9 @@ class PasswordController extends Controller
         return view('auth.password');
     }
 
-    /**
-     * Guarda la contraseña nueva. Esta sesión sigue abierta; las de otros equipos se
-     * cierran en su siguiente visita (middleware AuthenticateSession).
-     */
-    public function update(ChangePasswordRequest $request): RedirectResponse
+    public function update(ChangePasswordRequest $request, SetPassword $setPassword): RedirectResponse
     {
-        $request->user()->update(['password' => $request->validated('password')]);
+        $setPassword->handle($request->user(), $request->validated('password'));
 
         return redirect()
             ->route('password.edit')
