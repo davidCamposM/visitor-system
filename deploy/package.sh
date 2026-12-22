@@ -51,8 +51,8 @@ docker exec "$DB_CONTAINER" true 2>/dev/null \
 COMMIT=$(git rev-parse --short "$REF^{commit}")
 VERSION=$(git show "$REF:config/app.php" | sed -n "s/.*'version' => '\([^']*\)'.*/\1/p")
 [ -n "$VERSION" ] || fail "No encontré la versión en config/app.php."
-git cat-file -e "$REF:deploy/stubs/index.php" 2>/dev/null \
-    || fail "La versión '$REF' es anterior al paso 9.3 y no se puede empaquetar."
+git cat-file -e "$REF:deploy/file-list.sh" 2>/dev/null \
+    || fail "La versión '$REF' es anterior al paso 9.4 y no se puede empaquetar."
 
 # Datos de la base de datos de desarrollo, para crear la base temporal.
 DB_HOST=$(local_env DB_HOST)
@@ -153,6 +153,11 @@ find "$CODE" -name .htaccess -delete
 
 cp "$WORK/tablas.sql" "$OUT/base-de-datos/tablas-$VERSION.sql"
 
+# La página que revisa el servidor y la lista con que compara cada archivo. Va al final, con todo
+# lo que se sube ya en su lugar.
+cp "$SRC/deploy/server-check.php" "$OUT/server-check.php"
+bash "$SRC/deploy/file-list.sh" "$OUT"
+
 cat > "$OUT/LEEME.txt" <<TXT
 Sistema de Visitas $VERSION (commit $COMMIT), armado el $(date '+%d-%m-%Y %H:%M').
 Instrucciones completas: docs/DESPLIEGUE.md. En FileZilla, activar Server -> Force showing
@@ -167,9 +172,11 @@ PRIMER DESPLIEGUE (la carpeta www del servidor aún no tiene el sistema)
   5. phpMyAdmin: elegir la base del sistema -> Importar -> base-de-datos/tablas-$VERSION.sql.
   6. Administrador: en el computador, php artisan users:create-admin --sql=paquete/administrador.sql;
      importarlo igual que las tablas y borrar el archivo.
-  7. Subir la carpeta visitas a www/visitas.
-  8. Revisar el servidor: subir deploy/server-check.php a www/visitas/, abrirlo en el navegador
-     y borrarlo enseguida.
+  7. Revisar ANTES de abrir el sistema: crear www/visitas, subir ahí solo server-check.php y
+     abrir https://<sitio>/visitas/server-check.php. Compara cada archivo y la base con lo
+     esperado. Corregir lo que diga FALLA.
+  8. Subir el contenido de la carpeta visitas a www/visitas, volver a abrir la revisión y, cuando
+     no haya fallas, borrar server-check.php del servidor.
   9. Comprobar (docs/DESPLIEGUE.md, sección 10).
 
 ACTUALIZACIÓN (ya hay una versión funcionando)
@@ -178,9 +185,11 @@ ACTUALIZACIÓN (ya hay una versión funcionando)
   2. Subir la carpeta visitas a www/ con el nombre visitas-nueva.
   3. Si la versión cambia las tablas, importar su SQL de actualización (docs/DESPLIEGUE.md,
      sección 8).
-  4. Renombrar www/visitas -> visitas-anterior y luego visitas-nueva -> visitas. Esperar
+  4. Revisar ANTES de cambiar: subir server-check.php a www/visitas-nueva/ y abrir
+     https://<sitio>/visitas-nueva/server-check.php. Corregir lo que diga FALLA y borrarlo.
+  5. Renombrar www/visitas -> visitas-anterior y luego visitas-nueva -> visitas. Esperar
      unos segundos: PHP tarda en notar el cambio.
-  5. Comprobar (docs/DESPLIEGUE.md, sección 10).
+  6. Comprobar (docs/DESPLIEGUE.md, sección 10).
 TXT
 
 # --- 6. Revisión -------------------------------------------------------------------------------
@@ -196,6 +205,7 @@ check "estilos compilados" '[ -f "$OUT/visitas/build/manifest.json" ]'
 check "PHP solo exige su versión, no extensiones" '! grep -q "extension_loaded" "$CODE/vendor/composer/platform_check.php"'
 check "el SQL no borra tablas" '! grep -qi "DROP TABLE" "$OUT/base-de-datos/tablas-$VERSION.sql"'
 check "el SQL trae las migraciones aplicadas" 'grep -q "INSERT INTO \`migrations\`" "$OUT/base-de-datos/tablas-$VERSION.sql"'
+check "la lista de archivos calza con el paquete" '(cd "$OUT" && sha256sum --check --strict --quiet "visitas-privado/version-$VERSION/archivos.sha256")'
 
 printf '\nListo: paquete/%s\n' "$VERSION"
 printf '  visitas/                          %s archivos\n' "$(find "$OUT/visitas" -type f | wc -l)"

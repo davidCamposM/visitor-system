@@ -31,16 +31,29 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
   el nombre y el correo van de forma que ningún carácter (una tilde, un apóstrofo) cambie el
   SQL. Nunca sobrescribe un archivo existente, y si el correo ya existe en el servidor, la
   importación se detiene sin cambiar nada.
-- `deploy/server-check.php`: página de revisión del servidor, que se sube, se abre una vez y se
-  borra. Dice si PHP ve el HTTPS, si están las extensiones `zip` e `intl`, si OPcache nota los
-  archivos nuevos, si PHP puede escribir en `storage` y en la carpeta temporal, y si se conecta a
-  la base. Nunca muestra la contraseña.
+- `deploy/server-check.php`: página de revisión del servidor, que se sube, se abre y se borra.
+  Compara lo que llegó con el paquete y lo dice en palabras simples, sin mostrar ninguna clave:
+  - cada archivo, con su huella: nombra los que faltan, los distintos, los que PHP no puede leer y
+    los que sobran;
+  - el `.env` de producción;
+  - la base de datos: tablas, migraciones y una cuenta de administrador activa;
+  - lo que se necesita del servidor: escribir en `storage` y en la carpeta temporal, HTTPS,
+    extensiones de PHP y que OPcache note los archivos nuevos.
+
+  Se puede usar antes de abrir el sistema y, al actualizar, antes de cambiar de versión.
+- `deploy/file-list.sh`: anota la huella (SHA-256) de cada archivo del paquete. Lo usa
+  `deploy/package.sh`, y la lista se sube junto con el código.
 
 #### Cambiado
 - La cookie de la sesión y la de los formularios se ajustan solas a la dirección del sistema: con
   `https`, solo viajan cifradas, y con el sistema en una subcarpeta (`/visitas`), solo se envían a
   esa subcarpeta y no a los demás sitios del mismo dominio. El `.env` ya no necesita
   `SESSION_PATH` ni `SESSION_SECURE_COOKIE`, aunque si los dice, mandan ellos.
+
+#### Seguridad
+- `league/commonmark` 2.11.1 corrige un aviso publicado el 22-12-2026: un texto en formato Markdown
+  podía agotar la memoria. Es una librería que trae Laravel; el sistema no procesa Markdown, así que no
+  estaba expuesto.
 
 ## [0.8.0] - 2026-12-21
 
