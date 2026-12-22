@@ -353,7 +353,7 @@ class PermissionMatrixTest extends TestCase
 
         return match (true) {
             // El administrador no puede ser responsable: registra la visita a nombre de un docente.
-            $action === 'registrar una visita' => [...$visit, 'visitor_name' => 'Visita de la matriz', 'responsible_id' => $actor->role === Role::Admin ? $people['ana']->id : $actor->id],
+            $action === 'registrar una visita' => [...$visit, 'visitor_name' => 'Visita de la matriz', 'form_key' => self::FORM_KEY, 'responsible_id' => $actor->role === Role::Admin ? $people['ana']->id : $actor->id],
             str_contains($action, 'el turno') => ['form_key' => self::FORM_KEY, 'version' => 1],
             str_starts_with($action, 'guardar cambios en una visita') => [...$visit, 'visitor_name' => 'Nombre cambiado', 'version' => 1],
             str_starts_with($action, 'reasignar una visita') => ['responsible_id' => $this->newResponsible($target, $people)->id],

@@ -30,7 +30,7 @@
                 required
             />
 
-            <x-button class="w-full">Ingresar</x-button>
+            <x-button class="w-full" data-sending="Ingresando…">Ingresar</x-button>
         </form>
     </div>
 </x-layouts.guest>

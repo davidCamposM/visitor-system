@@ -27,10 +27,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * Visita de una persona a la Facultad (RF-04). Al eliminarla se conserva (eliminación recuperable).
  *
  * No se llena con datos sueltos (Laravel lo impide si no se declara #[Fillable]): solo con fillFrom() y
- * assignTo(), que cuidan las reglas. `created_by` y `deleted_by` los pone el caso de uso, con la cuenta
- * que registra o elimina la visita.
+ * assignTo(), que cuidan las reglas. `created_by`, `form_key` y `deleted_by` los pone el caso de uso, con la
+ * cuenta que registra o elimina la visita.
  *
  * @property int $version
+ * @property string|null $form_key el formulario con que se registró
  */
 class Visit extends Model
 {
@@ -113,6 +114,14 @@ class Visit extends Model
         $sameTypes = $this->types->pluck('code')->sort()->values()->all() === collect($data->types)->sort()->values()->all();
 
         return $sameTypes ? $columns : [...$columns, 'types'];
+    }
+
+    /**
+     * Si registrar $data a cargo de $responsible repetiría esta visita, dato por dato.
+     */
+    public function isIdenticalTo(VisitData $data, User $responsible): bool
+    {
+        return $this->responsible()->is($responsible) && $this->differencesFrom($data) === [];
     }
 
     /**
@@ -315,6 +324,18 @@ class Visit extends Model
         $query
             ->when($range->from, fn (Builder $query, CarbonImmutable $from) => $query->where('ends_on', '>=', $from->toDateString()))
             ->when($range->to, fn (Builder $query, CarbonImmutable $to) => $query->where('starts_on', '<=', $to->toDateString()));
+    }
+
+    /**
+     * Visitas que pueden ser la misma que $data: del mismo correo (sin distinguir mayúsculas) y en fechas que
+     * se cruzan. No se prohíben, porque una persona puede venir dos veces en esos días por otro motivo.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function similarTo(Builder $query, VisitData $data): void
+    {
+        $query->where('visitor_email', $data->visitorEmail)->overlapping(new DateRange($data->startsOn, $data->endsOn));
     }
 
     /**

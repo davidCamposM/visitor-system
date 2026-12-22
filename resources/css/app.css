@@ -29,6 +29,14 @@
 }
 
 /*
+ * Un botón que ya envió su formulario ("Guardando…", send-once.js).
+ */
+button[aria-disabled='true'] {
+    cursor: progress;
+    opacity: 0.7;
+}
+
+/*
  * El aviso del turno de edición queda fijo abajo mientras se escribe: un campo que recibe el foco se
  * detiene más arriba, para que no lo tape (WCAG 2.4.11).
  */

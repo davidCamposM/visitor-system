@@ -178,7 +178,7 @@ class EditVisitTest extends TestCase
         $registration = $names($this->html($this->actingAs($admin)->get('/visitas/registrar')->getContent()));
         $edition = $names($this->form($admin, Visit::factory()->create()));
 
-        $this->assertSame(array_values(array_diff($registration, ['responsible_id'])), array_values(array_diff($edition, ['_method', 'version'])));
+        $this->assertSame(array_values(array_diff($registration, ['form_key', 'responsible_id'])), array_values(array_diff($edition, ['_method', 'version'])));
     }
 
     /**

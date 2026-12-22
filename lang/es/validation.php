@@ -189,7 +189,12 @@ return [
             'integer' => 'No se pudo comprobar si la visita cambió. Vuelve a guardar para ver qué es distinto de lo guardado.',
         ],
 
-        // Registrar visita (StoreVisitRequest).
+        // Registrar visita (StoreVisitRequest). La clave es un campo oculto, que solo falta si se altera el
+        // formulario.
+        'form_key' => [
+            'required' => 'No se pudo comprobar si la visita ya estaba registrada. Vuelve a enviar el formulario.',
+            'uuid' => 'No se pudo comprobar si la visita ya estaba registrada. Vuelve a enviar el formulario.',
+        ],
         'visitor_sex' => [
             'required' => 'Indica si la persona visitante es hombre o mujer.',
             'in' => 'Elige Hombre o Mujer.',

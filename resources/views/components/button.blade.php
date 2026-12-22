@@ -1,5 +1,6 @@
 {{--
-    Botón principal. Por defecto envía el formulario.
+    Botón principal. Por defecto envía el formulario; mientras tanto dice "Guardando…", o lo que diga
+    data-sending (resources/js/send-once.js).
 
     Uso: <x-button>Guardar visita</x-button>
 --}}

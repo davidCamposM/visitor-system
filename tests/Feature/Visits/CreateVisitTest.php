@@ -17,18 +17,21 @@ use Tests\TestCase;
 
 /**
  * El caso de uso CreateVisit guarda la visita y sus tipos en una sola transacción. Protege las reglas
- * por sí mismo, aunque lo llame algo distinto del formulario.
+ * por sí mismo, aunque lo llame algo distinto del formulario. Las visitas repetidas las prueba
+ * RepeatedVisitTest.
  */
 class CreateVisitTest extends TestCase
 {
     use BuildsVisitData, RefreshDatabase;
+
+    private const string FORM_KEY = '0d4f6b1e-6c4e-4b2c-9a55-3f1f5c3a7b10';
 
     public function test_it_saves_the_visit_with_its_types(): void
     {
         $authority = User::factory()->authority()->create();
         $teacher = User::factory()->teacher()->create();
 
-        $visit = app(CreateVisit::class)->handle($authority, $teacher, $this->visitData());
+        $visit = app(CreateVisit::class)->handle($authority, $teacher, $this->visitData(), self::FORM_KEY);
 
         $this->assertTrue($visit->is(Visit::sole()));
         $this->assertDatabaseHas('visits', [
@@ -47,6 +50,7 @@ class CreateVisitTest extends TestCase
             'location' => 'Laboratorio de Dendrología',
             'responsible_id' => $teacher->id,
             'created_by' => $authority->id,
+            'form_key' => self::FORM_KEY,
             'deleted_by' => null,
         ]);
         $this->assertEqualsCanonicalizing(['postgraduate', 'seminar'], $visit->types()->pluck('code')->all());
@@ -94,7 +98,7 @@ class CreateVisitTest extends TestCase
     private function assertNothingIsSaved(RuntimeException|BrokenRule $expected, User $responsible, array $changes = []): void
     {
         try {
-            app(CreateVisit::class)->handle(User::factory()->admin()->create(), $responsible, $this->visitData($changes));
+            app(CreateVisit::class)->handle(User::factory()->admin()->create(), $responsible, $this->visitData($changes), self::FORM_KEY);
             $this->fail('No debía registrarse la visita.');
         } catch (RuntimeException|BrokenRule $error) {
             $this->assertEquals([$expected::class, $expected->getMessage()], [$error::class, $error->getMessage()]);

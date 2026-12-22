@@ -8,6 +8,7 @@ use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Visits\Concerns\BuildsVisitWorld;
 use Tests\Feature\Visits\Concerns\ReadsPages;
@@ -72,6 +73,35 @@ class VisitDeletionTest extends TestCase
         $this->actingAs($admin)->delete('/visitas/999999')->assertNotFound();
 
         $this->assertNull($deleted->fresh()->deleted_by);
+    }
+
+    /**
+     * Un doble clic envía dos veces la eliminación: la segunda confirma lo mismo, sin cambiar nada. Para las
+     * demás cuentas, la visita ya no existe.
+     */
+    public function test_deleting_twice_confirms_the_same(): void
+    {
+        $people = $this->world();
+        $visit = $this->visitNamed('de Ana');
+
+        foreach (['10:30', '10:31'] as $time) {
+            $this->travelTo("2026-12-15 {$time}");
+            $this->actingAs($people['dean'])->delete("/visitas/{$visit->id}")
+                ->assertRedirect('/visitas-de-docentes')
+                ->assertSessionHas('status', 'Visita eliminada: de Ana.');
+        }
+
+        $this->assertSame('2026-12-15 10:30:00', $visit->fresh()->deleted_at->toDateTimeString());
+        $this->assertTrue($visit->fresh()->deleter->is($people['dean']));
+
+        foreach (['admin', 'ana', 'beto'] as $who) {
+            $this->actingAs($people[$who])->delete("/visitas/{$visit->id}")->assertNotFound();
+        }
+
+        // El segundo clic pudo leer la visita antes de que el primero la eliminara: $visit no lo sabe.
+        $this->assertFalse($visit->trashed());
+        $this->assertTrue($people['dean']->can('delete', $visit));
+        $this->assertSame(404, Gate::forUser($people['ana'])->inspect('delete', $visit)->status());
     }
 
     /**

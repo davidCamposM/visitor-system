@@ -35,6 +35,7 @@ class VisitTablesTest extends TestCase
         'database/migrations/2026_12_22_120000_remove_other_from_visit_types.php',
         'database/migrations/2026_12_22_200000_create_edit_turns_table.php',
         'database/migrations/2026_12_22_200001_add_version_to_visits_table.php',
+        'database/migrations/2026_12_22_210000_add_form_key_to_visits_table.php',
     ];
 
     /**
@@ -117,6 +118,18 @@ class VisitTablesTest extends TestCase
         $this->assertSame('1', $this->column('visits', 'version')['default']);
         $this->assertTrue($this->column('visits', 'edited_by')['nullable']);
         $this->assertTrue($this->column('visits', 'edited_at')['nullable']);
+    }
+
+    /**
+     * RF-04: una sola visita por formulario y cuenta. Ese índice sirve también a la clave foránea de quien la
+     * registró. El del correo es para buscar visitas parecidas.
+     */
+    public function test_a_form_registers_only_one_visit(): void
+    {
+        $this->assertTrue($this->column('visits', 'form_key')['nullable']);
+        $this->assertTrue(Schema::hasIndex('visits', ['created_by', 'form_key'], 'unique'));
+        $this->assertSame('users', $this->foreignKeys('visits')['created_by']['foreign_table']);
+        $this->assertTrue(Schema::hasIndex('visits', ['visitor_email']));
     }
 
     /**

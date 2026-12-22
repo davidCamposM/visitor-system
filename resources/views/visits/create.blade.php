@@ -20,12 +20,13 @@
 
         <x-status class="mt-6" />
 
-        {{-- Adónde lleva el error del programa: su grupo de opciones. --}}
-        <x-error-summary :anchors="['postgraduate_program' => 'postgraduate-program']" />
+        {{-- Adónde lleva el error del programa, a su grupo de opciones, y el de la clave, que no se ve. --}}
+        <x-error-summary :anchors="['postgraduate_program' => 'postgraduate-program', 'form_key' => 'visitor_name']" />
 
         {{-- novalidate: los errores los entrega el servidor, en español y junto a cada campo. --}}
         <form method="POST" action="{{ route('visits.store') }}" class="mt-8 space-y-7" novalidate>
             @csrf
+            <input type="hidden" name="form_key" value="{{ $formKey }}">
 
             @include('visits.partials.fields')
 
@@ -54,8 +55,16 @@
                 </div>
             @endif
 
+            @if ($repeat)
+                @include('visits.partials.repeat-warning')
+            @endif
+
             <div class="flex flex-wrap items-center gap-4 pt-2">
-                <x-button>Registrar visita</x-button>
+                @if ($repeat)
+                    <x-button name="known_visits" :value="$repeat->knownVisits">Registrar de todas formas</x-button>
+                @else
+                    <x-button>Registrar visita</x-button>
+                @endif
 
                 <a href="{{ route('home') }}" class="font-bold text-navy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
                     Cancelar

@@ -12,6 +12,7 @@ use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -58,7 +59,7 @@ class RegisterVisitTest extends TestCase
      */
     private function submit(User $user, array $data): TestResponse
     {
-        return $this->actingAs($user)->from('/visitas/registrar')->post('/visitas', $data);
+        return $this->actingAs($user)->from('/visitas/registrar')->post('/visitas', ['form_key' => Str::uuid()->toString(), ...$data]);
     }
 
     public function test_a_teacher_registers_a_visit_with_every_field(): void

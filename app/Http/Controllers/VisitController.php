@@ -7,6 +7,8 @@ use App\Actions\DeleteVisit;
 use App\Actions\TakeEditTurn;
 use App\Actions\UpdateVisit;
 use App\Domain\OutdatedVisit;
+use App\Domain\PossibleRepeat;
+use App\Domain\VisitAlreadyRegistered;
 use App\Domain\VisitBeingEdited;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
@@ -14,6 +16,7 @@ use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use App\Http\Controllers\Concerns\ListsResponsibles;
 use App\Http\EditConflict;
+use App\Http\RepeatWarning;
 use App\Http\Requests\StoreVisitRequest;
 use App\Http\Requests\UpdateVisitRequest;
 use App\Http\VisitList;
@@ -36,9 +39,14 @@ class VisitController extends Controller
     {
         $user = $request->user();
         $responsibles = $this->responsiblesFor($user);
+        $repeat = $request->session()->get('repeat');
+        $formKey = $request->old('form_key');
 
         return view('visits.create', [
             'visit' => new Visit,
+            // Si volvió sin registrar nada, es el mismo formulario; si ya registró una visita, es otro.
+            'formKey' => Str::isUuid($formKey) && ! ($repeat['formWasUsed'] ?? false) ? $formKey : Str::uuid()->toString(),
+            'repeat' => $repeat === null ? null : RepeatWarning::fromSession($repeat, $user),
             ...$this->formOptions(),
             'responsibles' => $responsibles,
             // Si la única opción es la propia cuenta (el docente), no hay nada que elegir.
@@ -49,12 +57,26 @@ class VisitController extends Controller
     }
 
     /**
-     * Vuelve al listado donde aparece la visita, que muestra la confirmación.
+     * Vuelve al listado donde aparece la visita, que muestra la confirmación. Si ya hay una idéntica, la
+     * muestra; si puede estar repetida, vuelve al formulario, que pregunta y conserva lo escrito.
      */
     public function store(StoreVisitRequest $request, CreateVisit $createVisit): RedirectResponse
     {
         $user = $request->user();
-        $visit = $createVisit->handle($user, $request->responsible(), $request->visitData());
+
+        try {
+            $visit = $createVisit->handle($user, $request->responsible(), $request->visitData(), $request->formKey(), $request->knownVisits());
+        } catch (VisitAlreadyRegistered $identical) {
+            return redirect()
+                ->route('visits.show', $identical->visitId)
+                ->with('status', 'Esta visita ya estaba registrada con los mismos datos. No se registró otra vez.');
+        } catch (PossibleRepeat $repeat) {
+            return redirect()
+                ->route('visits.create')
+                ->withFragment('visita-repetida')
+                ->withInput()
+                ->with('repeat', RepeatWarning::toSession($repeat));
+        }
 
         return redirect()
             ->route(VisitList::showing($visit, $user))

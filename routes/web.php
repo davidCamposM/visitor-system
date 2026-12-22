@@ -99,10 +99,12 @@ Route::middleware('auth')->group(function () {
         ->can('delete', 'visit')
         ->whereNumber('visit');
 
+    // withTrashed: así un doble clic no termina en "No encontramos esta página" (VisitPolicy@delete).
     Route::delete('visitas/{visit}', [VisitController::class, 'destroy'])
         ->name('visits.destroy')
         ->can('delete', 'visit')
-        ->whereNumber('visit');
+        ->whereNumber('visit')
+        ->withTrashed();
 
     Route::get('visitas/{visit}/reasignar', [VisitResponsibleController::class, 'edit'])
         ->name('visits.reassign')

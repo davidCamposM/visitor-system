@@ -73,6 +73,7 @@
 
                                         <button
                                             type="submit"
+                                            data-sending="Restaurando…"
                                             class="inline-flex items-center justify-center rounded-md border-2 border-navy bg-white px-3 py-1 text-sm font-bold whitespace-nowrap text-navy hover:bg-navy hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
                                         >
                                             Restaurar<span class="sr-only"> la visita de {{ $visit->visitor_name }}</span>

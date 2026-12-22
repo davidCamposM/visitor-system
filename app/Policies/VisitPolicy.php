@@ -84,11 +84,23 @@ class VisitPolicy
     }
 
     /**
-     * Eliminar una visita: también las mismas que consulta (RF-06).
+     * Eliminar una visita: también las mismas que consulta (RF-06). Repetirlo (un doble clic) no es un error
+     * para quien ya la eliminó; para los demás, una visita eliminada no existe (404).
      */
-    public function delete(User $user, Visit $visit): bool
+    public function delete(User $user, Visit $visit): Response|bool
     {
-        return $this->view($user, $visit);
+        if ($this->view($user, $visit)) {
+            return true;
+        }
+
+        // Se busca de nuevo: el primer clic pudo eliminarla después de que el segundo leyera $visit.
+        $deleted = Visit::onlyTrashed()->find($visit->id);
+
+        return match (true) {
+            $deleted === null => false,
+            $deleted->deleted_by === $user->id => true,
+            default => Response::denyAsNotFound(),
+        };
     }
 
     /**

@@ -55,6 +55,16 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 
   Trae dos migraciones: la tabla `edit_turns` y, en `visits`, las columnas `version`, `edited_by` y
   `edited_at`. No cambian las visitas ya registradas.
+- Una visita no se registra dos veces (RF-04).
+  - Al enviar un formulario, su botón dice "Guardando…" y no lo envía de nuevo. Vale para todos los
+    formularios del sistema.
+  - Un formulario registra a lo más una visita, aunque llegue dos veces (un doble clic, una conexión lenta).
+  - Si ya hay una visita idéntica, no se registra otra: se muestra la que ya está.
+  - Si solo se parece (mismo correo y fechas que se cruzan), pregunta antes, con "Ver la visita" y
+    "Registrar de todas formas". Solo compara con visitas que la persona puede ver.
+
+  Trae una migración: en `visits`, la columna `form_key`, sin repetidos por cuenta, y un índice para el
+  correo.
 
 #### Cambiado
 - La cookie de la sesión y la de los formularios se ajustan solas a la dirección del sistema: con
@@ -79,6 +89,8 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 - Siempre queda al menos un administrador activo. Si dos se desactivaban entre sí en el mismo momento,
   el sistema podía quedar sin ninguno, y nadie habría podido volver a administrarlo.
 - Si dos personas editaban la misma visita, la última en guardar borraba sin aviso los cambios de la otra.
+- Un doble clic en "Registrar visita" creaba dos visitas iguales, y en "Sí, eliminar la visita" terminaba en
+  "No encontramos esta página", aunque la eliminaba bien.
 
 #### Seguridad
 - El Excel se arma en una carpeta temporal que solo lee la cuenta del sistema, y esa carpeta se borra

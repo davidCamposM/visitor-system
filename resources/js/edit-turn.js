@@ -5,6 +5,8 @@
  * Solo al escribir: cada petición renueva también la sesión, y un formulario olvidado no debe mantenerla
  * abierta en un computador compartido.
  */
+import { allowSending } from './send-once';
+
 const form = document.querySelector('form[data-edit-turn]');
 
 if (form) {
@@ -18,7 +20,7 @@ if (form) {
     let lastRenewal = Date.now();
     let timer = null;
     let renewing = null;
-    let leaving = false;
+    let leaving = null; // El formulario que se está enviando.
 
     // Sin estado, oculta el aviso.
     const show = (state = null, message = '') => {
@@ -107,22 +109,30 @@ if (form) {
 
     // Antes de enviar cualquier formulario de la página se espera la renovación en curso: dos peticiones a la
     // vez guardan la misma sesión, y la última en terminar borraría lo que dejó la otra (un aviso, lo escrito
-    // o el cierre de la sesión).
+    // o el cierre de la sesión). Por lo mismo, mientras se guarda no se puede cerrar la sesión.
     document.addEventListener('submit', async (event) => {
         event.preventDefault();
 
         if (leaving) {
+            allowSending(event.target);
+
             return;
         }
 
-        leaving = true;
+        leaving = event.target;
         clearTimeout(timer);
         timer = null;
 
         if (await (event.target === form ? renew() : release())) {
             event.target.submit();
         } else {
-            leaving = false;
+            allowSending(event.target);
+        }
+    });
+
+    document.addEventListener('sending:stopped', (event) => {
+        if (event.target === leaving) {
+            leaving = null;
         }
     });
 
@@ -140,7 +150,6 @@ if (form) {
     // Al volver con "Atrás" a la página como estaba, lo próximo que se escriba toma el turno de nuevo.
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) {
-            leaving = false;
             lastRenewal = 0;
         }
     });

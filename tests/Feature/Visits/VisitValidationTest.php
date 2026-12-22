@@ -55,7 +55,7 @@ class VisitValidationTest extends TestCase
     {
         return $this->actingAs($user ?? User::factory()->teacher()->create())
             ->from('/visitas/registrar')
-            ->post('/visitas', $data);
+            ->post('/visitas', ['form_key' => Str::uuid()->toString(), ...$data]);
     }
 
     public function test_guests_are_sent_to_the_login_screen(): void
