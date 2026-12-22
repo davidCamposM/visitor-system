@@ -3,6 +3,7 @@
 namespace Tests\Feature\Export;
 
 use App\Actions\ExportVisits;
+use App\Domain\DateRange;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
@@ -303,8 +304,10 @@ class ExportVisitsTest extends TestCase
         $count = app(ExportVisits::class)->handle(
             Visit::query()->ownedBy($user),
             $path,
-            $from === null ? null : CarbonImmutable::parse($from),
-            $to === null ? null : CarbonImmutable::parse($to),
+            new DateRange(
+                $from === null ? null : CarbonImmutable::parse($from),
+                $to === null ? null : CarbonImmutable::parse($to),
+            ),
         );
 
         return [$this->firstSheetRows($path), $count];

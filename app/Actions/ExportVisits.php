@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Domain\DateRange;
 use App\Enums\VisitStatus;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
@@ -18,8 +19,8 @@ use OpenSpout\Writer\XLSX\Writer;
 /**
  * Archivo Excel de un listado de visitas (RF-10): "Mis visitas" (Visit::ownedBy) o "Visitas de
  * docentes" (Visit::ofTeachersFor). Recibe la consulta del listado, sin orden ni filtros, y le
- * aplica los mismos del listado: su orden (Visit::listOrder) y, si se indican, los filtros de
- * fechas (Visit::overlapping, RF-09). Así el archivo y el listado nunca difieren. Una fila por
+ * aplica los mismos del listado: su orden (Visit::listOrder) y, si se indica, el período de los
+ * filtros (Visit::overlapping, RF-09). Así el archivo y el listado nunca difieren. Una fila por
  * visita, con todos sus datos.
  *
  * Las visitas se leen por bloques y el archivo se escribe fila a fila (OpenSpout), así que la
@@ -64,7 +65,7 @@ class ExportVisits
      *
      * @param  Builder<Visit>  $visits
      */
-    public function handle(Builder $visits, string $path, ?CarbonInterface $from = null, ?CarbonInterface $to = null): int
+    public function handle(Builder $visits, string $path, DateRange $range = new DateRange): int
     {
         // Letra de Excel por defecto en todas las celdas, también en las que tienen estilo propio.
         $base = new Style(fontName: 'Calibri', fontSize: 11);
@@ -91,7 +92,7 @@ class ExportVisits
             $today = CarbonImmutable::now();
             $count = 0;
 
-            foreach ($this->inBlocks($visits->overlapping($from, $to)) as $visit) {
+            foreach ($this->inBlocks($visits->overlapping($range)) as $visit) {
                 $writer->addRow($this->row($this->values($visit, $today), dateStyle: $date));
                 $count++;
             }

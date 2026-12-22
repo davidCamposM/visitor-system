@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Actions\ReassignVisit;
+use App\Http\Controllers\Concerns\ListsResponsibles;
 use App\Http\Requests\ReassignVisitRequest;
-use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,27 +16,17 @@ use Illuminate\View\View;
  */
 class VisitResponsibleController extends Controller
 {
+    use ListsResponsibles;
+
     /**
      * Página "Reasignar responsable": la visita, su responsable actual y a quién se puede pasar.
      */
     public function edit(Request $request, Visit $visit): View
     {
-        $user = $request->user();
-
-        // A quién se puede asignar la visita lo decide VisitPolicy@assign, como al registrarla;
-        // pedir solo las activas evita cargar cuentas que assign() descartaría. La responsable
-        // actual no se ofrece: elegirla no cambiaría nada.
-        $responsibles = User::query()
-            ->where('is_active', true)
-            ->whereKeyNot($visit->responsible_id)
-            ->orderBy('name')
-            ->get()
-            ->filter(fn (User $candidate) => $user->can('assign', [Visit::class, $candidate]))
-            ->values();
-
         return view('visits.reassign', [
             'visit' => $visit->load('responsible'),
-            'responsibles' => $responsibles,
+            // La persona responsable actual no se ofrece: elegirla no cambiaría nada.
+            'responsibles' => $this->responsiblesFor($request->user())->except($visit->responsible_id),
         ]);
     }
 

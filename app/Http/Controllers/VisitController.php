@@ -10,6 +10,8 @@ use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
+use App\Http\Controllers\Concerns\ListsResponsibles;
+use App\Http\Controllers\Concerns\PaginatesVisits;
 use App\Http\Requests\StoreVisitRequest;
 use App\Http\Requests\UpdateVisitRequest;
 use App\Http\Requests\VisitFilterRequest;
@@ -31,10 +33,7 @@ use Throwable;
  */
 class VisitController extends Controller
 {
-    /**
-     * Visitas por página en los listados.
-     */
-    private const PER_PAGE = 20;
+    use ListsResponsibles, PaginatesVisits;
 
     /**
      * Tipo de archivo de Excel (.xlsx), para que el navegador lo reconozca.
@@ -110,14 +109,7 @@ class VisitController extends Controller
     public function create(Request $request): View
     {
         $user = $request->user();
-
-        // A quién se puede asignar la visita lo decide VisitPolicy@assign: la regla está solo ahí.
-        $responsibles = User::query()
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get()
-            ->filter(fn (User $candidate) => $user->can('assign', [Visit::class, $candidate]))
-            ->values();
+        $responsibles = $this->responsiblesFor($user);
 
         return view('visits.create', [
             'visit' => new Visit,
@@ -234,6 +226,7 @@ class VisitController extends Controller
      * Una página de un listado, en el orden de Visit::listOrder. Los tipos, y lo que pida $with
      * (por ejemplo, el responsable), se cargan en una sola consulta para toda la página, no uno
      * por visita.
+     *
      * Se aplican los filtros de fechas, y los enlaces de las páginas los conservan (RF-09).
      *
      * @param  Builder<Visit>  $query
@@ -242,13 +235,9 @@ class VisitController extends Controller
      */
     private function listPage(Builder $query, VisitFilterRequest $filter, array $with = []): LengthAwarePaginator
     {
-        return $filter->apply($query)
-            ->with(['types', ...$with])
-            ->listOrder()
-            ->paginate(self::PER_PAGE)
-            ->withQueryString()
-            // Pocas páginas a cada lado de la actual, para que la navegación quepa en el teléfono.
-            ->onEachSide(1);
+        $visits = $query->overlapping($filter->range())->with(['types', ...$with])->listOrder();
+
+        return $this->page($visits)->withQueryString();
     }
 
     /**
@@ -263,45 +252,28 @@ class VisitController extends Controller
      */
     private function download(VisitFilterRequest $filter, ExportVisits $exportVisits, Builder $visits, string $list, string $name): BinaryFileResponse|RedirectResponse
     {
-        if ($filter->isUsed() && ! $filter->isActive()) {
-            return redirect()->route($list, $filter->only(['desde', 'hasta']));
+        if ($filter->isWrong()) {
+            return redirect()->route($list, $filter->dates());
         }
+
+        $range = $filter->range();
 
         $path = tempnam(sys_get_temp_dir(), "{$name}-") ?: throw new RuntimeException('No se pudo crear el archivo temporal.');
 
         try {
-            $exportVisits->handle($visits, $path, $filter->from(), $filter->to());
+            $exportVisits->handle($visits, $path, $range);
         } catch (Throwable $error) {
             File::delete($path);
 
             throw $error;
         }
 
-        $response = response()->download($path, $this->exportFileName($name, $filter), ['Content-Type' => self::XLSX])
-            ->deleteFileAfterSend();
+        // El nombre dice el período o, si son todas, el día de la descarga.
+        $fileName = "{$name}-".($range->fileLabel() ?? now()->toDateString()).'.xlsx';
+        $response = response()->download($path, $fileName, ['Content-Type' => self::XLSX])->deleteFileAfterSend();
         $response->headers->set('Cache-Control', 'no-store, private');
 
         return $response;
-    }
-
-    /**
-     * Nombre del archivo Excel: el del listado ($name) con el período filtrado
-     * ("mis-visitas-2026-12-01-al-2026-12-31.xlsx", "…-desde-2026-12-01.xlsx" o
-     * "…-hasta-2026-12-31.xlsx") o, si son todas, el día de la descarga ("mis-visitas-2026-12-18.xlsx").
-     */
-    private function exportFileName(string $name, VisitFilterRequest $filter): string
-    {
-        $from = $filter->from()?->toDateString();
-        $to = $filter->to()?->toDateString();
-
-        $period = match (true) {
-            $from !== null && $to !== null => "{$from}-al-{$to}",
-            $from !== null => "desde-{$from}",
-            $to !== null => "hasta-{$to}",
-            default => now()->toDateString(),
-        };
-
-        return "{$name}-{$period}.xlsx";
     }
 
     /**

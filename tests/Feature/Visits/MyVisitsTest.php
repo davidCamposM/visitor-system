@@ -191,6 +191,23 @@ class MyVisitsTest extends TestCase
     }
 
     /**
+     * RNF-04: con muchas páginas, la navegación muestra solo las vecinas a la actual y los extremos, para
+     * que quepa en el teléfono.
+     */
+    public function test_with_many_pages_the_navigation_stays_short(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        Visit::factory()->count(20 * 12)->for($ana, 'responsible')->for($ana, 'creator')->create();
+
+        $items = $this->page($ana, page: 6)->querySelectorAll('main nav[aria-label="Paginación"] li');
+
+        $this->assertSame(
+            ['« Anterior', 'Página 1', 'Página 2', '…', 'Página 5', 'Página 6', 'Página 7', '…', 'Página 11', 'Página 12', 'Siguiente »'],
+            array_map(fn ($item) => $this->text($item), iterator_to_array($items, false)),
+        );
+    }
+
+    /**
      * Una página que ya no existe (por ejemplo, tras eliminar la última visita de esa página)
      * lo dice y ofrece volver a la primera.
      */

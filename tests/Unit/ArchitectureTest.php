@@ -87,8 +87,6 @@ class ArchitectureTest extends TestCase
      * un incumplimiento nuevo hace fallar su regla, y uno ya corregido que siga aquí también falla.
      */
     private const PENDING = [
-        'app/Http/Requests/VisitFilterRequest.php: view()' => 'M4',
-        'isDate(): app/Http/Requests/VisitFilterRequest.php y app/Http/Requests/VisitRequest.php' => 'M4',
         'app/Http/Controllers/VisitController.php: más de 7 acciones' => 'M5',
         'app/Http/Controllers/VisitController.php: maneja archivos' => 'M6',
         'app/Actions/ExportVisits.php: OpenSpout' => 'M6',

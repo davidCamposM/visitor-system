@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\RestoreVisit;
+use App\Http\Controllers\Concerns\PaginatesVisits;
 use App\Models\Visit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -13,10 +14,7 @@ use Illuminate\View\View;
  */
 class DeletedVisitController extends Controller
 {
-    /**
-     * Visitas por página, como en los demás listados.
-     */
-    private const PER_PAGE = 20;
+    use PaginatesVisits;
 
     /**
      * Las visitas eliminadas, la eliminada más recientemente primero (y, a la misma hora, la de
@@ -28,11 +26,9 @@ class DeletedVisitController extends Controller
         $visits = Visit::onlyTrashed()
             ->with(['responsible', 'deleter'])
             ->orderByDesc('deleted_at')
-            ->orderByDesc('id')
-            ->paginate(self::PER_PAGE)
-            ->onEachSide(1);
+            ->orderByDesc('id');
 
-        return view('visits.deleted', ['visits' => $visits]);
+        return view('visits.deleted', ['visits' => $this->page($visits)]);
     }
 
     /**

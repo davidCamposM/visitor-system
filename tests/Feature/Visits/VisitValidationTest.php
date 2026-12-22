@@ -170,6 +170,11 @@ class VisitValidationTest extends TestCase
                 'starts_on' => 'Escribe una fecha válida.',
                 'ends_on' => 'Escribe una fecha válida.',
             ]);
+
+        // Con Desde mala, no se acusa a Hasta, aunque sea anterior.
+        $this->submit($this->validData(['starts_on' => $date, 'ends_on' => '2026-02-01']))
+            ->assertSessionHasErrors('starts_on')
+            ->assertSessionDoesntHaveErrors('ends_on');
     }
 
     /**

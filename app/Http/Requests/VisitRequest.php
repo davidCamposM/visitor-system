@@ -6,9 +6,9 @@ use App\Domain\VisitData;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
+use App\Http\Requests\Concerns\ValidatesPeriod;
 use App\Models\VisitType;
 use Carbon\CarbonImmutable;
-use DateTimeImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,10 +21,7 @@ use Illuminate\Validation\Rule;
  */
 abstract class VisitRequest extends FormRequest
 {
-    /**
-     * Las fechas llegan del calendario del navegador con este formato.
-     */
-    private const DATE_FORMAT = 'Y-m-d';
+    use ValidatesPeriod;
 
     protected function prepareForValidation(): void
     {
@@ -44,13 +41,7 @@ abstract class VisitRequest extends FormRequest
             // Rule::in y no Rule::enum: así el mensaje propio de lang/es/validation.php se aplica.
             'visitor_sex' => ['required', Rule::in(VisitorSex::cases())],
             'visitor_email' => ['required', 'string', 'email', 'max:255'],
-            'starts_on' => ['required', 'date_format:'.self::DATE_FORMAT],
-            'ends_on' => [
-                'required',
-                'date_format:'.self::DATE_FORMAT,
-                // Si Desde falta o no es válida, ese es el error: no se acusa a Hasta.
-                Rule::when($this->isDate('starts_on'), 'after_or_equal:starts_on'),
-            ],
+            ...$this->periodRules('starts_on', 'ends_on', 'required'),
             // Con "array", "in" revisa cada tipo marcado y el error queda en "types".
             'types' => ['required', 'array', 'max:'.VisitData::MAX_TYPES, Rule::in(VisitType::query()->pluck('code'))],
             // Opcional (pedido el 22-12-2026). Sin Postgrado se descarta en vez de rechazarlo: sin
@@ -106,13 +97,5 @@ abstract class VisitRequest extends FormRequest
     private function choosesPostgraduate(): bool
     {
         return in_array(VisitData::POSTGRADUATE, (array) $this->input('types', []), true);
-    }
-
-    private function isDate(string $field): bool
-    {
-        $value = $this->input($field);
-        $date = is_string($value) ? DateTimeImmutable::createFromFormat('!'.self::DATE_FORMAT, $value) : false;
-
-        return $date !== false && $date->format(self::DATE_FORMAT) === $value;
     }
 }

@@ -4,7 +4,8 @@
     de pantalla (aria-invalid y aria-describedby).
 
     Uso: <x-form.input name="email" label="Correo electrónico" type="email" required />
-    Con described-by="id" se anuncia además una nota que está fuera del campo.
+    Con described-by="id" se anuncia además una nota que está fuera del campo. Con :errors se usan esos
+    errores en vez de los de la página.
 --}}
 @props([
     'name',
@@ -13,6 +14,7 @@
     'value' => null,
     'hint' => null,
     'describedBy' => null,
+    'errors',
 ])
 
 @php

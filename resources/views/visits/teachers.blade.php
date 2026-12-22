@@ -22,9 +22,9 @@
 
     {{-- RF-09: filtros Desde y Hasta; $period describe el período filtrado, o es null. --}}
     <x-visit-filters :filter="$filter" />
-    @php($period = $filter->period())
+    @php($period = $filter->range()->label())
 
-    @if ($visits->total() === 0 && $filter->isActive())
+    @if ($visits->total() === 0 && $period)
         <div class="mt-8 max-w-prose">
             <p class="text-lg font-bold">Ninguna visita a cargo de docentes coincide con esas fechas.</p>
             <p class="mt-1 text-muted">Prueba con otro período o limpia los filtros.</p>

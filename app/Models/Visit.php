@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use App\Domain\BrokenRule;
+use App\Domain\DateRange;
 use App\Domain\VisitData;
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
-use Carbon\CarbonInterface;
+use Carbon\CarbonImmutable;
 use Database\Factories\VisitFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -250,18 +251,17 @@ class Visit extends Model
      *   3-dic aparece al filtrar diciembre.
      * - Ninguna: no filtra.
      *
-     * Que Desde no sea posterior a Hasta lo valida quien recibe el formulario. Las columnas son
-     * de tipo fecha, así que se comparan tal cual (sin DATE()) y la consulta usa el índice
-     * (starts_on, ends_on) (RNF-05).
+     * Las columnas son de tipo fecha, así que se comparan tal cual (sin DATE()) y la consulta usa el
+     * índice (starts_on, ends_on) (RNF-05).
      *
      * @param  Builder<self>  $query
      */
     #[Scope]
-    protected function overlapping(Builder $query, ?CarbonInterface $from, ?CarbonInterface $to): void
+    protected function overlapping(Builder $query, DateRange $range): void
     {
         $query
-            ->when($from, fn (Builder $query) => $query->where('ends_on', '>=', $from->toDateString()))
-            ->when($to, fn (Builder $query) => $query->where('starts_on', '<=', $to->toDateString()));
+            ->when($range->from, fn (Builder $query, CarbonImmutable $from) => $query->where('ends_on', '>=', $from->toDateString()))
+            ->when($range->to, fn (Builder $query, CarbonImmutable $to) => $query->where('starts_on', '<=', $to->toDateString()));
     }
 
     /**
