@@ -11,7 +11,8 @@ use Tests\Support\SourceCode;
  * una regla, la prueba falla y dice en qué archivo.
  *
  * El núcleo (CORE) tiene las reglas del sistema y no conoce la web (Http) ni la consola (Console): son
- * ellas las que lo usan a él. Sus reglas puras (Domain y Enums) tampoco conocen la base de datos.
+ * ellas las que lo usan a él. Sus reglas puras (Domain y Enums) tampoco conocen la base de datos. Lo que
+ * necesita de una librería lo pide en un contrato (Contracts), que cumple un adaptador (Adapters).
  */
 class ArchitectureTest extends TestCase
 {
@@ -19,14 +20,16 @@ class ArchitectureTest extends TestCase
      * Carpetas de app/ y de cuáles puede depender cada una.
      */
     private const LAYERS = [
-        'Actions' => ['Domain', 'Enums', 'Models'],
+        'Actions' => ['Contracts', 'Domain', 'Enums', 'Models'],
+        'Adapters' => ['Contracts'],
         'Console' => ['Actions', 'Domain', 'Enums', 'Models'],
+        'Contracts' => [],
         'Domain' => ['Enums'],
         'Enums' => [],
         'Http' => ['Actions', 'Domain', 'Enums', 'Models'],
         'Models' => ['Domain', 'Enums'],
         'Policies' => ['Enums', 'Models'],
-        'Providers' => ['Actions', 'Console', 'Domain', 'Enums', 'Http', 'Models', 'Policies'],
+        'Providers' => ['Actions', 'Adapters', 'Console', 'Contracts', 'Domain', 'Enums', 'Http', 'Models', 'Policies'],
     ];
 
     /**
@@ -35,6 +38,7 @@ class ArchitectureTest extends TestCase
      */
     private const CORE = [
         'app/Actions' => self::DATABASE,
+        'app/Contracts' => self::DATES,
         'app/Domain' => self::DATES,
         'app/Enums' => self::DATES,
         'app/Models' => self::DATABASE,
@@ -42,6 +46,11 @@ class ArchitectureTest extends TestCase
     ];
 
     private const DATES = ['App\\', 'Carbon\\'];
+
+    /**
+     * Laravel y lo que trae. Cualquier otra librería la usa solo un adaptador.
+     */
+    private const FRAMEWORK = [...self::DATES, 'Database\\', 'Illuminate\\', 'Laravel\\', 'Symfony\\'];
 
     /**
      * La base de datos de Laravel y las respuestas de permisos, además de las fechas.
@@ -87,8 +96,6 @@ class ArchitectureTest extends TestCase
      * un incumplimiento nuevo hace fallar su regla, y uno ya corregido que siga aquí también falla.
      */
     private const PENDING = [
-        'app/Http/Controllers/VisitExportController.php: maneja archivos' => 'M6',
-        'app/Actions/ExportVisits.php: OpenSpout' => 'M6',
         'app/Http/Requests/Auth/LoginRequest.php: Illuminate\Support\Facades\Auth' => 'M7',
         'app/Http/Requests/Auth/LoginRequest.php: Illuminate\Support\Facades\RateLimiter' => 'M7',
         'app/Http/Requests/Auth/LoginRequest.php: event()' => 'M7',
@@ -115,6 +122,7 @@ class ArchitectureTest extends TestCase
             'capas' => ['wrongLayers', 'Una carpeta no puede depender de esa otra (LAYERS)'],
             'círculos' => ['circularDependencies', 'Estas clases dependen unas de otras en círculo'],
             'núcleo' => ['coreLeaks', 'El núcleo no usa la web, la sesión, archivos ni otras librerías'],
+            'librerías' => ['librariesOutsideAdapters', 'Una librería ajena a Laravel solo la usa un adaptador (Adapters)'],
             'escrituras' => ['writesOutsideActions', 'Solo un caso de uso (Actions) escribe en la base de datos'],
             'validación' => ['requestsThatDoMore', 'Una Form Request solo valida'],
             'controladores' => ['overloadedControllers', 'Un controlador recibe, delega y responde'],
@@ -247,6 +255,24 @@ class ArchitectureTest extends TestCase
 
             foreach ($this->code->calls($path, [...self::GLOBAL_STATE, ...self::FILE_HANDLING]) as $function) {
                 $broken[] = "{$path}: {$function}()";
+            }
+        }
+
+        return array_values(array_unique($broken));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function librariesOutsideAdapters(): array
+    {
+        $broken = [];
+
+        foreach ($this->code->files('app') as $path) {
+            foreach (str_starts_with($path, 'app/Adapters/') ? [] : $this->code->dependencies($path) as $class) {
+                if (! array_any(self::FRAMEWORK, fn (string $library) => str_starts_with($class, $library))) {
+                    $broken[] = "{$path}: ".strtok($class, '\\');
+                }
             }
         }
 

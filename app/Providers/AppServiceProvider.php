@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Adapters\OpenSpoutWriter;
+use App\Contracts\SpreadsheetWriter;
 use Carbon\CarbonInterface;
 use Carbon\CarbonInterval;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
@@ -22,11 +24,11 @@ class AppServiceProvider extends ServiceProvider
     private const SLOW_PAGE_SECONDS = 2;
 
     /**
-     * Register any application services.
+     * Quién cumple cada contrato.
      */
     public function register(): void
     {
-        //
+        $this->app->bind(SpreadsheetWriter::class, fn () => new OpenSpoutWriter(sys_get_temp_dir()));
     }
 
     /**

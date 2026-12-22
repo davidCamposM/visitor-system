@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Feature\Export\Concerns\ReadsExcelFiles;
 use Tests\TestCase;
 
 /**
@@ -22,7 +23,7 @@ use Tests\TestCase;
  */
 class ExportPerformanceTest extends TestCase
 {
-    use RefreshDatabase;
+    use ReadsExcelFiles, RefreshDatabase;
 
     /**
      * Meta de RNF-05, en milisegundos.
@@ -55,18 +56,18 @@ class ExportPerformanceTest extends TestCase
             $this->assertGreaterThan(self::BLOCK * 2, $expected, 'El peor caso debe ocupar varios bloques.');
 
             $visitQueries = [];
-            $path = sys_get_temp_dir().'/prueba-volumen-'.bin2hex(random_bytes(6)).'.xlsx';
+            $start = hrtime(true);
+            $path = app(ExportVisits::class)->handle($visits);
+            $elapsed = (hrtime(true) - $start) / 1e6;
 
             try {
-                $start = hrtime(true);
-                $count = app(ExportVisits::class)->handle($visits, $path);
-                $elapsed = (hrtime(true) - $start) / 1e6;
+                $rows = substr_count($this->zipEntry($path, 'xl/worksheets/sheet1.xml'), '<row ');
             } finally {
-                @unlink($path);
+                unlink($path);
             }
 
-            $this->assertSame($expected, $count, $label);
-            $this->assertLessThan($limit, $elapsed, sprintf('%s: %d visitas en %.0f ms.', $label, $count, $elapsed));
+            $this->assertSame($expected + 1, $rows, "{$label}: las visitas y los encabezados.");
+            $this->assertLessThan($limit, $elapsed, sprintf('%s: %d visitas en %.0f ms.', $label, $expected, $elapsed));
             // Un bloque por cada 500 y uno final (con las que sobran, o vacío): ninguna se lee dos veces.
             $this->assertCount(intdiv($expected, self::BLOCK) + 1, $visitQueries, $label);
 

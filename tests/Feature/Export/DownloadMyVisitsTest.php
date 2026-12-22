@@ -3,12 +3,13 @@
 namespace Tests\Feature\Export;
 
 use App\Actions\ExportVisits;
+use App\Contracts\SpreadsheetWriter;
 use App\Models\User;
 use App\Models\Visit;
 use Dom\Element;
 use Dom\HTMLDocument;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -209,10 +210,14 @@ class DownloadMyVisitsTest extends TestCase
      */
     public function test_the_file_type_is_declared_and_not_guessed(): void
     {
-        $this->mock(ExportVisits::class, fn (MockInterface $mock) => $mock->shouldReceive('handle')->once()
-            ->andReturnUsing(fn (Builder $visits, string $path) => file_put_contents($path, 'texto')));
+        $path = tempnam(sys_get_temp_dir(), 'prueba-tipo-');
+        file_put_contents($path, 'texto');
+        $this->mock(SpreadsheetWriter::class, fn (MockInterface $mock) => $mock->shouldReceive('write')->once()->andReturn($path));
 
-        $this->actingAs($this->ana)->get('/mis-visitas/excel')->assertOk()->assertHeader('Content-Type', self::XLSX);
+        $response = $this->actingAs($this->ana)->get('/mis-visitas/excel')->assertOk()->assertHeader('Content-Type', self::XLSX);
+
+        // Se envía el archivo recibido, sin saber quién lo escribió ni cómo.
+        $this->assertSame('texto', $this->send($response));
     }
 
     /**
@@ -240,7 +245,7 @@ class DownloadMyVisitsTest extends TestCase
         $path = $response->baseResponse->getFile()->getPathname();
 
         $this->assertFileExists($path);
-        $this->assertStringStartsWith(sys_get_temp_dir().DIRECTORY_SEPARATOR, $path);
+        $this->assertSame(sys_get_temp_dir(), dirname($path));
 
         $this->send($response);
 
@@ -248,31 +253,18 @@ class DownloadMyVisitsTest extends TestCase
     }
 
     /**
-     * Si el archivo no se puede armar (por ejemplo, sin la extensión zip), el error se informa y el
-     * archivo temporal tampoco queda.
+     * Si el archivo no se puede armar (por ejemplo, sin la extensión zip), la falla queda en el registro
+     * y se ve la página de error, nunca un archivo a medias.
      */
-    public function test_the_temporary_file_is_deleted_if_the_file_cannot_be_made(): void
+    public function test_if_the_file_cannot_be_made_the_failure_is_reported(): void
     {
-        $used = null;
-        $this->mock(ExportVisits::class, function (MockInterface $mock) use (&$used) {
-            $mock->shouldReceive('handle')->once()->andReturnUsing(function (Builder $visits, string $path) use (&$used) {
-                $this->assertFileExists($path);
-                $used = $path;
+        $failure = new RuntimeException('No se pudo armar el archivo.');
+        $this->mock(SpreadsheetWriter::class, fn (MockInterface $mock) => $mock->shouldReceive('write')->once()->andThrow($failure));
+        Exceptions::fake();
 
-                throw new RuntimeException('No se pudo armar el archivo.');
-            });
-        });
-        $this->withoutExceptionHandling();
+        $this->actingAs($this->ana)->get('/mis-visitas/excel')->assertInternalServerError()->assertHeaderMissing('Content-Disposition');
 
-        try {
-            $this->actingAs($this->ana)->get('/mis-visitas/excel');
-            $this->fail('El error debía informarse.');
-        } catch (RuntimeException $error) {
-            $this->assertSame('No se pudo armar el archivo.', $error->getMessage());
-        }
-
-        $this->assertIsString($used);
-        $this->assertFileDoesNotExist($used);
+        Exceptions::assertReported(fn (RuntimeException $error) => $error === $failure);
     }
 
     /**

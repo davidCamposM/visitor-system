@@ -6,11 +6,8 @@ use App\Actions\ExportVisits;
 use App\Http\Requests\VisitFilterRequest;
 use App\Http\VisitList;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Throwable;
 
 /**
  * Descarga en Excel de los listados de visitas (RF-10): las mismas visitas de la pantalla, con los
@@ -34,8 +31,8 @@ class VisitExportController extends Controller
     }
 
     /**
-     * El archivo se arma en la carpeta temporal y se borra al enviarlo. Tiene datos personales: como
-     * ninguna respuesta, tampoco queda en una caché (AddSecurityHeaders).
+     * El archivo temporal se borra al enviarlo. Tiene datos personales: como ninguna respuesta, tampoco
+     * queda en una caché (AddSecurityHeaders).
      *
      * Unas fechas que no sirven no se ignoran (se descargaría otra cosa que la pedida): se vuelve al
      * listado con esas fechas, que muestra el error.
@@ -46,21 +43,12 @@ class VisitExportController extends Controller
             return redirect()->route($list, $filter->dates());
         }
 
+        $range = $filter->range();
+        $path = $exportVisits->handle($list->visitsFor($filter->user()), $range);
+
         // Se llama como el listado, y dice el período o, si son todas, el día de la descarga:
         // "mis-visitas-desde-2026-12-01.xlsx".
-        $name = Str::slug($list->label());
-        $range = $filter->range();
-        $fileName = "{$name}-".($range->fileLabel() ?? now()->toDateString()).'.xlsx';
-
-        $path = tempnam(sys_get_temp_dir(), "{$name}-") ?: throw new RuntimeException('No se pudo crear el archivo temporal.');
-
-        try {
-            $exportVisits->handle($list->visitsFor($filter->user()), $path, $range);
-        } catch (Throwable $error) {
-            File::delete($path);
-
-            throw $error;
-        }
+        $fileName = Str::slug($list->label()).'-'.($range->fileLabel() ?? now()->toDateString()).'.xlsx';
 
         return response()->download($path, $fileName, ['Content-Type' => self::XLSX])->deleteFileAfterSend();
     }

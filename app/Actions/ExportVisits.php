@@ -2,19 +2,13 @@
 
 namespace App\Actions;
 
+use App\Contracts\SpreadsheetWriter;
 use App\Domain\DateRange;
 use App\Enums\VisitStatus;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
-use OpenSpout\Common\Entity\Cell;
-use OpenSpout\Common\Entity\Row;
-use OpenSpout\Common\Entity\Style\Style;
-use OpenSpout\Writer\AutoFilter;
-use OpenSpout\Writer\XLSX\Entity\SheetView;
-use OpenSpout\Writer\XLSX\Options;
-use OpenSpout\Writer\XLSX\Writer;
 
 /**
  * Archivo Excel de un listado de visitas (RF-10): "Mis visitas" (Visit::ownedBy) o "Visitas de
@@ -23,9 +17,9 @@ use OpenSpout\Writer\XLSX\Writer;
  * filtros (Visit::overlapping, RF-09). Así el archivo y el listado nunca difieren. Una fila por
  * visita, con todos sus datos.
  *
- * Las visitas se leen por bloques y el archivo se escribe fila a fila (OpenSpout), así que la
- * memoria no crece con el número de visitas (RNF-05). Quién puede descargar cada listado lo deciden
- * la ruta y VisitPolicy.
+ * Dice qué lleva el archivo; lo escribe SpreadsheetWriter. Las visitas se leen por bloques mientras se
+ * escribe, así que la memoria no crece con el número de visitas (RNF-05). Quién puede descargar cada
+ * listado lo deciden la ruta y VisitPolicy.
  */
 class ExportVisits
 {
@@ -55,55 +49,31 @@ class ExportVisits
      */
     private const BLOCK = 500;
 
-    /**
-     * Las fechas son fechas de Excel (se ordenan y filtran como fechas), mostradas como en Chile.
-     */
-    private const DATE_FORMAT = 'dd-mm-yyyy';
+    public function __construct(private readonly SpreadsheetWriter $spreadsheet) {}
 
     /**
-     * Escribe en $path las visitas de la consulta $visits y devuelve cuántas son.
+     * Arma el archivo temporal con las visitas de la consulta $visits y devuelve su ruta. Lo borra quien
+     * lo pide, después de usarlo.
      *
      * @param  Builder<Visit>  $visits
      */
-    public function handle(Builder $visits, string $path, DateRange $range = new DateRange): int
+    public function handle(Builder $visits, DateRange $range = new DateRange): string
     {
-        // Letra de Excel por defecto en todas las celdas, también en las que tienen estilo propio.
-        $base = new Style(fontName: 'Calibri', fontSize: 11);
-        $options = new Options(FALLBACK_STYLE: $base);
-        foreach (array_values(self::COLUMNS) as $index => $width) {
-            $options->setColumnWidth($width, $index + 1);
+        return $this->spreadsheet->write('Visitas', self::COLUMNS, $this->rows($visits->overlapping($range)));
+    }
+
+    /**
+     * @param  Builder<Visit>  $visits
+     * @return iterable<list<string|CarbonInterface>>
+     */
+    private function rows(Builder $visits): iterable
+    {
+        // El estado se calcula con el mismo día para todo el archivo.
+        $today = CarbonImmutable::now();
+
+        foreach ($this->inBlocks($visits) as $visit) {
+            yield $this->values($visit, $today);
         }
-
-        $writer = new Writer($options);
-        $writer->openToFile($path);
-
-        try {
-            $sheet = $writer->getCurrentSheet();
-            $sheet->setName('Visitas');
-            // Los encabezados quedan a la vista al bajar por la hoja.
-            $sheet->setSheetView((new SheetView)->withFreezeRow(2));
-
-            // Negrita, blanco sobre el azul del sistema (en ARGB: opaco).
-            $header = $base->withFontBold(true)->withFontColor('FFFFFF')->withBackgroundColor('FF1C3459');
-            $writer->addRow($this->row(array_keys(self::COLUMNS), $header));
-
-            $date = $base->withFormat(self::DATE_FORMAT);
-            // El estado se calcula con el mismo día para todo el archivo.
-            $today = CarbonImmutable::now();
-            $count = 0;
-
-            foreach ($this->inBlocks($visits->overlapping($range)) as $visit) {
-                $writer->addRow($this->row($this->values($visit, $today), dateStyle: $date));
-                $count++;
-            }
-
-            // Filtros en los encabezados, sobre todas las filas escritas.
-            $sheet->setAutoFilter(new AutoFilter(0, 1, count(self::COLUMNS) - 1, $count + 1));
-        } finally {
-            $writer->close();
-        }
-
-        return $count;
     }
 
     /**
@@ -160,23 +130,5 @@ class ExportVisits
             $visit->creator->name,
             $visit->created_at->startOfDay(),
         ];
-    }
-
-    /**
-     * Una fila. Los textos se escriben siempre como texto: uno que empieza con "=" no se convierte
-     * en fórmula, que Excel calcularía al abrir el archivo (los datos los escribieron personas).
-     *
-     * @param  list<string|CarbonInterface>  $values
-     */
-    private function row(array $values, ?Style $style = null, ?Style $dateStyle = null): Row
-    {
-        return new Row(array_map(
-            fn (string|CarbonInterface $value) => Cell::fromValue(
-                $value,
-                $value instanceof CarbonInterface ? $dateStyle : $style,
-                detectFormulas: false,
-            ),
-            $values,
-        ));
     }
 }
