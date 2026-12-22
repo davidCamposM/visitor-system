@@ -263,6 +263,18 @@ class EditConflictTest extends TestCase
     }
 
     /**
+     * Al volver con "Atrás", algunos navegadores ponen lo que se escribió antes sobre los datos recién
+     * cargados. Aquí borraría sin aviso el cambio de otra persona, porque la versión sí es la nueva.
+     */
+    public function test_the_browser_does_not_put_back_what_was_written_before(): void
+    {
+        $form = $this->form($this->ana)->querySelector('main form');
+
+        $this->assertSame('off', $form->getAttribute('autocomplete'));
+        $this->assertCount(0, $form->querySelectorAll('[autocomplete]:not([autocomplete="off"])'));
+    }
+
+    /**
      * @param  array<string, mixed>  $changes
      */
     private function save(User $user, array $changes = [], mixed $version = null): TestResponse

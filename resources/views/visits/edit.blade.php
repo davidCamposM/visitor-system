@@ -31,13 +31,17 @@
         {{-- Adónde lleva el error del programa, a su grupo de opciones, y el de la versión, que no se ve. --}}
         <x-error-summary :anchors="['postgraduate_program' => 'postgraduate-program', 'version' => 'visitor_name']" />
 
-        {{-- novalidate: los errores los entrega el servidor, en español y junto a cada campo. --}}
+        {{--
+            novalidate: los errores los entrega el servidor, en español y junto a cada campo.
+            autocomplete: con "Atrás", el navegador no pone lo que se escribió antes sobre los datos actuales.
+        --}}
         <form
             method="POST"
             action="{{ route('visits.update', $visit) }}"
             data-edit-turn="{{ route('visits.edit-turn', $visit) }}"
             data-form-key="{{ $formKey }}"
             class="mt-8 space-y-7"
+            autocomplete="off"
             novalidate
         >
             @csrf
