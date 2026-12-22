@@ -18,15 +18,11 @@ class VisitPolicy
 {
     /**
      * Ver "Mis visitas", el entorno propio: las visitas en las que la cuenta es responsable. Solo
-     * lo tiene quien puede ser responsable (ver assign()): docentes y autoridades, nunca el
-     * administrador. Si se agrega un rol, `match` falla en vez de abrirle la pantalla por descuido.
+     * lo tiene quien puede ser responsable.
      */
     public function viewOwn(User $user): bool
     {
-        return match ($user->role) {
-            Role::Teacher, Role::Authority => true,
-            Role::Admin => false,
-        };
+        return $user->role->canHaveVisits();
     }
 
     /**
@@ -138,22 +134,22 @@ class VisitPolicy
     }
 
     /**
-     * Elegir a $responsible como responsable de una visita. Solo cuentas activas, y nunca un
-     * administrador (decidido el 14-12-2026):
+     * Elegir a $responsible como responsable de una visita. Entre las cuentas que pueden recibir
+     * visitas (User::canReceiveVisits):
      *  - docente: solo a sí mismo;
      *  - autoridad: a sí misma o a un docente, no a la otra autoridad;
-     *  - administrador: a un docente o a una autoridad.
+     *  - administrador: a cualquiera.
      */
     public function assign(User $user, User $responsible): bool
     {
-        if (! $responsible->is_active) {
+        if (! $responsible->canReceiveVisits()) {
             return false;
         }
 
         return match ($user->role) {
             Role::Teacher => $responsible->is($user),
             Role::Authority => $responsible->is($user) || $responsible->role === Role::Teacher,
-            Role::Admin => $responsible->role !== Role::Admin,
+            Role::Admin => true,
         };
     }
 }

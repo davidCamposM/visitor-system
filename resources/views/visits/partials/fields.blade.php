@@ -93,7 +93,7 @@
 
     <div class="mt-2 space-y-2">
         @foreach ($types as $type)
-            @php($isPostgraduate = $type->code === 'postgraduate')
+            @php($isPostgraduate = $type->isPostgraduate())
 
             <div>
                 <label class="{{ $optionClasses }}">

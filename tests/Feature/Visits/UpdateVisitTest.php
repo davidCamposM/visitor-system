@@ -3,64 +3,72 @@
 namespace Tests\Feature\Visits;
 
 use App\Actions\UpdateVisit;
+use App\Domain\BrokenRule;
 use App\Enums\PostgraduateProgram;
-use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Tests\Support\BuildsVisitData;
 use Tests\TestCase;
 
 /**
- * La acción UpdateVisit cambia la visita y sus tipos en una sola transacción, y nunca cambia al
- * responsable ni a quien la registró, aunque lleguen en los datos.
+ * El caso de uso UpdateVisit cambia los datos de la visita y sus tipos en una sola transacción. No
+ * cambia a la persona responsable ni a quien la registró.
  */
 class UpdateVisitTest extends TestCase
 {
-    use RefreshDatabase;
+    use BuildsVisitData, RefreshDatabase;
 
-    /**
-     * Datos como los entrega UpdateVisitRequest ya validados.
-     *
-     * @param  array<string, mixed>  $overrides
-     * @return array<string, mixed>
-     */
-    private function validated(array $overrides = []): array
-    {
-        return array_merge([
-            'visitor_name' => 'Rosa Contreras Pérez',
-            'visitor_sex' => 'female',
-            'visitor_email' => 'rosa.contreras@example.com',
-            'starts_on' => '2027-01-11',
-            'ends_on' => '2027-01-15',
-            'types' => ['undergraduate', 'other'],
-            'origin_institution' => 'Universidad de Concepción',
-            'visitor_position' => 'postdoc',
-            'purpose' => 'Codirigir una tesis.',
-            'country' => 'Perú',
-            'location' => 'Laboratorio',
-        ], $overrides);
-    }
+    private Visit $visit;
 
-    private function storedVisit(): Visit
+    protected function setUp(): void
     {
-        return Visit::factory()
+        parent::setUp();
+
+        $this->visit = Visit::factory()
             ->ofTypes('postgraduate', 'seminar')
             ->create(['visitor_name' => 'Rosa Contreras', 'postgraduate_program' => PostgraduateProgram::Master]);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function row(): array
+    {
+        return (array) DB::table('visits')->find($this->visit->id);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function savedTypes(): array
+    {
+        return $this->visit->types()->orderBy('code')->pluck('code')->all();
+    }
+
     public function test_it_saves_the_changes_and_replaces_the_types(): void
     {
-        $visit = $this->storedVisit();
+        $before = $this->row();
+        $this->travel(1)->hours();
 
-        $updated = app(UpdateVisit::class)->handle($visit, $this->validated());
+        $updated = app(UpdateVisit::class)->handle($this->visit, $this->visitData([
+            'visitorName' => 'Rosa Contreras Pérez',
+            'types' => ['undergraduate', 'other'],
+            'postgraduateProgram' => null,
+        ]));
 
-        $this->assertTrue($updated->is($visit));
-        $visit->refresh();
-        $this->assertSame('Rosa Contreras Pérez', $visit->visitor_name);
-        $this->assertNull($visit->postgraduate_program);
-        $this->assertSame(['other', 'undergraduate'], $visit->types()->pluck('code')->sort()->values()->all());
+        $this->assertTrue($updated->is($this->visit));
+        $after = $this->row();
+        $this->assertSame('Rosa Contreras Pérez', $after['visitor_name']);
+        $this->assertSame('2026-12-14', $after['starts_on']);
+        $this->assertNull($after['postgraduate_program'], 'Sin Postgrado, el programa que tenía se borra.');
+        $this->assertSame(['other', 'undergraduate'], $this->savedTypes());
+
+        foreach (['responsible_id', 'created_by', 'created_at', 'deleted_at', 'deleted_by'] as $column) {
+            $this->assertSame($before[$column], $after[$column], $column);
+        }
     }
 
     /**
@@ -69,46 +77,38 @@ class UpdateVisitTest extends TestCase
      */
     public function test_nothing_changes_if_saving_the_types_fails(): void
     {
-        $visit = $this->storedVisit();
-        $before = DB::table('visits')->find($visit->id);
-
         DB::listen(function (QueryExecuted $query) {
             if (str_starts_with($query->sql, 'insert into `visit_visit_type`')) {
                 throw new RuntimeException('Falla simulada al guardar los tipos.');
             }
         });
 
-        try {
-            app(UpdateVisit::class)->handle($visit, $this->validated());
-            $this->fail('La falla simulada debía interrumpir el cambio.');
-        } catch (RuntimeException $exception) {
-            $this->assertSame('Falla simulada al guardar los tipos.', $exception->getMessage());
-        }
-
-        $this->assertEquals($before, DB::table('visits')->find($visit->id));
-        $this->assertSame(['postgraduate', 'seminar'], $visit->types()->pluck('code')->sort()->values()->all());
+        $this->assertNothingChanges(new RuntimeException('Falla simulada al guardar los tipos.'), ['types' => ['postgraduate', 'other']]);
     }
 
     /**
-     * El responsable no cambia al editar (solo el administrador lo reasigna, módulo 6), y quien
-     * la registró o eliminó lo fija el sistema: aunque lleguen en los datos, se ignoran.
+     * Un tipo que no está en el catálogo es un error: la visita no pierde el que tenía.
      */
-    public function test_the_responsible_and_the_creator_never_change(): void
+    public function test_an_unknown_type_is_an_error(): void
     {
-        $visit = $this->storedVisit();
-        [$responsible, $creator] = [$visit->responsible, $visit->creator];
-        $intruder = User::factory()->authority()->create();
+        $this->assertNothingChanges(new BrokenRule('No existe este tipo de visita: tour.'), ['types' => ['postgraduate', 'tour']]);
+    }
 
-        app(UpdateVisit::class)->handle($visit, $this->validated([
-            'responsible_id' => $intruder->id,
-            'created_by' => $intruder->id,
-            'deleted_by' => $intruder->id,
-        ]));
+    /**
+     * @param  array<string, mixed>  $changes
+     */
+    private function assertNothingChanges(RuntimeException|BrokenRule $expected, array $changes): void
+    {
+        $before = $this->row();
 
-        $visit->refresh();
-        $this->assertSame('Rosa Contreras Pérez', $visit->visitor_name);
-        $this->assertTrue($visit->responsible->is($responsible));
-        $this->assertTrue($visit->creator->is($creator));
-        $this->assertNull($visit->deleted_by);
+        try {
+            app(UpdateVisit::class)->handle($this->visit, $this->visitData(['visitorName' => 'Otro nombre', ...$changes]));
+            $this->fail('No debía cambiar la visita.');
+        } catch (RuntimeException|BrokenRule $error) {
+            $this->assertEquals([$expected::class, $expected->getMessage()], [$error::class, $error->getMessage()]);
+        }
+
+        $this->assertSame($before, $this->row());
+        $this->assertSame(['postgraduate', 'seminar'], $this->savedTypes());
     }
 }

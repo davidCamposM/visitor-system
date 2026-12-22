@@ -10,15 +10,13 @@ use App\Models\Visit;
  * entorno del nuevo responsable (Visit::visibleTo) y sale del anterior. Quién la registró
  * (created_by) y cuándo no cambian nunca.
  *
- * Recibe un responsable ya validado por ReassignVisitRequest (VisitPolicy@assign). Es una sola
- * columna en una sola consulta: no necesita transacción.
+ * Es una sola columna en una sola consulta: no necesita transacción.
  */
 class ReassignVisit
 {
     public function handle(Visit $visit, User $responsible): Visit
     {
-        $visit->responsible()->associate($responsible);
-        $visit->save();
+        $visit->assignTo($responsible)->save();
 
         return $visit;
     }

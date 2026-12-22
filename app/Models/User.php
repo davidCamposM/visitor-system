@@ -35,6 +35,15 @@ class User extends Authenticatable
     }
 
     /**
+     * Si se le pueden asignar visitas: una cuenta activa de docente o autoridad. Al desactivarla
+     * conserva las que tenía, pero no recibe más.
+     */
+    public function canReceiveVisits(): bool
+    {
+        return $this->is_active && $this->role->canHaveVisits();
+    }
+
+    /**
      * Visitas de las que la cuenta es responsable: su entorno propio, aunque las haya
      * registrado otra cuenta.
      *

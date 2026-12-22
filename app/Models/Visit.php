@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Domain\BrokenRule;
+use App\Domain\VisitData;
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
 use App\Enums\VisitorPosition;
@@ -9,7 +11,6 @@ use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use Carbon\CarbonInterface;
 use Database\Factories\VisitFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -22,24 +23,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * Visita de una persona a la Facultad (RF-04). Al eliminarla se conserva (eliminación recuperable).
  *
- * `created_by` y `deleted_by` no se llenan con los datos de un formulario: los asigna el sistema
- * a partir de la cuenta que registra o elimina la visita.
+ * No se llena con datos sueltos (Laravel lo impide si no se declara #[Fillable]): solo con fillFrom() y
+ * assignTo(), que cuidan las reglas. `created_by` y `deleted_by` los pone el caso de uso, con la cuenta
+ * que registra o elimina la visita.
  */
-#[Fillable([
-    'visitor_name',
-    'visitor_sex',
-    'visitor_email',
-    'starts_on',
-    'ends_on',
-    'postgraduate_program',
-    'origin_institution',
-    'visitor_position',
-    'visitor_position_other',
-    'purpose',
-    'country',
-    'location',
-    'responsible_id',
-])]
 class Visit extends Model
 {
     /** @use HasFactory<VisitFactory> */
@@ -60,6 +47,39 @@ class Visit extends Model
             // Vacío en las visitas registradas antes de pedirlo (17-12-2026).
             'visitor_position' => VisitorPosition::class,
         ];
+    }
+
+    /**
+     * Copia los datos a sus columnas, sin guardar. Los tipos van en su propia tabla (types()).
+     */
+    public function fillFrom(VisitData $data): static
+    {
+        return $this->forceFill([
+            'visitor_name' => $data->visitorName,
+            'visitor_sex' => $data->visitorSex,
+            'visitor_email' => $data->visitorEmail,
+            'starts_on' => $data->startsOn,
+            'ends_on' => $data->endsOn,
+            'postgraduate_program' => $data->postgraduateProgram,
+            'origin_institution' => $data->originInstitution,
+            'visitor_position' => $data->visitorPosition,
+            'visitor_position_other' => $data->visitorPositionOther,
+            'purpose' => $data->purpose,
+            'country' => $data->country,
+            'location' => $data->location,
+        ]);
+    }
+
+    /**
+     * Deja la visita a cargo de $responsible, sin guardar.
+     */
+    public function assignTo(User $responsible): static
+    {
+        if (! $responsible->canReceiveVisits()) {
+            throw new BrokenRule("La cuenta {$responsible->id} no puede recibir visitas.");
+        }
+
+        return $this->responsible()->associate($responsible);
     }
 
     /**
@@ -124,7 +144,7 @@ class Visit extends Model
     {
         return Attribute::get(fn () => $this->types
             ->sortBy('id')
-            ->map(fn (VisitType $type) => $type->code === 'postgraduate' && $this->postgraduate_program
+            ->map(fn (VisitType $type) => $type->isPostgraduate() && $this->postgraduate_program
                 ? "{$type->name} ({$this->postgraduate_program->label()})"
                 : $type->name)
             ->values()

@@ -2,10 +2,12 @@
 
 namespace App\Http\Requests;
 
+use App\Domain\VisitData;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Models\VisitType;
+use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -19,11 +21,6 @@ use Illuminate\Validation\Rule;
  */
 abstract class VisitRequest extends FormRequest
 {
-    /**
-     * Tipo que exige elegir un programa (RF-08).
-     */
-    private const POSTGRADUATE = 'postgraduate';
-
     /**
      * Las fechas llegan del calendario del navegador con este formato.
      */
@@ -55,7 +52,7 @@ abstract class VisitRequest extends FormRequest
                 Rule::when($this->isDate('starts_on'), 'after_or_equal:starts_on'),
             ],
             // Con "array", "in" revisa cada tipo marcado y el error queda en "types".
-            'types' => ['required', 'array', 'max:2', Rule::in(VisitType::query()->pluck('code'))],
+            'types' => ['required', 'array', 'max:'.VisitData::MAX_TYPES, Rule::in(VisitType::query()->pluck('code'))],
             // Sin Postgrado, el programa se descarta: sin JavaScript se ve siempre y un botón de
             // opción no se puede desmarcar, así que rechazarlo dejaría el formulario sin salida.
             'postgraduate_program' => [
@@ -80,9 +77,35 @@ abstract class VisitRequest extends FormRequest
         ];
     }
 
+    /**
+     * Los datos ya validados. Los que rules() descarta (el programa sin Postgrado, el cargo escrito
+     * sin "Otro") quedan vacíos.
+     */
+    public function visitData(): VisitData
+    {
+        $data = $this->validated();
+        $program = $data['postgraduate_program'] ?? null;
+
+        return new VisitData(
+            visitorName: $data['visitor_name'],
+            visitorSex: VisitorSex::from($data['visitor_sex']),
+            visitorEmail: $data['visitor_email'],
+            startsOn: CarbonImmutable::parse($data['starts_on']),
+            endsOn: CarbonImmutable::parse($data['ends_on']),
+            types: $data['types'],
+            postgraduateProgram: $program === null ? null : PostgraduateProgram::from($program),
+            originInstitution: $data['origin_institution'],
+            visitorPosition: VisitorPosition::from($data['visitor_position']),
+            visitorPositionOther: $data['visitor_position_other'] ?? null,
+            purpose: $data['purpose'],
+            country: $data['country'],
+            location: $data['location'],
+        );
+    }
+
     private function choosesPostgraduate(): bool
     {
-        return in_array(self::POSTGRADUATE, (array) $this->input('types', []), true);
+        return in_array(VisitData::POSTGRADUATE, (array) $this->input('types', []), true);
     }
 
     private function isDate(string $field): bool

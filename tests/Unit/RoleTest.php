@@ -39,6 +39,16 @@ class RoleTest extends TestCase
     }
 
     /**
+     * Solo docentes y autoridades tienen visitas a su cargo (decidido el 14-12-2026).
+     */
+    public function test_only_teachers_and_authorities_have_visits(): void
+    {
+        $this->assertTrue(Role::Teacher->canHaveVisits());
+        $this->assertTrue(Role::Authority->canHaveVisits());
+        $this->assertFalse(Role::Admin->canHaveVisits());
+    }
+
+    /**
      * El valor guardado en la base de datos no cambia aunque cambie la etiqueta.
      */
     public function test_each_role_is_stored_with_its_english_code(): void

@@ -139,7 +139,7 @@ class VisitController extends Controller
     public function store(StoreVisitRequest $request, CreateVisit $createVisit): RedirectResponse
     {
         $user = $request->user();
-        $visit = $createVisit->handle($user, $request->validated());
+        $visit = $createVisit->handle($user, $request->responsible(), $request->visitData());
 
         return redirect()
             ->route($this->listShowing($visit, $user))
@@ -182,7 +182,7 @@ class VisitController extends Controller
      */
     public function update(UpdateVisitRequest $request, Visit $visit, UpdateVisit $updateVisit): RedirectResponse
     {
-        $updateVisit->handle($visit, $request->validated());
+        $updateVisit->handle($visit, $request->visitData());
 
         return redirect()
             ->route('visits.show', $visit)

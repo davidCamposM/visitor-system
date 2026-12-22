@@ -2,36 +2,28 @@
 
 namespace App\Actions;
 
+use App\Domain\VisitData;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitType;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Registra una visita (RF-04): la visita y sus tipos (RF-08) se guardan juntos en una
- * transacción; si algo falla, no queda nada a medias.
+ * Registra una visita (RF-04) a cargo de $responsible. Quien la registra ($author) queda como creador.
  *
- * Recibe los datos ya validados por StoreVisitRequest, que también revisó que el responsable
- * esté permitido (RF-03). Quien registra queda como creador: ese dato no viene del formulario.
+ * La visita y sus tipos (RF-08) se guardan juntos en una transacción: si algo falla, no queda nada a
+ * medias. Si $author puede asignársela a $responsible (RF-03) lo decide antes VisitPolicy@assign.
  */
 class CreateVisit
 {
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    public function handle(User $author, array $data): Visit
+    public function handle(User $author, User $responsible, VisitData $data): Visit
     {
-        return DB::transaction(function () use ($author, $data) {
-            // Solo los campos de Visit::$fillable: created_by o deleted_by en los datos se ignoran.
-            $visit = new Visit(Arr::except($data, 'types'));
+        return DB::transaction(function () use ($author, $responsible, $data) {
+            $visit = (new Visit)->fillFrom($data)->assignTo($responsible);
             $visit->created_by = $author->id;
             $visit->save();
 
-            // Los tipos llegan por su código (estable), no por su id.
-            $visit->types()->attach(
-                VisitType::query()->whereIn('code', $data['types'])->pluck('id')
-            );
+            $visit->types()->attach(VisitType::idsOf($data->types));
 
             return $visit;
         });

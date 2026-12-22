@@ -38,6 +38,18 @@ enum Role: string
     }
 
     /**
+     * Si una cuenta con este rol tiene visitas a su cargo. El administrador nunca (decidido el
+     * 14-12-2026): gestiona las de los demás.
+     */
+    public function canHaveVisits(): bool
+    {
+        return match ($this) {
+            self::Teacher, self::Authority => true,
+            self::Admin => false,
+        };
+    }
+
+    /**
      * Roles a los que puede pasar una cuenta con este rol al editarla (decidido el 21-12-2026).
      * Docente y autoridad se intercambian (una autoridad deja el cargo y vuelve a ser docente). El
      * administrador es otro perfil: ninguna cuenta pasa a él ni sale de él. Si una persona necesita

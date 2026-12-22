@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitType;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -50,19 +51,32 @@ class VisitModelTest extends TestCase
     }
 
     /**
-     * Reasignación (Fase 2): la cuenta que registró la visita no cambia nunca, y la que la
-     * eliminó no se puede indicar desde los datos de un formulario.
+     * Una visita no se llena con datos sueltos: solo con los que ya cumplen las reglas (fillFrom) y con
+     * un responsable permitido (assignTo). Quién la registró o eliminó nunca viene de un formulario.
+     *
+     * @param  array<string, mixed>  $looseData
      */
-    public function test_creator_and_deleter_cannot_be_set_through_form_data(): void
+    #[DataProvider('looseData')]
+    public function test_a_visit_is_never_filled_with_loose_data(array $looseData): void
     {
         $visit = Visit::factory()->create();
-        $creatorId = $visit->created_by;
-        $other = User::factory()->create();
 
-        $visit->update(['created_by' => $other->id, 'deleted_by' => $other->id]);
+        $this->expectException(MassAssignmentException::class);
 
-        $this->assertSame($creatorId, $visit->fresh()->created_by);
-        $this->assertNull($visit->fresh()->deleted_by);
+        $visit->update($looseData);
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>}>
+     */
+    public static function looseData(): array
+    {
+        return [
+            'un dato del formulario' => [['ends_on' => '2020-01-01']],
+            'el responsable' => [['responsible_id' => 1]],
+            'quién la registró' => [['created_by' => 1]],
+            'quién la eliminó' => [['deleted_by' => 1]],
+        ];
     }
 
     /**
@@ -139,7 +153,7 @@ class VisitModelTest extends TestCase
     #[DataProvider('periods')]
     public function test_dates_are_written_for_reading(string $startsOn, string $endsOn, string $expected): void
     {
-        $this->assertSame($expected, (new Visit(['starts_on' => $startsOn, 'ends_on' => $endsOn]))->period_label);
+        $this->assertSame($expected, (new Visit)->forceFill(['starts_on' => $startsOn, 'ends_on' => $endsOn])->period_label);
     }
 
     /**

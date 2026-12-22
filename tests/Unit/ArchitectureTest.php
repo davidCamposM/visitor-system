@@ -10,8 +10,8 @@ use Tests\Support\SourceCode;
  * Arquitectura de app/: de qué puede depender cada carpeta y qué no puede hacer. Si un cambio rompe
  * una regla, la prueba falla y dice en qué archivo.
  *
- * El núcleo (Enums, Models, Policies y Actions) tiene las reglas del sistema y no conoce la web
- * (Http) ni la consola (Console): son ellas las que lo usan a él.
+ * El núcleo (CORE) tiene las reglas del sistema y no conoce la web (Http) ni la consola (Console): son
+ * ellas las que lo usan a él. Sus reglas puras (Domain y Enums) tampoco conocen la base de datos.
  */
 class ArchitectureTest extends TestCase
 {
@@ -19,29 +19,39 @@ class ArchitectureTest extends TestCase
      * Carpetas de app/ y de cuáles puede depender cada una.
      */
     private const LAYERS = [
-        'Actions' => ['Enums', 'Models'],
+        'Actions' => ['Domain', 'Enums', 'Models'],
         'Console' => ['Actions', 'Enums', 'Models'],
+        'Domain' => ['Enums'],
         'Enums' => [],
-        'Http' => ['Actions', 'Enums', 'Models'],
-        'Models' => ['Enums'],
+        'Http' => ['Actions', 'Domain', 'Enums', 'Models'],
+        'Models' => ['Domain', 'Enums'],
         'Policies' => ['Enums', 'Models'],
-        'Providers' => ['Actions', 'Console', 'Enums', 'Http', 'Models', 'Policies'],
+        'Providers' => ['Actions', 'Console', 'Domain', 'Enums', 'Http', 'Models', 'Policies'],
     ];
 
-    private const CORE = ['app/Actions', 'app/Enums', 'app/Models', 'app/Policies'];
+    /**
+     * Carpetas del núcleo y lo único ajeno que puede usar cada una. Lo demás (web, sesión, archivos,
+     * Excel) lo usa quien llama al núcleo.
+     */
+    private const CORE = [
+        'app/Actions' => self::DATABASE,
+        'app/Domain' => self::DATES,
+        'app/Enums' => self::DATES,
+        'app/Models' => self::DATABASE,
+        'app/Policies' => self::DATABASE,
+    ];
+
+    private const DATES = ['App\\', 'Carbon\\'];
 
     /**
-     * Lo único ajeno que puede usar el núcleo: la base de datos de Laravel, las respuestas de permisos
-     * y las fechas. Lo demás (web, sesión, archivos, Excel) lo usa quien llama al núcleo.
+     * La base de datos de Laravel y las respuestas de permisos, además de las fechas.
      */
-    private const CORE_LIBRARIES = [
-        'App\\',
-        'Carbon\\',
+    private const DATABASE = [
+        ...self::DATES,
         'Database\\Factories\\',
         'Illuminate\\Auth\\Access\\Response',
         'Illuminate\\Database\\',
         'Illuminate\\Foundation\\Auth\\User',
-        'Illuminate\\Support\\Arr',
         'Illuminate\\Support\\Facades\\DB',
     ];
 
@@ -233,9 +243,11 @@ class ArchitectureTest extends TestCase
     {
         $broken = [];
 
-        foreach ($this->code->files(...self::CORE) as $path) {
+        foreach ($this->code->files(...array_keys(self::CORE)) as $path) {
+            $libraries = self::CORE[implode('/', array_slice(explode('/', $path), 0, 2))];
+
             foreach ($this->code->dependencies($path) as $class) {
-                if (! array_any(self::CORE_LIBRARIES, fn (string $library) => str_starts_with($class, $library))) {
+                if (! array_any($libraries, fn (string $library) => str_starts_with($class, $library))) {
                     // De una librería externa basta su nombre: OpenSpout son varias clases.
                     $broken[] = "{$path}: ".(str_starts_with($class, 'Illuminate\\') ? $class : strtok($class, '\\'));
                 }
