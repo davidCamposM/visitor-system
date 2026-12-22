@@ -62,6 +62,9 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
   el sistema podía quedar sin ninguno, y nadie habría podido volver a administrarlo.
 
 #### Seguridad
+- El Excel se arma en una carpeta temporal que solo lee la cuenta del sistema, y esa carpeta se borra
+  siempre. Antes, si el archivo no se podía armar (por ejemplo, sin la extensión `zip`), quedaba una
+  copia de los datos de las visitas, que otras cuentas del mismo servidor podían leer.
 - `league/commonmark` 2.11.1 corrige un aviso publicado el 22-12-2026: un texto en formato Markdown
   podía agotar la memoria. Es una librería que trae Laravel; el sistema no procesa Markdown, así que no
   estaba expuesto.

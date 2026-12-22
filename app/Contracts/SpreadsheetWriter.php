@@ -14,7 +14,8 @@ interface SpreadsheetWriter
 {
     /**
      * Crea un archivo temporal con una hoja y devuelve su ruta. Lo borra quien lo pide, después de usarlo;
-     * si algo falla, no queda ningún archivo y la falla se informa tal cual.
+     * si algo falla, no queda ningún dato y la falla se informa tal cual. Tampoco mientras se arma lo
+     * puede leer otra cuenta del servidor: tiene datos personales.
      *
      * - Los encabezados quedan a la vista al bajar por la hoja y tienen filtros.
      * - Las filas se escriben a medida que llegan: pueden ser miles y nunca están todas en la memoria.

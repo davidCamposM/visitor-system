@@ -7,12 +7,15 @@ use App\Contracts\SpreadsheetWriter;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use FilesystemIterator;
+use Illuminate\Filesystem\Filesystem;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
 use SplFileInfo;
 use Tests\Feature\Export\Concerns\ReadsExcelFiles;
+use Throwable;
+use ValueError;
 
 /**
  * El contrato SpreadsheetWriter: qué debe cumplir quien escriba los archivos Excel del sistema. No usa
@@ -39,8 +42,7 @@ class SpreadsheetWriterTest extends TestCase
 
     protected function tearDown(): void
     {
-        array_map(unlink(...), glob("{$this->folder}/*"));
-        rmdir($this->folder);
+        (new Filesystem)->deleteDirectory($this->folder);
 
         parent::tearDown();
     }
@@ -172,6 +174,45 @@ class SpreadsheetWriterTest extends TestCase
         $this->assertSame([], $this->filesLeft());
     }
 
+    /**
+     * Los datos de las visitas pasan por la carpeta temporal, que comparten todas las cuentas del
+     * servidor: tampoco se pueden leer mientras se arma el archivo.
+     */
+    public function test_nobody_else_can_read_it_while_it_is_written(): void
+    {
+        $this->write((function () {
+            yield ['Rosa', 'a', 'b'];
+            $this->assertGreaterThan(0, $this->bytesWritten());
+
+            foreach ($this->filesLeft() as $file) {
+                $this->assertSame(0, fileperms($file) & 0077, basename($file));
+            }
+        })());
+    }
+
+    /**
+     * Si no se puede comprimir (por ejemplo, el servidor no tiene la extensión zip), la falla se
+     * informa y tampoco quedan las partes con los datos. Aquí se impide poniendo una carpeta donde va
+     * el archivo comprimido.
+     */
+    public function test_if_it_cannot_be_compressed_the_data_is_not_left_behind(): void
+    {
+        $failure = null;
+
+        try {
+            $this->write((function () {
+                yield ['Rosa', 'a', 'b'];
+                $parts = array_filter($this->everything(), fn (SplFileInfo $file) => str_starts_with($file->getFilename(), 'xlsx'));
+                $this->assertCount(1, $parts, 'La carpeta en que la librería arma el archivo.');
+                mkdir(current($parts)->getPathname().'.zip');
+            })());
+        } catch (Throwable $failure) {
+        }
+
+        $this->assertInstanceOf(ValueError::class, $failure);
+        $this->assertSame([], $this->filesLeft());
+    }
+
     private function writer(): SpreadsheetWriter
     {
         return new OpenSpoutWriter($this->folder);
@@ -195,8 +236,19 @@ class SpreadsheetWriterTest extends TestCase
 
     private function bytesWritten(): int
     {
-        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->folder, FilesystemIterator::SKIP_DOTS));
+        return array_sum(array_map(fn (SplFileInfo $file) => $file->isFile() ? $file->getSize() : 0, $this->everything()));
+    }
 
-        return array_sum(array_map(fn (SplFileInfo $file) => $file->getSize(), iterator_to_array($files)));
+    /**
+     * Los archivos y carpetas, también los que están dentro de otra.
+     *
+     * @return array<string, SplFileInfo>
+     */
+    private function everything(): array
+    {
+        return iterator_to_array(new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($this->folder, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::SELF_FIRST,
+        ));
     }
 }

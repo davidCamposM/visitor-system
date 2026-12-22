@@ -4,6 +4,7 @@ namespace App\Adapters;
 
 use App\Contracts\SpreadsheetWriter;
 use Carbon\CarbonInterface;
+use Illuminate\Filesystem\Filesystem;
 use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
@@ -36,13 +37,20 @@ class OpenSpoutWriter implements SpreadsheetWriter
     public function write(string $sheet, array $columns, iterable $rows): string
     {
         $path = tempnam($this->folder, 'excel-') ?: throw new RuntimeException('No se pudo crear el archivo temporal.');
+        $parts = "{$path}-partes";
 
         try {
-            $this->fill($path, $sheet, $columns, $rows);
+            // OpenSpout escribe los datos en archivos sueltos, que cualquier cuenta del servidor podría
+            // leer, y si no logra comprimirlos los deja ahí: van en una carpeta cerrada, que se borra siempre.
+            mkdir($parts, 0700) ?: throw new RuntimeException('No se pudo crear la carpeta temporal.');
+
+            $this->fill($path, $parts, $sheet, $columns, $rows);
         } catch (Throwable $error) {
             unlink($path);
 
             throw $error;
+        } finally {
+            (new Filesystem)->deleteDirectory($parts);
         }
 
         return $path;
@@ -52,14 +60,14 @@ class OpenSpoutWriter implements SpreadsheetWriter
      * @param  non-empty-array<string, int>  $columns
      * @param  iterable<list<string|CarbonInterface>>  $rows
      */
-    private function fill(string $path, string $sheetName, array $columns, iterable $rows): void
+    private function fill(string $path, string $parts, string $sheetName, array $columns, iterable $rows): void
     {
         // Letra de Excel por defecto en todas las celdas, también en las que tienen estilo propio.
         $base = new Style(fontName: 'Calibri', fontSize: 11);
         $heading = $base->withFontBold(true)->withFontColor(self::HEADING_COLOR)->withBackgroundColor(self::HEADING_BACKGROUND);
         $date = $base->withFormat(self::DATE_FORMAT);
 
-        $options = new Options(FALLBACK_STYLE: $base, tempFolder: $this->folder);
+        $options = new Options(FALLBACK_STYLE: $base, tempFolder: $parts);
         foreach (array_values($columns) as $index => $width) {
             $options->setColumnWidth($width, $index + 1);
         }
@@ -67,20 +75,17 @@ class OpenSpoutWriter implements SpreadsheetWriter
         $writer = new Writer($options);
         $writer->openToFile($path);
 
-        try {
-            $sheet = $writer->getCurrentSheet();
-            $sheet->setName($sheetName);
-            $sheet->setSheetView((new SheetView)->withFreezeRow(2));
-            $writer->addRow($this->row(array_keys($columns), $heading));
+        $sheet = $writer->getCurrentSheet();
+        $sheet->setName($sheetName);
+        $sheet->setSheetView((new SheetView)->withFreezeRow(2));
+        $writer->addRow($this->row(array_keys($columns), $heading));
 
-            foreach ($rows as $row) {
-                $writer->addRow($this->row($row, dateStyle: $date));
-            }
-
-            $sheet->setAutoFilter(new AutoFilter(0, 1, count($columns) - 1, $writer->getWrittenRowCount()));
-        } finally {
-            $writer->close();
+        foreach ($rows as $row) {
+            $writer->addRow($this->row($row, dateStyle: $date));
         }
+
+        $sheet->setAutoFilter(new AutoFilter(0, 1, count($columns) - 1, $writer->getWrittenRowCount()));
+        $writer->close();
     }
 
     /**
