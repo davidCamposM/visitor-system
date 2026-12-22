@@ -295,7 +295,8 @@ class ArchitectureTest extends TestCase
                     continue;
                 }
 
-                $onObject = $tokens[$i - 1]->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR]);
+                // $this->cache->increment() cuenta en la caché: no cambia los datos del sistema.
+                $onObject = $tokens[$i - 1]->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR]) && $tokens[$i - 2]->text !== 'cache';
                 $onModel = $tokens[$i - 1]->is(T_DOUBLE_COLON)
                     && in_array("App\\Models\\{$tokens[$i - 2]->text}", $this->code->dependencies($path), true);
 

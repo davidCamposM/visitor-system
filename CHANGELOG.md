@@ -67,6 +67,18 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
   correo.
 
 #### Cambiado
+- El límite de 5 intentos de ingreso es por cuenta, vengan de donde vengan (RNF-01). Antes se contaba por
+  cuenta y dirección de internet a la vez, y se podía esquivar cambiando de dirección o enviando muchos
+  intentos en el mismo instante.
+  - Tras 5 intentos fallidos se espera 1 minuto; tras 15 en una hora, hasta que se complete la hora; tras 50 en
+    un día, hasta el día siguiente. Nunca es para siempre.
+  - La página avisa cuando quedan 2 intentos, y dice cuánto hay que esperar.
+  - El navegador donde una persona ya entró lleva su propia cuenta de intentos, durante 180 días: nadie la deja
+    fuera fallando a propósito en otro lugar. Usa una cookie cifrada, `known_browser`, que no sirve para entrar.
+  - Desde una misma dirección se aceptan 30 fallas en 10 minutos, sumando todas las cuentas. Los navegadores
+    conocidos siguen entrando.
+  - Una contraseña nueva puesta por la administración termina la espera.
+  - Cada espera queda anotada en el registro del sistema, sin el correo escrito ni la contraseña.
 - La cookie de la sesión y la de los formularios se ajustan solas a la dirección del sistema: con
   `https`, solo viajan cifradas, y con el sistema en una subcarpeta (`/visitas`), solo se envían a
   esa subcarpeta y no a los demás sitios del mismo dominio. El `.env` ya no necesita
