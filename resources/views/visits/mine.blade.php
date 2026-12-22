@@ -2,9 +2,9 @@
     "Mis visitas" (RF-04, Fase 2): la pantalla principal de docentes y autoridades. Muestra su
     entorno propio, es decir, las visitas en las que figuran como responsables.
 --}}
-<x-layouts.app title="Mis visitas">
+<x-layouts.app :title="$list->label()">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h1 class="text-3xl font-bold text-ink">Mis visitas</h1>
+        <h1 class="text-3xl font-bold text-ink">{{ $list->label() }}</h1>
 
         {{-- RF-04: el botón "Registrar visita" abre el formulario. --}}
         @can('create', App\Models\Visit::class)

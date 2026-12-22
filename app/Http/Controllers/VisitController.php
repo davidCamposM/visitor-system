@@ -4,104 +4,28 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateVisit;
 use App\Actions\DeleteVisit;
-use App\Actions\ExportVisits;
 use App\Actions\UpdateVisit;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use App\Http\Controllers\Concerns\ListsResponsibles;
-use App\Http\Controllers\Concerns\PaginatesVisits;
 use App\Http\Requests\StoreVisitRequest;
 use App\Http\Requests\UpdateVisitRequest;
-use App\Http\Requests\VisitFilterRequest;
-use App\Models\User;
+use App\Http\VisitList;
 use App\Models\Visit;
 use App\Models\VisitType;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\File;
 use Illuminate\View\View;
-use RuntimeException;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Throwable;
 
 /**
- * Visitas académicas (RF-03 a RF-08). Los permisos se declaran en las rutas (VisitPolicy).
+ * Registrar, ver, editar y eliminar una visita (RF-03 a RF-08). Los permisos se declaran en las rutas
+ * (VisitPolicy).
  */
 class VisitController extends Controller
 {
-    use ListsResponsibles, PaginatesVisits;
-
-    /**
-     * Tipo de archivo de Excel (.xlsx), para que el navegador lo reconozca.
-     */
-    private const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-
-    /**
-     * Nombre de cada listado, para el enlace "Volver a …" del detalle.
-     */
-    private const LIST_NAMES = [
-        'visits.mine' => 'Mis visitas',
-        'visits.teachers' => 'Visitas de docentes',
-        'admin.visits.index' => 'Todas las visitas',
-    ];
-
-    /**
-     * "Mis visitas" (RF-04, Fase 2): el entorno propio, es decir, las visitas en las que la
-     * persona es responsable, también las que registró otra cuenta. Se filtra por fechas (RF-09).
-     */
-    public function mine(VisitFilterRequest $request): View
-    {
-        // La misma consulta que la exportación (RF-10): Visit::ownedBy.
-        $query = Visit::query()->ownedBy($request->user());
-
-        return view('visits.mine', ['visits' => $this->listPage($query, $request), 'filter' => $request]);
-    }
-
-    /**
-     * Descarga "Mis visitas" en Excel (RF-10): las visitas del listado, con los filtros de fechas de
-     * la dirección (RF-09) o todas.
-     */
-    public function export(VisitFilterRequest $request, ExportVisits $exportVisits): BinaryFileResponse|RedirectResponse
-    {
-        return $this->download($request, $exportVisits, Visit::query()->ownedBy($request->user()), 'visits.mine', 'mis-visitas');
-    }
-
-    /**
-     * "Visitas de docentes" (Fase 2): para las autoridades, las visitas a cargo de cualquier
-     * docente según su rol actual, también las de cuentas desactivadas. Las propias de la
-     * autoridad están en "Mis visitas". Se filtra por fechas (RF-09).
-     */
-    public function teachers(VisitFilterRequest $request): View
-    {
-        // La misma consulta que su exportación (RF-10): Visit::ofTeachersFor.
-        $query = Visit::query()->ofTeachersFor($request->user());
-
-        return view('visits.teachers', ['visits' => $this->listPage($query, $request, with: ['responsible']), 'filter' => $request]);
-    }
-
-    /**
-     * Descarga "Visitas de docentes" en Excel (RF-10, cambio pedido el 19-12-2026): las visitas del
-     * listado, con los filtros de fechas de la dirección (RF-09) o todas.
-     */
-    public function exportTeachers(VisitFilterRequest $request, ExportVisits $exportVisits): BinaryFileResponse|RedirectResponse
-    {
-        return $this->download($request, $exportVisits, Visit::query()->ofTeachersFor($request->user()), 'visits.teachers', 'visitas-de-docentes');
-    }
-
-    /**
-     * "Todas las visitas" (Fase 2, Administración): para el administrador, todas las visitas, sea
-     * quien sea su responsable. Se filtra por fechas (RF-09).
-     */
-    public function all(VisitFilterRequest $request): View
-    {
-        $query = Visit::query()->visibleTo($request->user());
-
-        return view('visits.all', ['visits' => $this->listPage($query, $request, with: ['responsible']), 'filter' => $request]);
-    }
+    use ListsResponsibles;
 
     /**
      * Formulario "Registrar visita" (RF-04).
@@ -134,7 +58,7 @@ class VisitController extends Controller
         $visit = $createVisit->handle($user, $request->responsible(), $request->visitData());
 
         return redirect()
-            ->route($this->listShowing($visit, $user))
+            ->route(VisitList::showing($visit, $user))
             ->with('status', "Visita registrada: {$visit->visitor_name} ({$visit->status->label()}).");
     }
 
@@ -144,13 +68,13 @@ class VisitController extends Controller
      */
     public function show(Request $request, Visit $visit): View
     {
-        $list = $this->listShowing($visit, $request->user());
+        $list = VisitList::showing($visit, $request->user());
 
         return view('visits.show', [
             'visit' => $visit->load(['types', 'responsible', 'creator']),
             // "Volver" lleva al listado donde la persona ve esta visita.
             'backUrl' => route($list),
-            'backLabel' => self::LIST_NAMES[$list],
+            'backLabel' => $list->label(),
         ]);
     }
 
@@ -200,7 +124,7 @@ class VisitController extends Controller
         $deleteVisit->handle($user, $visit);
 
         return redirect()
-            ->route($this->listShowing($visit, $user))
+            ->route(VisitList::showing($visit, $user))
             ->with('status', "Visita eliminada: {$visit->visitor_name}.");
     }
 
@@ -220,74 +144,5 @@ class VisitController extends Controller
             'programs' => PostgraduateProgram::cases(),
             'positions' => VisitorPosition::cases(),
         ];
-    }
-
-    /**
-     * Una página de un listado, en el orden de Visit::listOrder. Los tipos, y lo que pida $with
-     * (por ejemplo, el responsable), se cargan en una sola consulta para toda la página, no uno
-     * por visita.
-     *
-     * Se aplican los filtros de fechas, y los enlaces de las páginas los conservan (RF-09).
-     *
-     * @param  Builder<Visit>  $query
-     * @param  list<string>  $with
-     * @return LengthAwarePaginator<int, Visit>
-     */
-    private function listPage(Builder $query, VisitFilterRequest $filter, array $with = []): LengthAwarePaginator
-    {
-        $visits = $query->overlapping($filter->range())->with(['types', ...$with])->listOrder();
-
-        return $this->page($visits)->withQueryString();
-    }
-
-    /**
-     * El Excel de un listado (RF-10): sus visitas ($visits), con los filtros de fechas de la
-     * dirección o todas. El archivo se arma en la carpeta temporal y se borra al enviarlo; como
-     * tiene datos personales, no se guarda en ninguna caché.
-     *
-     * Unas fechas que no sirven no se ignoran (se descargaría otra cosa que la pedida): se vuelve al
-     * listado ($list) con esas fechas, que muestra el error.
-     *
-     * @param  Builder<Visit>  $visits
-     */
-    private function download(VisitFilterRequest $filter, ExportVisits $exportVisits, Builder $visits, string $list, string $name): BinaryFileResponse|RedirectResponse
-    {
-        if ($filter->isWrong()) {
-            return redirect()->route($list, $filter->dates());
-        }
-
-        $range = $filter->range();
-
-        $path = tempnam(sys_get_temp_dir(), "{$name}-") ?: throw new RuntimeException('No se pudo crear el archivo temporal.');
-
-        try {
-            $exportVisits->handle($visits, $path, $range);
-        } catch (Throwable $error) {
-            File::delete($path);
-
-            throw $error;
-        }
-
-        // El nombre dice el período o, si son todas, el día de la descarga.
-        $fileName = "{$name}-".($range->fileLabel() ?? now()->toDateString()).'.xlsx';
-        $response = response()->download($path, $fileName, ['Content-Type' => self::XLSX])->deleteFileAfterSend();
-        $response->headers->set('Cache-Control', 'no-store, private');
-
-        return $response;
-    }
-
-    /**
-     * Ruta del listado donde la cuenta ve la visita: tras registrarla o eliminarla se vuelve ahí, y
-     * el detalle enlaza a él.
-     */
-    private function listShowing(Visit $visit, User $user): string
-    {
-        return match (true) {
-            $user->can('viewAll', Visit::class) => 'admin.visits.index',
-            $visit->responsible()->is($user) => 'visits.mine',
-            // Si no, es una autoridad ante la visita de un docente: VisitPolicy no permite otra
-            // cosa, ni al asignar al registrar (assign) ni al consultar (view).
-            default => 'visits.teachers',
-        };
     }
 }

@@ -2,9 +2,9 @@
     "Todas las visitas" (Fase 2, Administración): la pantalla principal del administrador, que ve
     todas las visitas, sea quien sea su responsable.
 --}}
-<x-layouts.app title="Todas las visitas">
+<x-layouts.app :title="$list->label()">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h1 class="text-3xl font-bold text-ink">Todas las visitas</h1>
+        <h1 class="text-3xl font-bold text-ink">{{ $list->label() }}</h1>
 
         {{-- RF-04: el botón "Registrar visita" abre el formulario. --}}
         @can('create', App\Models\Visit::class)

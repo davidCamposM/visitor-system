@@ -8,6 +8,8 @@ use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\DeletedVisitController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\VisitController;
+use App\Http\Controllers\VisitExportController;
+use App\Http\Controllers\VisitListController;
 use App\Http\Controllers\VisitResponsibleController;
 use App\Models\User;
 use App\Models\Visit;
@@ -39,23 +41,23 @@ Route::middleware('auth')->group(function () {
 
     // Visitas (RF-03 a RF-08). Como en la administración, cada ruta declara su permiso
     // (VisitPolicy) con ->can().
-    Route::get('mis-visitas', [VisitController::class, 'mine'])
+    Route::get('mis-visitas', [VisitListController::class, 'mine'])
         ->name('visits.mine')
         ->can('viewOwn', Visit::class);
 
     // "Mis visitas" en Excel (RF-10), con los filtros de fechas de la dirección o sin ellos.
     // Docentes y autoridades; el administrador no, en la versión 1 (VisitPolicy@export).
-    Route::get('mis-visitas/excel', [VisitController::class, 'export'])
+    Route::get('mis-visitas/excel', [VisitExportController::class, 'mine'])
         ->name('visits.export')
         ->can('export', Visit::class);
 
-    Route::get('visitas-de-docentes', [VisitController::class, 'teachers'])
+    Route::get('visitas-de-docentes', [VisitListController::class, 'teachers'])
         ->name('visits.teachers')
         ->can('viewTeachers', Visit::class);
 
     // "Visitas de docentes" en Excel (RF-10, cambio pedido el 19-12-2026): solo las autoridades
     // (VisitPolicy@exportTeachers).
-    Route::get('visitas-de-docentes/excel', [VisitController::class, 'exportTeachers'])
+    Route::get('visitas-de-docentes/excel', [VisitExportController::class, 'teachers'])
         ->name('visits.teachers.export')
         ->can('exportTeachers', Visit::class);
 
@@ -119,7 +121,7 @@ Route::middleware('auth')->group(function () {
     // ->can(): si la Policy lo niega, Laravel responde 403 antes de llegar al controlador.
     Route::prefix('admin')->name('admin.')->group(function () {
         // "Todas las visitas".
-        Route::get('visitas', [VisitController::class, 'all'])
+        Route::get('visitas', [VisitListController::class, 'all'])
             ->name('visits.index')
             ->can('viewAll', Visit::class);
 

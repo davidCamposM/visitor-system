@@ -2,9 +2,9 @@
     "Visitas de docentes" (Fase 2): las autoridades ven las visitas a cargo de todos los docentes.
     Sus propias visitas están en "Mis visitas".
 --}}
-<x-layouts.app title="Visitas de docentes">
+<x-layouts.app :title="$list->label()">
     <div class="flex flex-wrap items-center justify-between gap-4">
-        <h1 class="text-3xl font-bold text-ink">Visitas de docentes</h1>
+        <h1 class="text-3xl font-bold text-ink">{{ $list->label() }}</h1>
 
         {{-- RF-04: el botón "Registrar visita" abre el formulario. --}}
         @can('create', App\Models\Visit::class)

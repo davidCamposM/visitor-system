@@ -204,6 +204,18 @@ class DownloadMyVisitsTest extends TestCase
     }
 
     /**
+     * El navegador sabe que es un Excel porque el sistema se lo dice, no porque el servidor lo adivine
+     * por el contenido, que depende de cada servidor.
+     */
+    public function test_the_file_type_is_declared_and_not_guessed(): void
+    {
+        $this->mock(ExportVisits::class, fn (MockInterface $mock) => $mock->shouldReceive('handle')->once()
+            ->andReturnUsing(fn (Builder $visits, string $path) => file_put_contents($path, 'texto')));
+
+        $this->actingAs($this->ana)->get('/mis-visitas/excel')->assertOk()->assertHeader('Content-Type', self::XLSX);
+    }
+
+    /**
      * El archivo tiene datos personales: ni el navegador ni un servidor intermedio lo guardan.
      */
     public function test_the_file_is_not_kept_in_any_cache(): void
