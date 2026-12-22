@@ -171,17 +171,17 @@ class VisitModelTest extends TestCase
     }
 
     /**
-     * RF-08: los tipos en el orden del catálogo, con el programa junto a Postgrado.
+     * RF-08: los tipos en el orden del catálogo, con el programa junto a Postgrado si se eligió uno.
      */
     public function test_types_are_written_in_catalog_order_with_the_program(): void
     {
         $postgraduate = Visit::factory()
             ->ofTypes('seminar', 'postgraduate')
             ->create(['postgraduate_program' => PostgraduateProgram::Both]);
-        $other = Visit::factory()->ofTypes('other', 'undergraduate')->create();
+        $withoutProgram = Visit::factory()->ofTypes('postgraduate', 'undergraduate')->create(['postgraduate_program' => null]);
 
         $this->assertSame(['Postgrado (Ambos programas)', 'Seminario'], $postgraduate->type_labels);
-        $this->assertSame(['Pregrado', 'Otros'], $other->type_labels);
+        $this->assertSame(['Pregrado', 'Postgrado'], $withoutProgram->type_labels);
     }
 
     /**

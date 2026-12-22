@@ -53,11 +53,11 @@ abstract class VisitRequest extends FormRequest
             ],
             // Con "array", "in" revisa cada tipo marcado y el error queda en "types".
             'types' => ['required', 'array', 'max:'.VisitData::MAX_TYPES, Rule::in(VisitType::query()->pluck('code'))],
-            // Sin Postgrado, el programa se descarta: sin JavaScript se ve siempre y un botón de
-            // opción no se puede desmarcar, así que rechazarlo dejaría el formulario sin salida.
+            // Opcional (pedido el 22-12-2026). Sin Postgrado se descarta en vez de rechazarlo: sin
+            // JavaScript se ve siempre.
             'postgraduate_program' => [
                 Rule::excludeIf(! $this->choosesPostgraduate()),
-                'required',
+                'nullable',
                 Rule::in(PostgraduateProgram::cases()),
             ],
             'origin_institution' => ['required', 'string', 'max:255'],
@@ -78,8 +78,8 @@ abstract class VisitRequest extends FormRequest
     }
 
     /**
-     * Los datos ya validados. Los que rules() descarta (el programa sin Postgrado, el cargo escrito
-     * sin "Otro") quedan vacíos.
+     * Los datos ya validados. Quedan vacíos el programa que no se eligió y lo que rules() descarta (el
+     * programa sin Postgrado, el cargo escrito sin "Otro").
      */
     public function visitData(): VisitData
     {

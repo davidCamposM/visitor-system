@@ -135,7 +135,7 @@ class Visit extends Model
     }
 
     /**
-     * Tipos para leer (RF-08), en el orden del catálogo y con el programa junto a Postgrado:
+     * Tipos para leer (RF-08), en el orden del catálogo y con el programa, si se eligió, junto a Postgrado:
      * ["Postgrado (Magíster)", "Seminario"]. Conviene cargar antes los tipos con `with('types')`.
      *
      * @return Attribute<list<string>, never>

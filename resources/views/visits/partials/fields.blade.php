@@ -114,21 +114,25 @@
                         class="mt-2 ml-3 border-l-2 border-navy-soft py-1 pl-5"
                         aria-describedby="postgraduate-program-hint{{ $errors->has('postgraduate_program') ? ' postgraduate_program-error' : '' }}"
                     >
-                        <legend class="font-bold text-ink">Programa</legend>
+                        <legend class="font-bold text-ink">Programa (opcional)</legend>
                         <p id="postgraduate-program-hint" class="mt-0.5 text-sm text-muted">
                             Solo para Postgrado. Cuenta como un solo tipo, aunque elijas ambos programas.
                         </p>
 
+                        {{--
+                            La primera opción es no elegir ninguno (pedido el 22-12-2026): un botón de opción
+                            no se puede desmarcar, y así se corrige un programa elegido por error.
+                        --}}
                         <div class="mt-2 flex flex-wrap gap-2">
-                            @foreach ($programs as $program)
+                            @foreach ([null, ...$programs] as $program)
                                 <label class="{{ $optionClasses }}">
                                     <input
                                         type="radio"
                                         name="postgraduate_program"
-                                        value="{{ $program->value }}" @checked($checkedProgram === $program->value)
+                                        value="{{ $program?->value }}" @checked($checkedProgram === $program?->value)
                                         class="{{ $inputClasses }}"
                                     >
-                                    <span>{{ $program->label() }}</span>
+                                    <span>{{ $program?->label() ?? 'Sin especificar' }}</span>
                                 </label>
                             @endforeach
                         </div>

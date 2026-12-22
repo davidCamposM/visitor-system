@@ -32,6 +32,7 @@ class VisitTablesTest extends TestCase
         'database/migrations/2026_12_15_155540_add_list_order_index_to_visits_table.php',
         'database/migrations/2026_12_17_120000_add_visitor_position_to_visits_table.php',
         'database/migrations/2026_12_18_120000_add_visitor_position_other_to_visits_table.php',
+        'database/migrations/2026_12_22_120000_remove_other_from_visit_types.php',
     ];
 
     /**
@@ -58,7 +59,8 @@ class VisitTablesTest extends TestCase
     }
 
     /**
-     * RF-08: el programa (Magíster, Doctorado o Ambos) solo se llena en visitas de Postgrado.
+     * RF-08: el programa (Magíster, Doctorado o Ambos) solo se llena en visitas de Postgrado, y es
+     * opcional (pedido el 22-12-2026).
      */
     public function test_postgraduate_program_is_optional(): void
     {
@@ -164,7 +166,7 @@ class VisitTablesTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "La tabla {$table} debió volver a crearse.");
         }
 
-        $this->assertSame(4, DB::table('visit_types')->count(), 'El catálogo debió volver a cargarse.');
+        $this->assertSame(3, DB::table('visit_types')->count(), 'El catálogo debió volver a cargarse.');
     }
 
     /**

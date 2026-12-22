@@ -43,7 +43,7 @@ class EditVisitTest extends TestCase
             'visitor_email' => 'rosa.contreras@example.com',
             'starts_on' => '2027-01-11',
             'ends_on' => '2027-01-15',
-            'types' => ['postgraduate', 'other'],
+            'types' => ['undergraduate', 'postgraduate'],
             'postgraduate_program' => 'both',
             'origin_institution' => 'Universidad de Concepción',
             'visitor_position' => 'businessperson',
@@ -245,7 +245,7 @@ class EditVisitTest extends TestCase
             'country' => 'Perú',
             'location' => 'Laboratorio',
         ]);
-        $this->assertEqualsCanonicalizing(['postgraduate', 'other'], $visit->fresh()->types->pluck('code')->all());
+        $this->assertEqualsCanonicalizing(['undergraduate', 'postgraduate'], $visit->fresh()->types->pluck('code')->all());
 
         $this->assertSame('Visita actualizada: Rosa Contreras Pérez (Próxima).', $this->confirmation($ana, $visit));
         $this->assertNull($this->confirmation($ana, $visit), 'La confirmación se muestra una sola vez.');
@@ -291,6 +291,24 @@ class EditVisitTest extends TestCase
     }
 
     /**
+     * El programa es opcional (pedido el 22-12-2026): se puede quitar sin quitar Postgrado, y al volver
+     * a editar aparece marcado "Sin especificar".
+     */
+    public function test_the_program_can_be_removed_keeping_postgraduate(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        $visit = $this->storedVisit($ana);
+
+        $this->submit($ana, $visit, $this->validData(['types' => ['postgraduate'], 'postgraduate_program' => '']))
+            ->assertSessionHasNoErrors();
+
+        $visit->refresh();
+        $this->assertSame(['postgraduate'], $visit->types->pluck('code')->all());
+        $this->assertNull($visit->postgraduate_program);
+        $this->assertSame([''], $this->checked($this->form($ana, $visit), 'postgraduate_program'));
+    }
+
+    /**
      * Con un dato inválido, se vuelve al formulario con el error y la visita queda igual.
      *
      * @param  array<string, mixed>  $changes
@@ -319,8 +337,8 @@ class EditVisitTest extends TestCase
             'sin nombre' => [['visitor_name' => ''], 'visitor_name'],
             'correo inválido' => [['visitor_email' => 'rosa'], 'visitor_email'],
             'Hasta antes de Desde' => [['ends_on' => '2027-01-10'], 'ends_on'],
-            'tres tipos' => [['types' => ['undergraduate', 'seminar', 'other']], 'types'],
-            'Postgrado sin programa' => [['postgraduate_program' => null], 'postgraduate_program'],
+            'tres tipos' => [['types' => ['undergraduate', 'postgraduate', 'seminar']], 'types'],
+            'un programa que no existe' => [['postgraduate_program' => 'bachelor'], 'postgraduate_program'],
         ];
     }
 
@@ -341,7 +359,7 @@ class EditVisitTest extends TestCase
             $this->values($form, ['visitor_name', 'visitor_email']),
         );
         $this->assertSame(['male'], $this->checked($form, 'visitor_sex'));
-        $this->assertSame(['postgraduate', 'other'], $this->checked($form, 'types[]'));
+        $this->assertSame(['undergraduate', 'postgraduate'], $this->checked($form, 'types[]'));
         $this->assertSame(['both'], $this->checked($form, 'postgraduate_program'));
         $this->assertSame(['businessperson'], $this->checked($form, 'visitor_position'));
     }

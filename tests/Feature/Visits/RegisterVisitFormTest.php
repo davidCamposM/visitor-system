@@ -56,7 +56,7 @@ class RegisterVisitFormTest extends TestCase
         $this->assertSame(
             [
                 'Nombre de la persona visitante', 'Sexo', 'Correo electrónico', 'Desde', 'Hasta', 'Tipo',
-                'Programa', 'Institución de origen', 'Cargo en la institución de origen', 'Especifica el cargo',
+                'Programa (opcional)', 'Institución de origen', 'Cargo en la institución de origen', 'Especifica el cargo',
                 'Objetivo de la visita', 'País', 'Lugar en la Facultad', 'Responsable',
             ],
             array_map($this->text(...), iterator_to_array($form->querySelectorAll('main form label[for], main form legend'))),
@@ -215,7 +215,7 @@ class RegisterVisitFormTest extends TestCase
         $form = $this->formFor(User::factory()->teacher()->create());
 
         $this->assertSame(
-            ['undergraduate' => 'Pregrado', 'postgraduate' => 'Postgrado', 'seminar' => 'Seminario', 'other' => 'Otros'],
+            ['undergraduate' => 'Pregrado', 'postgraduate' => 'Postgrado', 'seminar' => 'Seminario'],
             $this->choices($form, 'types[]'),
         );
         $this->assertSame('checkbox', $form->querySelector('input[name="types[]"]')->getAttribute('type'));
@@ -224,21 +224,25 @@ class RegisterVisitFormTest extends TestCase
     }
 
     /**
-     * RF-08: al marcar Postgrado se elige Magíster, Doctorado o Ambos programas. La casilla
-     * Postgrado muestra la elección; sin JavaScript queda siempre visible.
+     * RF-08: al marcar Postgrado se puede elegir Magíster, Doctorado o Ambos programas. Es opcional
+     * (pedido el 22-12-2026), así que parte en "Sin especificar": un botón de opción no se puede
+     * desmarcar, y con esa opción se corrige un programa elegido por error. La casilla Postgrado
+     * muestra la elección; sin JavaScript queda siempre visible.
      */
     public function test_program_choice_is_revealed_by_postgraduate(): void
     {
         $form = $this->formFor(User::factory()->teacher()->create());
 
         $this->assertSame(
-            ['master' => 'Magíster', 'doctorate' => 'Doctorado', 'both' => 'Ambos programas'],
+            ['' => 'Sin especificar', 'master' => 'Magíster', 'doctorate' => 'Doctorado', 'both' => 'Ambos programas'],
             $this->choices($form, 'postgraduate_program'),
         );
+        $this->assertSame('', $form->querySelector('input[name="postgraduate_program"][checked]')?->getAttribute('value'));
+        $this->assertStringContainsString('salvo el programa de Postgrado.', $this->text($form->querySelector('main')));
 
         $program = $form->querySelector('input[name="postgraduate_program"]')->closest('fieldset');
         $this->assertSame('postgraduate-program', $program->getAttribute('id'));
-        $this->assertSame('Programa', $this->legendOf($form, 'postgraduate_program'));
+        $this->assertSame('Programa (opcional)', $this->legendOf($form, 'postgraduate_program'));
         $this->assertFalse($program->hasAttribute('hidden'), 'Sin JavaScript la elección debe verse.');
 
         $postgraduate = $form->querySelector('input[name="types[]"][value="postgraduate"]');

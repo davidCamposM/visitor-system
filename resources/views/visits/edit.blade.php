@@ -18,7 +18,7 @@
         <h1 class="mt-4 text-3xl font-bold text-ink">Editar visita</h1>
 
         <p class="mt-2 text-muted">
-            Todos los datos son obligatorios, salvo el programa, que solo se pide para Postgrado.
+            Todos los datos son obligatorios, salvo el programa de Postgrado.
         </p>
 
         {{-- Adónde lleva el error del programa: su grupo de opciones. --}}

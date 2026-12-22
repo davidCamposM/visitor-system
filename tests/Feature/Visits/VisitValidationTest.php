@@ -3,6 +3,7 @@
 namespace Tests\Feature\Visits;
 
 use App\Models\User;
+use App\Models\Visit;
 use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -210,7 +211,7 @@ class VisitValidationTest extends TestCase
      */
     public function test_at_most_two_types_can_be_chosen(): void
     {
-        $this->submit($this->validData(['types' => ['undergraduate', 'seminar', 'other']]))
+        $this->submit($this->validData(['types' => ['undergraduate', 'postgraduate', 'seminar']]))
             ->assertSessionHasErrors(['types' => 'Marca como máximo dos tipos.']);
     }
 
@@ -223,6 +224,10 @@ class VisitValidationTest extends TestCase
     {
         $this->submit($this->validData(['types' => ['seminar', 'tour']]))
             ->assertSessionHasErrors(['types' => 'Elige los tipos de la lista.']);
+
+        // "Otros" dejó de ser una opción (pedido el 22-12-2026).
+        $this->submit($this->validData(['types' => ['other']]))
+            ->assertSessionHasErrors(['types' => 'Elige los tipos de la lista.']);
     }
 
     /**
@@ -230,16 +235,19 @@ class VisitValidationTest extends TestCase
      */
     public function test_a_repeated_type_counts_once(): void
     {
-        $this->submit($this->validData(['types' => ['seminar', 'seminar', 'other']]))->assertRedirect()->assertSessionHasNoErrors();
+        $this->submit($this->validData(['types' => ['seminar', 'seminar', 'undergraduate']]))->assertRedirect()->assertSessionHasNoErrors();
     }
 
     /**
-     * RF-08: con Postgrado hay que elegir el programa.
+     * RF-08 (cambiado el 22-12-2026): el programa de Postgrado es opcional, tanto si no se envía como si
+     * se deja en "Sin especificar", que llega vacío.
      */
-    public function test_postgraduate_needs_a_program(): void
+    public function test_postgraduate_does_not_need_a_program(): void
     {
-        $this->submit($this->validData(['types' => ['postgraduate']]))
-            ->assertSessionHasErrors(['postgraduate_program' => 'Elige el programa de Postgrado.']);
+        $this->submit($this->validData(['types' => ['postgraduate']]))->assertRedirect()->assertSessionHasNoErrors();
+        $this->submit($this->validData(['types' => ['postgraduate'], 'postgraduate_program' => '']))->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame([null, null], Visit::query()->pluck('postgraduate_program')->all());
     }
 
     public function test_the_program_must_be_one_of_the_options(): void
@@ -373,6 +381,7 @@ class VisitValidationTest extends TestCase
             'starts_on' => '2026-12-16',
             'ends_on' => '2026-12-15',
             'types' => ['postgraduate'],
+            'postgraduate_program' => 'bachelor',
         ]), ['visitor_sex', 'visitor_position']);
 
         $this->submit($data)->assertRedirect('/visitas/registrar');
@@ -392,7 +401,7 @@ class VisitValidationTest extends TestCase
             '#visitor_name' => 'El campo nombre de la persona visitante es obligatorio.',
             '#visitor_sex' => 'Indica si la persona visitante es hombre o mujer.',
             '#ends_on' => 'Hasta no puede ser anterior a Desde.',
-            '#postgraduate-program' => 'Elige el programa de Postgrado.',
+            '#postgraduate-program' => 'Elige un programa de la lista.',
             '#visitor_position' => 'Indica el cargo de la persona visitante en su institución de origen.',
         ], $links);
 

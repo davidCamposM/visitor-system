@@ -49,6 +49,13 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
   `https`, solo viajan cifradas, y con el sistema en una subcarpeta (`/visitas`), solo se envían a
   esa subcarpeta y no a los demás sitios del mismo dominio. El `.env` ya no necesita
   `SESSION_PATH` ni `SESSION_SECURE_COOKIE`, aunque si los dice, mandan ellos.
+- El programa de Postgrado (Magíster, Doctorado o Ambos programas) es opcional. La elección parte en
+  "Sin especificar", que también sirve para quitar un programa elegido por error. Sin programa, la
+  ficha, los listados y el Excel dicen solo "Postgrado".
+
+#### Eliminado
+- El tipo de visita "Otros": quedan Pregrado, Postgrado y Seminario. Trae una migración, que se detiene
+  sin cambiar nada si alguna visita usa ese tipo.
 
 #### Seguridad
 - `league/commonmark` 2.11.1 corrige un aviso publicado el 22-12-2026: un texto en formato Markdown

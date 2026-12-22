@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * Tipo del catálogo: Pregrado, Postgrado, Seminario u Otros (RF-08). Lo carga una migración;
+ * Tipo del catálogo: Pregrado, Postgrado o Seminario (RF-08). Lo carga una migración;
  * el sistema lo identifica por su `code`, nunca por su `id`.
  */
 #[WithoutTimestamps]

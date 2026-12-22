@@ -15,7 +15,7 @@
 
         <p class="mt-2 text-muted">
             Cada registro corresponde a una persona. Todos los datos son obligatorios, salvo el
-            programa, que solo se pide para Postgrado.
+            programa de Postgrado.
         </p>
 
         <x-status class="mt-6" />

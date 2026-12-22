@@ -55,7 +55,7 @@ class UpdateVisitTest extends TestCase
 
         $updated = app(UpdateVisit::class)->handle($this->visit, $this->visitData([
             'visitorName' => 'Rosa Contreras Pérez',
-            'types' => ['undergraduate', 'other'],
+            'types' => ['undergraduate', 'seminar'],
             'postgraduateProgram' => null,
         ]));
 
@@ -64,7 +64,7 @@ class UpdateVisitTest extends TestCase
         $this->assertSame('Rosa Contreras Pérez', $after['visitor_name']);
         $this->assertSame('2026-12-14', $after['starts_on']);
         $this->assertNull($after['postgraduate_program'], 'Sin Postgrado, el programa que tenía se borra.');
-        $this->assertSame(['other', 'undergraduate'], $this->savedTypes());
+        $this->assertSame(['seminar', 'undergraduate'], $this->savedTypes());
 
         foreach (['responsible_id', 'created_by', 'created_at', 'deleted_at', 'deleted_by'] as $column) {
             $this->assertSame($before[$column], $after[$column], $column);
@@ -83,7 +83,7 @@ class UpdateVisitTest extends TestCase
             }
         });
 
-        $this->assertNothingChanges(new RuntimeException('Falla simulada al guardar los tipos.'), ['types' => ['postgraduate', 'other']]);
+        $this->assertNothingChanges(new RuntimeException('Falla simulada al guardar los tipos.'), ['types' => ['postgraduate', 'undergraduate']]);
     }
 
     /**

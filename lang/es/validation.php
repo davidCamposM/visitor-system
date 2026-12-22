@@ -204,7 +204,6 @@ return [
             'max' => 'Marca como máximo dos tipos.',
         ],
         'postgraduate_program' => [
-            'required' => 'Elige el programa de Postgrado.',
             'in' => 'Elige un programa de la lista.',
         ],
         'visitor_position' => [

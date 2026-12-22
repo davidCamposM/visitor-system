@@ -225,13 +225,14 @@ class ExportVisitsTest extends TestCase
 
     /**
      * Cargo: el escrito con "Otro", o "Sin informar" en las visitas registradas antes de pedirlo.
-     * Un tipo sin programa se escribe solo.
+     * Un tipo sin programa, también Postgrado, se escribe solo.
      */
     public function test_the_position_is_written_or_not_given(): void
     {
         $ana = User::factory()->teacher()->create();
-        Visit::factory()->for($ana, 'responsible')->ofTypes('other')->create([
+        Visit::factory()->for($ana, 'responsible')->ofTypes('postgraduate')->create([
             'starts_on' => '2026-12-02',
+            'postgraduate_program' => null,
             'visitor_position' => VisitorPosition::Other,
             'visitor_position_other' => 'Gerente de operaciones',
         ]);
@@ -240,7 +241,7 @@ class ExportVisitsTest extends TestCase
         [$rows] = $this->export($ana);
 
         $this->assertSame(['Gerente de operaciones', 'Sin informar'], array_column(array_slice($rows, 1), 8));
-        $this->assertSame(['Otros', 'Pregrado'], array_column(array_slice($rows, 1), 6));
+        $this->assertSame(['Postgrado', 'Pregrado'], array_column(array_slice($rows, 1), 6));
     }
 
     /**

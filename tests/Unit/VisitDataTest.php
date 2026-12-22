@@ -43,8 +43,9 @@ class VisitDataTest extends TestCase
                 'endsOn' => CarbonImmutable::parse('2026-12-14 09:00'),
             ]],
             'un tipo' => [['types' => ['seminar'], 'postgraduateProgram' => null]],
-            'dos tipos' => [['types' => ['undergraduate', 'other'], 'postgraduateProgram' => null]],
+            'dos tipos' => [['types' => ['undergraduate', 'seminar'], 'postgraduateProgram' => null]],
             'Postgrado con ambos programas' => [['types' => ['postgraduate'], 'postgraduateProgram' => PostgraduateProgram::Both]],
+            'Postgrado sin programa' => [['types' => ['postgraduate'], 'postgraduateProgram' => null]],
             'un cargo de la lista' => [['visitorPosition' => VisitorPosition::Professor, 'visitorPositionOther' => null]],
             '"Otro" con el cargo escrito' => [['visitorPosition' => VisitorPosition::Other, 'visitorPositionOther' => 'Guardaparques']],
         ];
@@ -69,7 +70,7 @@ class VisitDataTest extends TestCase
         $texts = 'Ningún texto queda en blanco.';
         $dates = 'Hasta es igual o posterior a Desde.';
         $types = 'Una visita tiene uno o dos tipos distintos.';
-        $program = 'El programa va siempre con Postgrado, y solo con él.';
+        $program = 'El programa va solo con Postgrado.';
         $position = 'El cargo se escribe siempre con "Otro", y solo con él.';
 
         return [
@@ -84,7 +85,6 @@ class VisitDataTest extends TestCase
             'sin tipos' => [['types' => [], 'postgraduateProgram' => null], $types],
             'tres tipos' => [['types' => ['undergraduate', 'postgraduate', 'seminar']], $types],
             'un tipo repetido' => [['types' => ['postgraduate', 'postgraduate']], $types],
-            'Postgrado sin programa' => [['postgraduateProgram' => null], $program],
             'programa sin Postgrado' => [['types' => ['seminar']], $program],
             '"Otro" sin escribir el cargo' => [['visitorPosition' => VisitorPosition::Other], $position],
             'cargo escrito sin "Otro"' => [['visitorPositionOther' => 'Guardaparques'], $position],
