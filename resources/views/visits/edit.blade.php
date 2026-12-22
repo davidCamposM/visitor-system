@@ -2,6 +2,9 @@
     Editar una visita (RF-06). Solo llega quien la tiene en su entorno (VisitPolicy@update). Los
     campos son los de "Registrar visita" (visits/partials/fields), con los datos guardados. El
     responsable se muestra, pero no se cambia: solo el administrador lo reasigna.
+
+    Mientras está abierto, la visita es de quien la edita: resources/js/edit-turn.js renueva el turno al
+    escribir (data-edit-turn) y lo suelta al salir. Sin JavaScript, dura 10 minutos desde que se abre.
 --}}
 @php
     $responsible = $visit->responsible;
@@ -21,13 +24,25 @@
             Todos los datos son obligatorios, salvo el programa de Postgrado.
         </p>
 
-        {{-- Adónde lleva el error del programa: su grupo de opciones. --}}
-        <x-error-summary :anchors="['postgraduate_program' => 'postgraduate-program']" />
+        @if ($conflict)
+            @include('visits.partials.edit-conflict')
+        @endif
+
+        {{-- Adónde lleva el error del programa, a su grupo de opciones, y el de la versión, que no se ve. --}}
+        <x-error-summary :anchors="['postgraduate_program' => 'postgraduate-program', 'version' => 'visitor_name']" />
 
         {{-- novalidate: los errores los entrega el servidor, en español y junto a cada campo. --}}
-        <form method="POST" action="{{ route('visits.update', $visit) }}" class="mt-8 space-y-7" novalidate>
+        <form
+            method="POST"
+            action="{{ route('visits.update', $visit) }}"
+            data-edit-turn="{{ route('visits.edit-turn', $visit) }}"
+            data-form-key="{{ $formKey }}"
+            class="mt-8 space-y-7"
+            novalidate
+        >
             @csrf
             @method('PUT')
+            <input type="hidden" name="version" value="{{ $version }}">
 
             @include('visits.partials.fields')
 
@@ -37,6 +52,8 @@
                     {{ $responsible->name }} <span class="text-muted">({{ $responsible->role->label() }}{{ $responsible->is_active ? '' : ', cuenta desactivada' }})</span>. No se cambia al editar la visita.
                 </p>
             </div>
+
+            @include('visits.partials.turn-notice')
 
             <div class="flex flex-wrap items-center gap-4 pt-2">
                 <x-button>Guardar cambios</x-button>

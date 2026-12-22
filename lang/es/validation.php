@@ -183,6 +183,12 @@ return [
             'unique' => 'Ya existe una cuenta con este correo electrónico.',
         ],
 
+        // Editar visita (UpdateVisitRequest): un campo oculto, que solo falta si se altera el formulario.
+        'version' => [
+            'required' => 'No se pudo comprobar si la visita cambió. Vuelve a guardar para ver qué es distinto de lo guardado.',
+            'integer' => 'No se pudo comprobar si la visita cambió. Vuelve a guardar para ver qué es distinto de lo guardado.',
+        ],
+
         // Registrar visita (StoreVisitRequest).
         'visitor_sex' => [
             'required' => 'Indica si la persona visitante es hombre o mujer.',

@@ -17,36 +17,46 @@
         <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
             <h1 class="text-3xl font-bold text-ink">{{ $visit->visitor_name }}</h1>
 
-            <div class="flex flex-wrap items-center gap-3">
-                @can('update', $visit)
-                    <a
-                        href="{{ route('visits.edit', $visit) }}"
-                        class="inline-flex items-center justify-center rounded-md bg-navy px-4 py-2 font-bold text-white hover:bg-navy-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
-                    >
-                        Editar visita
-                    </a>
-                @endcan
+            {{-- Mientras otra persona la edita, no se ofrece cambiarla. --}}
+            @if ($busyTurn === null)
+                <div class="flex flex-wrap items-center gap-3">
+                    @can('update', $visit)
+                        <a
+                            href="{{ route('visits.edit', $visit) }}"
+                            class="inline-flex items-center justify-center rounded-md bg-navy px-4 py-2 font-bold text-white hover:bg-navy-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                        >
+                            Editar visita
+                        </a>
+                    @endcan
 
-                @can('reassign', $visit)
-                    <a
-                        href="{{ route('visits.reassign', $visit) }}"
-                        class="inline-flex items-center justify-center rounded-md border-2 border-navy bg-white px-4 py-1.5 font-bold text-navy hover:bg-navy hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
-                    >
-                        Reasignar responsable
-                    </a>
-                @endcan
+                    @can('reassign', $visit)
+                        <a
+                            href="{{ route('visits.reassign', $visit) }}"
+                            class="inline-flex items-center justify-center rounded-md border-2 border-navy bg-white px-4 py-1.5 font-bold text-navy hover:bg-navy hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                        >
+                            Reasignar responsable
+                        </a>
+                    @endcan
 
-                {{-- Lleva a una página que pide confirmar: un clic por error no elimina nada. --}}
-                @can('delete', $visit)
-                    <a
-                        href="{{ route('visits.delete', $visit) }}"
-                        class="inline-flex items-center justify-center rounded-md border-2 border-danger bg-white px-4 py-1.5 font-bold text-danger hover:bg-danger hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
-                    >
-                        Eliminar visita
-                    </a>
-                @endcan
-            </div>
+                    {{-- Lleva a una página que pide confirmar: un clic por error no elimina nada. --}}
+                    @can('delete', $visit)
+                        <a
+                            href="{{ route('visits.delete', $visit) }}"
+                            class="inline-flex items-center justify-center rounded-md border-2 border-danger bg-white px-4 py-1.5 font-bold text-danger hover:bg-danger hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+                        >
+                            Eliminar visita
+                        </a>
+                    @endcan
+                </div>
+            @endif
         </div>
+
+        @if ($notice = session('notDone') ?? $busyTurn?->summary())
+            <x-notice class="mt-6">
+                {{ $notice }} Podrás cambiarla cuando termine.
+                <a href="{{ route('visits.show', $visit) }}" class="font-bold text-navy underline underline-offset-4 hover:text-navy-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">Comprobar de nuevo</a>
+            </x-notice>
+        @endif
 
         <x-status class="mt-6" />
 

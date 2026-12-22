@@ -27,3 +27,11 @@
     --color-field: #7d889c;
     --color-danger: #b3261e;
 }
+
+/*
+ * El aviso del turno de edición queda fijo abajo mientras se escribe: un campo que recibe el foco se
+ * detiene más arriba, para que no lo tape (WCAG 2.4.11).
+ */
+form:has([data-turn-notice]:not([hidden])) :is(input, textarea, a, button) {
+    scroll-margin-bottom: 14rem;
+}

@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\DeletedVisitController;
+use App\Http\Controllers\EditTurnController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\VisitController;
 use App\Http\Controllers\VisitExportController;
@@ -79,6 +80,16 @@ Route::middleware('auth')->group(function () {
 
     Route::put('visitas/{visit}', [VisitController::class, 'update'])
         ->name('visits.update')
+        ->can('update', 'visit')
+        ->whereNumber('visit');
+
+    // El turno para editarla, desde el formulario abierto: renovarlo mientras se escribe y soltarlo al salir.
+    Route::put('visitas/{visit}/turno', [EditTurnController::class, 'update'])
+        ->name('visits.edit-turn')
+        ->can('update', 'visit')
+        ->whereNumber('visit');
+
+    Route::delete('visitas/{visit}/turno', [EditTurnController::class, 'destroy'])
         ->can('update', 'visit')
         ->whereNumber('visit');
 

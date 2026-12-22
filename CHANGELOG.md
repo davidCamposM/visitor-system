@@ -44,6 +44,18 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 - `deploy/file-list.sh`: anota la huella (SHA-256) de cada archivo del paquete. Lo usa
   `deploy/package.sh`, y la lista se sube junto con el código.
 
+- Una visita la edita una persona a la vez (RF-06). Al abrir "Editar" se toma el turno. Las demás personas
+  siguen viendo la visita, con el aviso "Ana Pérez está editando esta visita desde las 10:32", y no la
+  pueden editar, eliminar ni reasignar hasta que termine.
+  - El turno termina al guardar, al cancelar, al salir de la página o tras 10 minutos sin escribir.
+  - Si la visita cambió mientras el formulario estaba abierto, no se guarda encima: el formulario dice
+    quién la cambió y qué es distinto, y conserva lo escrito.
+  - Si al guardar falla la conexión, se cerró la sesión o la visita ya no está en los listados de la
+    persona, el formulario lo dice y conserva lo escrito.
+
+  Trae dos migraciones: la tabla `edit_turns` y, en `visits`, las columnas `version`, `edited_by` y
+  `edited_at`. No cambian las visitas ya registradas.
+
 #### Cambiado
 - La cookie de la sesión y la de los formularios se ajustan solas a la dirección del sistema: con
   `https`, solo viajan cifradas, y con el sistema en una subcarpeta (`/visitas`), solo se envían a
@@ -66,6 +78,7 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 #### Corregido
 - Siempre queda al menos un administrador activo. Si dos se desactivaban entre sí en el mismo momento,
   el sistema podía quedar sin ninguno, y nadie habría podido volver a administrarlo.
+- Si dos personas editaban la misma visita, la última en guardar borraba sin aviso los cambios de la otra.
 
 #### Seguridad
 - El Excel se arma en una carpeta temporal que solo lee la cuenta del sistema, y esa carpeta se borra

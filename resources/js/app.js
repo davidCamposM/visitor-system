@@ -1,3 +1,5 @@
+import './edit-turn';
+
 /*
  * Secciones que dependen de una opción: <input type="checkbox|radio" data-reveals="id-de-la-sección">.
  * La sección se muestra solo con la opción marcada. Mientras está oculta, sus campos quedan
@@ -83,10 +85,10 @@ for (const preview of document.querySelectorAll('[data-visit-status]')) {
 }
 
 /*
- * Si el formulario volvió con errores, el foco va al resumen para que se lea primero; sus
- * enlaces llevan a cada campo.
+ * Si el formulario volvió con errores, o con lo que cambió otra persona, el foco va ahí para que se lea
+ * primero; los enlaces del resumen llevan a cada campo.
  */
-document.querySelector('[data-error-summary]')?.focus();
+document.querySelector('[data-focus-on-load], [data-error-summary]')?.focus();
 
 /*
  * Aviso antes de que venza la sesión (WCAG 2.2.1; diálogo <x-session-timeout>). La
@@ -191,6 +193,13 @@ if (sessionTimeout) {
             extend();
         }
     });
+
+    // Escribir al editar una visita también usa el sistema (edit-turn.js).
+    document.addEventListener('session:renewed', () => {
+        remember(Date.now());
+        check();
+    });
+    document.addEventListener('session:closed', showExpired);
 
     remember(Date.now());
     setInterval(check, 15_000);

@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Domain\VisitBeingEdited;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Support\Facades\DB;
@@ -16,13 +17,19 @@ use Illuminate\Support\Facades\DB;
  */
 class DeleteVisit
 {
+    /**
+     * @throws VisitBeingEdited si otra persona la está editando
+     */
     public function handle(User $deleter, Visit $visit): void
     {
         DB::transaction(function () use ($deleter, $visit) {
+            $visit = $visit->reserveFor($deleter);
+
             $visit->deleted_by = $deleter->id;
             $visit->save();
 
             $visit->delete();
+            $visit->editTurn()->delete();
         });
     }
 }

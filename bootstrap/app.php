@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\VisitBeingEdited;
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\RedirectToHttps;
@@ -33,6 +34,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Otra persona está editando la visita: se vuelve al detalle, que dice quién y desde cuándo. Es parte
+        // del uso normal, así que no va al registro de errores.
+        $exceptions->dontReport(VisitBeingEdited::class);
+        $exceptions->render(fn (VisitBeingEdited $busy, Request $request) => redirect()
+            ->route('visits.show', $request->route('visit'))
+            ->with($request->isMethodSafe() ? [] : ['notDone' => "No se hizo el cambio. {$busy->getMessage()}"]));
 
         // La sesión venció (dos horas sin usar el sistema) y la persona envió un formulario: como a
         // cualquiera sin sesión, Laravel la lleva a la entrada y, al volver a ingresar, a la página donde

@@ -26,7 +26,6 @@ class DeleteVisitTest extends TestCase
 
         app(DeleteVisit::class)->handle($admin, $visit);
 
-        $this->assertTrue($visit->trashed());
         $this->assertSoftDeleted($visit);
         $this->assertSame($admin->id, Visit::withTrashed()->findOrFail($visit->id)->deleted_by);
     }

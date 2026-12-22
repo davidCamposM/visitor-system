@@ -2,13 +2,20 @@
 
 namespace Tests\Feature\Visits;
 
+use App\Actions\TakeEditTurn;
 use App\Actions\UpdateVisit;
 use App\Domain\BrokenRule;
+use App\Domain\OutdatedVisit;
+use App\Domain\VisitBeingEdited;
 use App\Enums\PostgraduateProgram;
+use App\Models\User;
 use App\Models\Visit;
+use Exception;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\Support\BuildsVisitData;
 use Tests\TestCase;
@@ -23,10 +30,13 @@ class UpdateVisitTest extends TestCase
 
     private Visit $visit;
 
+    private User $editor;
+
     protected function setUp(): void
     {
         parent::setUp();
 
+        $this->editor = User::factory()->admin()->create();
         $this->visit = Visit::factory()
             ->ofTypes('postgraduate', 'seminar')
             ->create(['visitor_name' => 'Rosa Contreras', 'postgraduate_program' => PostgraduateProgram::Master]);
@@ -53,11 +63,11 @@ class UpdateVisitTest extends TestCase
         $before = $this->row();
         $this->travel(1)->hours();
 
-        $updated = app(UpdateVisit::class)->handle($this->visit, $this->visitData([
+        $updated = app(UpdateVisit::class)->handle($this->editor, $this->visit, $this->visitData([
             'visitorName' => 'Rosa Contreras Pérez',
             'types' => ['undergraduate', 'seminar'],
             'postgraduateProgram' => null,
-        ]));
+        ]), version: 1);
 
         $this->assertTrue($updated->is($this->visit));
         $after = $this->row();
@@ -65,6 +75,7 @@ class UpdateVisitTest extends TestCase
         $this->assertSame('2026-12-14', $after['starts_on']);
         $this->assertNull($after['postgraduate_program'], 'Sin Postgrado, el programa que tenía se borra.');
         $this->assertSame(['seminar', 'undergraduate'], $this->savedTypes());
+        $this->assertSame([2, $this->editor->id, (string) now()], [$after['version'], $after['edited_by'], $after['edited_at']], 'Queda quién la editó y cuándo.');
 
         foreach (['responsible_id', 'created_by', 'created_at', 'deleted_at', 'deleted_by'] as $column) {
             $this->assertSame($before[$column], $after[$column], $column);
@@ -95,18 +106,43 @@ class UpdateVisitTest extends TestCase
     }
 
     /**
+     * Sin pasar por el formulario tampoco se guarda sobre una versión más nueva.
+     */
+    public function test_it_does_not_save_over_a_newer_version(): void
+    {
+        $this->visit->markAsEditedBy($this->editor)->save();
+
+        $this->assertNothingChanges(new OutdatedVisit, []);
+    }
+
+    /**
+     * Ni mientras otra persona la edita, aunque la versión sea la misma.
+     */
+    public function test_it_does_not_save_while_someone_else_is_editing(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-22 10:32', 'America/Santiago'));
+        $ana = User::factory()->teacher()->create(['name' => 'Ana Docente']);
+        app(TakeEditTurn::class)->handle($ana, $this->visit, Str::uuid()->toString());
+
+        $this->assertNothingChanges(new VisitBeingEdited('Ana Docente está editando esta visita desde las 10:32.'), []);
+    }
+
+    /**
      * @param  array<string, mixed>  $changes
      */
-    private function assertNothingChanges(RuntimeException|BrokenRule $expected, array $changes): void
+    private function assertNothingChanges(Exception $expected, array $changes): void
     {
         $before = $this->row();
 
+        $error = null;
+
         try {
-            app(UpdateVisit::class)->handle($this->visit, $this->visitData(['visitorName' => 'Otro nombre', ...$changes]));
-            $this->fail('No debía cambiar la visita.');
-        } catch (RuntimeException|BrokenRule $error) {
-            $this->assertEquals([$expected::class, $expected->getMessage()], [$error::class, $error->getMessage()]);
+            app(UpdateVisit::class)->handle($this->editor, $this->visit, $this->visitData(['visitorName' => 'Otro nombre', ...$changes]), version: 1);
+        } catch (Exception $error) {
+            // Se compara abajo.
         }
+
+        $this->assertEquals([$expected::class, $expected->getMessage()], $error === null ? 'Cambió la visita.' : [$error::class, $error->getMessage()]);
 
         $this->assertSame($before, $this->row());
         $this->assertSame(['postgraduate', 'seminar'], $this->savedTypes());

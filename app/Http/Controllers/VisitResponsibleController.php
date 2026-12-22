@@ -20,6 +20,8 @@ class VisitResponsibleController extends Controller
 
     public function edit(Request $request, Visit $visit): View
     {
+        $visit->ensureNobodyElseIsEditing($request->user());
+
         return view('visits.reassign', [
             'visit' => $visit->load('responsible'),
             // La persona responsable actual no se ofrece: elegirla no cambiaría nada.
@@ -30,7 +32,7 @@ class VisitResponsibleController extends Controller
     public function update(ReassignVisitRequest $request, Visit $visit, ReassignVisit $reassignVisit): RedirectResponse
     {
         $responsible = $request->responsible();
-        $reassignVisit->handle($visit, $responsible);
+        $visit = $reassignVisit->handle($request->user(), $visit, $responsible);
 
         return redirect()
             ->route('visits.show', $visit)

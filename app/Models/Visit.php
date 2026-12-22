@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Domain\BrokenRule;
 use App\Domain\DateRange;
+use App\Domain\VisitBeingEdited;
 use App\Domain\VisitData;
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -27,11 +29,18 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * No se llena con datos sueltos (Laravel lo impide si no se declara #[Fillable]): solo con fillFrom() y
  * assignTo(), que cuidan las reglas. `created_by` y `deleted_by` los pone el caso de uso, con la cuenta
  * que registra o elimina la visita.
+ *
+ * @property int $version
  */
 class Visit extends Model
 {
     /** @use HasFactory<VisitFactory> */
     use HasFactory, SoftDeletes;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['version' => 1];
 
     /**
      * @return array<string, string>
@@ -44,6 +53,7 @@ class Visit extends Model
             'ends_on' => 'date',
             'postgraduate_program' => PostgraduateProgram::class,
             'visitor_position' => VisitorPosition::class,
+            'edited_at' => 'datetime',
         ];
     }
 
@@ -78,6 +88,55 @@ class Visit extends Model
         }
 
         return $this->responsible()->associate($responsible);
+    }
+
+    /**
+     * Anota una edición, sin guardar: sube la versión, para que un formulario abierto antes no la borre.
+     */
+    public function markAsEditedBy(User $editor): static
+    {
+        return $this->forceFill([
+            'version' => $this->version + 1,
+            'edited_by' => $editor->id,
+            'edited_at' => now(),
+        ]);
+    }
+
+    /**
+     * Las columnas en que la visita guardada no coincide con $data, y "types" si no coinciden los tipos.
+     *
+     * @return list<string>
+     */
+    public function differencesFrom(VisitData $data): array
+    {
+        $columns = array_keys((clone $this)->fillFrom($data)->getDirty());
+        $sameTypes = $this->types->pluck('code')->sort()->values()->all() === collect($data->types)->sort()->values()->all();
+
+        return $sameTypes ? $columns : [...$columns, 'types'];
+    }
+
+    /**
+     * La visita como está guardada en este momento, reservada para cambiarla: hasta que termine la
+     * transacción, cualquier otro cambio a la misma visita espera. Todo caso de uso que la cambia parte aquí.
+     *
+     * @throws VisitBeingEdited si otra persona la está editando
+     */
+    public function reserveFor(User $user): self
+    {
+        $visit = self::query()->lockForUpdate()->findOrFail($this->id);
+        $visit->ensureNobodyElseIsEditing($user);
+
+        return $visit;
+    }
+
+    /**
+     * @throws VisitBeingEdited
+     */
+    public function ensureNobodyElseIsEditing(User $user): void
+    {
+        if ($this->editTurn?->blocks($user)) {
+            throw new VisitBeingEdited($this->editTurn->summary());
+        }
     }
 
     /**
@@ -272,6 +331,24 @@ class Visit extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function editor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'edited_by');
+    }
+
+    /**
+     * Quién la está editando. Puede estar vencido: pregúntale con isOf() o blocks().
+     *
+     * @return HasOne<EditTurn, $this>
+     */
+    public function editTurn(): HasOne
+    {
+        return $this->hasOne(EditTurn::class);
     }
 
     /**

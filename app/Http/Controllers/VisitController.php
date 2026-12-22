@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateVisit;
 use App\Actions\DeleteVisit;
+use App\Actions\TakeEditTurn;
 use App\Actions\UpdateVisit;
+use App\Domain\OutdatedVisit;
+use App\Domain\VisitBeingEdited;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use App\Http\Controllers\Concerns\ListsResponsibles;
+use App\Http\EditConflict;
 use App\Http\Requests\StoreVisitRequest;
 use App\Http\Requests\UpdateVisitRequest;
 use App\Http\VisitList;
@@ -17,6 +21,7 @@ use App\Models\Visit;
 use App\Models\VisitType;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -58,27 +63,71 @@ class VisitController extends Controller
 
     public function show(Request $request, Visit $visit): View
     {
-        $list = VisitList::showing($visit, $request->user());
+        $user = $request->user();
+        $list = VisitList::showing($visit, $user);
 
         return view('visits.show', [
             'visit' => $visit->load(['types', 'responsible', 'creator']),
+            // Quién la está editando, si es otra persona: mientras tanto no se ofrece cambiarla.
+            'busyTurn' => $visit->editTurn?->blocks($user) ? $visit->editTurn : null,
             // "Volver" lleva al listado donde la persona ve esta visita.
             'backUrl' => route($list),
             'backLabel' => $list->label(),
         ]);
     }
 
-    public function edit(Visit $visit): View
+    /**
+     * Abrir el formulario toma el turno: nadie más cambia la visita mientras se edita. Si lo tiene otra
+     * persona se vuelve al detalle, salvo que haya algo escrito: entonces se muestra, para no perderlo.
+     */
+    public function edit(Request $request, Visit $visit, TakeEditTurn $takeEditTurn): View
     {
+        $formKey = Str::uuid()->toString();
+        $isReturning = $request->session()->hasOldInput();
+        $busy = $request->session()->get('busy');
+
+        try {
+            $takeEditTurn->handle($request->user(), $visit, $formKey);
+        } catch (VisitBeingEdited $otherTurn) {
+            if (! $isReturning) {
+                throw $otherTurn;
+            }
+
+            $busy ??= $otherTurn->getMessage();
+        }
+
+        $conflict = $request->session()->get('conflict');
+
         return view('visits.edit', [
             'visit' => $visit->load(['types', 'responsible']),
             ...$this->formOptions(),
+            'formKey' => $formKey,
+            // La versión con que se abrió el formulario, aunque vuelva con errores: así no se olvida que la
+            // visita cambió. Tras mostrar el cambio, la nueva: guardar otra vez lo reemplaza.
+            'version' => $conflict['version'] ?? ($isReturning ? (int) $request->old('version') : $visit->version),
+            'busy' => $busy,
+            'conflict' => $conflict === null ? null : EditConflict::between($visit, $conflict['fields'], $request->user()),
         ]);
     }
 
+    /**
+     * Si no se puede guardar porque la edita o la cambió otra persona, se vuelve al formulario, que lo
+     * explica y conserva lo escrito.
+     */
     public function update(UpdateVisitRequest $request, Visit $visit, UpdateVisit $updateVisit): RedirectResponse
     {
-        $updateVisit->handle($visit, $request->visitData());
+        $data = $request->visitData();
+        $form = redirect()->route('visits.edit', $visit);
+
+        try {
+            $visit = $updateVisit->handle($request->user(), $visit, $data, $request->version());
+        } catch (VisitBeingEdited $busy) {
+            return $form->withInput()->with('busy', $busy->getMessage());
+        } catch (OutdatedVisit) {
+            $visit->refresh();
+
+            return $form->withInput()->with('conflict', ['version' => $visit->version, 'fields' => $visit->differencesFrom($data)]);
+        }
 
         return redirect()
             ->route('visits.show', $visit)
@@ -88,8 +137,10 @@ class VisitController extends Controller
     /**
      * La página que pide confirmar: así funciona sin JavaScript.
      */
-    public function delete(Visit $visit): View
+    public function delete(Request $request, Visit $visit): View
     {
+        $visit->ensureNobodyElseIsEditing($request->user());
+
         return view('visits.delete', ['visit' => $visit->load('responsible')]);
     }
 

@@ -33,6 +33,8 @@ class VisitTablesTest extends TestCase
         'database/migrations/2026_12_17_120000_add_visitor_position_to_visits_table.php',
         'database/migrations/2026_12_18_120000_add_visitor_position_other_to_visits_table.php',
         'database/migrations/2026_12_22_120000_remove_other_from_visit_types.php',
+        'database/migrations/2026_12_22_200000_create_edit_turns_table.php',
+        'database/migrations/2026_12_22_200001_add_version_to_visits_table.php',
     ];
 
     /**
@@ -89,7 +91,7 @@ class VisitTablesTest extends TestCase
 
         $keys = $this->foreignKeys('visits');
 
-        foreach (['responsible_id', 'created_by', 'deleted_by'] as $column) {
+        foreach (['responsible_id', 'created_by', 'edited_by', 'deleted_by'] as $column) {
             $this->assertArrayHasKey($column, $keys, "visits.{$column} debe apuntar a una cuenta.");
             $this->assertSame('users', $keys[$column]['foreign_table']);
             $this->assertSame(['id'], $keys[$column]['foreign_columns']);
@@ -104,6 +106,35 @@ class VisitTablesTest extends TestCase
     {
         $this->assertTrue($this->column('visits', 'deleted_at')['nullable']);
         $this->assertTrue($this->column('visits', 'deleted_by')['nullable']);
+    }
+
+    /**
+     * RF-06: las visitas registradas antes parten en la versión 1, sin nadie que las haya editado.
+     */
+    public function test_visits_have_a_version_and_who_edited_them_last(): void
+    {
+        $this->assertFalse($this->column('visits', 'version')['nullable']);
+        $this->assertSame('1', $this->column('visits', 'version')['default']);
+        $this->assertTrue($this->column('visits', 'edited_by')['nullable']);
+        $this->assertTrue($this->column('visits', 'edited_at')['nullable']);
+    }
+
+    /**
+     * RF-06: la base de datos admite un solo turno por visita. Se va con la visita o la cuenta, si se
+     * borran. Sus fechas no cambian solas: MariaDB lo haría con una columna timestamp.
+     */
+    public function test_a_visit_has_only_one_edit_turn(): void
+    {
+        $this->assertTrue(Schema::hasIndex('edit_turns', ['visit_id'], 'primary'));
+
+        foreach (['visit_id' => 'visits', 'user_id' => 'users'] as $column => $table) {
+            $this->assertSame($table, $this->foreignKeys('edit_turns')[$column]['foreign_table']);
+            $this->assertSame('cascade', $this->foreignKeys('edit_turns')[$column]['on_delete']);
+        }
+
+        foreach (['started_at', 'expires_at'] as $column) {
+            $this->assertSame('datetime', $this->column('edit_turns', $column)['type_name']);
+        }
     }
 
     /**
@@ -151,7 +182,7 @@ class VisitTablesTest extends TestCase
         $this->assertSame(0, Artisan::call('migrate:rollback', ['--path' => self::MIGRATIONS]));
 
         try {
-            foreach (['visit_visit_type', 'visits', 'visit_types'] as $table) {
+            foreach (['edit_turns', 'visit_visit_type', 'visits', 'visit_types'] as $table) {
                 $this->assertFalse(Schema::hasTable($table), "La tabla {$table} debió eliminarse.");
             }
 
@@ -161,7 +192,7 @@ class VisitTablesTest extends TestCase
             $this->assertSame(0, Artisan::call('migrate', ['--path' => self::MIGRATIONS]));
         }
 
-        foreach (['visit_types', 'visits', 'visit_visit_type'] as $table) {
+        foreach (['visit_types', 'visits', 'visit_visit_type', 'edit_turns'] as $table) {
             $this->assertTrue(Schema::hasTable($table), "La tabla {$table} debió volver a crearse.");
         }
 

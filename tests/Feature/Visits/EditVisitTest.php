@@ -77,7 +77,7 @@ class EditVisitTest extends TestCase
     }
 
     /**
-     * Envía el formulario de edición, como si viniera de él.
+     * Envía el formulario de edición, como si viniera de él: con la versión que tiene ahora la visita.
      *
      * @param  array<string, mixed>  $data
      */
@@ -85,7 +85,7 @@ class EditVisitTest extends TestCase
     {
         return $this->actingAs($user)
             ->from("/visitas/{$visit->id}/editar")
-            ->put("/visitas/{$visit->id}", $data);
+            ->put("/visitas/{$visit->id}", ['version' => $visit->fresh()->version, ...$data]);
     }
 
     public function test_guests_are_sent_to_the_login_screen(): void
@@ -178,7 +178,7 @@ class EditVisitTest extends TestCase
         $registration = $names($this->html($this->actingAs($admin)->get('/visitas/registrar')->getContent()));
         $edition = $names($this->form($admin, Visit::factory()->create()));
 
-        $this->assertSame(array_values(array_diff($registration, ['responsible_id'])), array_values(array_diff($edition, ['_method'])));
+        $this->assertSame(array_values(array_diff($registration, ['responsible_id'])), array_values(array_diff($edition, ['_method', 'version'])));
     }
 
     /**

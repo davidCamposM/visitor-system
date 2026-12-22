@@ -36,7 +36,7 @@ class ReassignVisitTest extends TestCase
         $before = (array) DB::table('visits')->find($visit->id);
 
         $this->travelTo(Carbon::parse('2026-12-17 11:30', 'America/Santiago'));
-        $result = app(ReassignVisit::class)->handle($visit, $beto);
+        $result = app(ReassignVisit::class)->handle(User::factory()->admin()->create(), $visit, $beto);
 
         $after = (array) DB::table('visits')->find($visit->id);
         $this->assertSame($beto->id, $after['responsible_id']);
@@ -58,7 +58,7 @@ class ReassignVisitTest extends TestCase
         $account = User::factory()->create(['role' => $role, 'is_active' => $active]);
 
         try {
-            app(ReassignVisit::class)->handle($visit, $account);
+            app(ReassignVisit::class)->handle(User::factory()->admin()->create(), $visit, $account);
             $this->fail('No debía reasignarse la visita.');
         } catch (BrokenRule $error) {
             $this->assertSame("La cuenta {$account->id} no puede recibir visitas.", $error->getMessage());
