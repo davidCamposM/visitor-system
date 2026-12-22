@@ -96,9 +96,6 @@ class ArchitectureTest extends TestCase
      * un incumplimiento nuevo hace fallar su regla, y uno ya corregido que siga aquí también falla.
      */
     private const PENDING = [
-        'app/Http/Requests/Auth/LoginRequest.php: Illuminate\Support\Facades\Auth' => 'M7',
-        'app/Http/Requests/Auth/LoginRequest.php: Illuminate\Support\Facades\RateLimiter' => 'M7',
-        'app/Http/Requests/Auth/LoginRequest.php: event()' => 'M7',
         'app/Models/User.php: Illuminate\Notifications\Notifiable' => 'M8',
         'User > Visit > User' => 'M8',
         'Visit > VisitType > Visit' => 'M8',

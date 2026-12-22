@@ -27,6 +27,19 @@ class InactiveAccountTest extends TestCase
     }
 
     /**
+     * Con la contraseña correcta siempre recibe la explicación: no cuenta como un intento fallido.
+     */
+    public function test_the_explanation_is_not_a_failed_attempt(): void
+    {
+        $user = User::factory()->inactive()->create();
+
+        for ($attempt = 1; $attempt <= 6; $attempt++) {
+            $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+                ->assertSessionHasErrors(['email' => self::INACTIVE_MESSAGE]);
+        }
+    }
+
+    /**
      * Con una contraseña incorrecta recibe el mensaje de siempre: solo quien sabe la
      * contraseña se entera de que la cuenta está desactivada.
      */
@@ -42,7 +55,7 @@ class InactiveAccountTest extends TestCase
 
     /**
      * Si la cuenta se desactiva mientras su sesión está abierta, en su siguiente
-     * visita se cierra la sesión y vuelve al formulario de entrada.
+     * visita se cierra la sesión, igual que al salir, y vuelve al formulario de entrada.
      */
     public function test_open_sessions_are_closed_when_the_account_is_deactivated(): void
     {
@@ -50,6 +63,8 @@ class InactiveAccountTest extends TestCase
 
         $this->post('/login', ['email' => $user->email, 'password' => 'password']);
         $this->followingRedirects()->get('/')->assertOk();
+        session(['dato' => 'de la sesión anterior']);
+        $token = session()->token();
 
         // La administración desactiva la cuenta desde otra sesión.
         User::whereKey($user->id)->update(['is_active' => false]);
@@ -62,5 +77,8 @@ class InactiveAccountTest extends TestCase
             ->assertSessionHasErrors(['email' => self::INACTIVE_MESSAGE]);
 
         $this->assertGuest();
+        $this->assertFalse(session()->has('dato'));
+        $this->assertNotEmpty(session()->token());
+        $this->assertNotSame($token, session()->token());
     }
 }
