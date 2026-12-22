@@ -223,7 +223,7 @@ class ServerCheckTest extends TestCase
 
     public function test_it_detects_an_unsafe_configuration(): void
     {
-        $this->env = [...$this->env, 'APP_ENV' => 'local', 'APP_DEBUG' => 'true', 'APP_KEY' => '', 'APP_URL' => 'http://facultad.example/visitas'];
+        $this->env = [...$this->env, 'APP_ENV' => 'local', 'APP_DEBUG' => 'true', 'APP_KEY' => '', 'APP_URL' => 'http://facultad.example/visitas', 'CACHE_STORE' => 'array'];
         $this->writeEnv();
 
         $output = $this->check();
@@ -232,6 +232,22 @@ class ServerCheckTest extends TestCase
         $this->assertStringContainsString('- APP_DEBUG debe ser false', $output);
         $this->assertStringContainsString('- falta la llave APP_KEY', $output);
         $this->assertStringContainsString('- APP_URL debe empezar con https:// y terminar en /visitas', $output);
+        $this->assertStringContainsString('- CACHE_STORE debe ser database', $output);
+    }
+
+    public function test_login_attempts_must_be_counted_in_the_database(): void
+    {
+        // En la memoria o en archivos, el límite de intentos por cuenta dejaría de funcionar sin avisar.
+        foreach (['array', 'null', 'file', ''] as $store) {
+            $this->env['CACHE_STORE'] = $store;
+            $this->writeEnv();
+            $this->assertStringContainsString('- CACHE_STORE debe ser database', $this->check(), "CACHE_STORE={$store}");
+        }
+
+        // Escrito en el .env o sin escribir: el sistema usa la base de datos si no se le dice otra cosa.
+        $this->env['CACHE_STORE'] = 'database';
+        $this->writeEnv();
+        $this->assertStringContainsString('RESULTADO: TODO CORRECTO', $this->check());
     }
 
     public function test_it_detects_what_the_server_does_not_allow(): void

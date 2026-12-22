@@ -35,7 +35,7 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
   Compara lo que llegó con el paquete y lo dice en palabras simples, sin mostrar ninguna clave:
   - cada archivo, con su huella: nombra los que faltan, los distintos, los que PHP no puede leer y
     los que sobran;
-  - el `.env` de producción;
+  - el `.env` de producción, incluido que los intentos de ingreso se cuenten en la base de datos;
   - la base de datos: tablas, migraciones y una cuenta de administrador activa;
   - lo que se necesita del servidor: escribir en `storage` y en la carpeta temporal, HTTPS,
     extensiones de PHP y que OPcache note los archivos nuevos.

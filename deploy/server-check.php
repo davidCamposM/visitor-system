@@ -157,6 +157,7 @@ if ($env !== null) {
         'APP_DEBUG debe ser false: si no, cualquiera ve los errores internos' => ($env['APP_DEBUG'] ?? '') !== 'false',
         'falta la llave APP_KEY' => ! str_starts_with($env['APP_KEY'] ?? '', 'base64:'),
         'APP_URL debe empezar con https:// y terminar en /visitas' => ! preg_match('#^https://[^/]+/visitas/?$#', $env['APP_URL'] ?? ''),
+        'CACHE_STORE debe ser database: ahí se cuentan los intentos de ingreso de cada cuenta' => ($env['CACHE_STORE'] ?? 'database') !== 'database',
     ]));
     $say('Configuración', $problems === [] ? 'bien' : 'FALLA', $problems === [] ? 'El .env es el de producción' : 'El .env tiene valores que corregir', $problems);
 }
