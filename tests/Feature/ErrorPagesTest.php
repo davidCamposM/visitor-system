@@ -28,7 +28,7 @@ class ErrorPagesTest extends TestCase
     /**
      * Los títulos de las páginas de Laravel, que ya no deben aparecer.
      */
-    private const LARAVEL_TITLES = ['Not Found', 'Forbidden', 'Unauthorized', 'Page Expired', 'Too Many Requests', 'Server Error', 'Service Unavailable', 'Method Not Allowed'];
+    private const LARAVEL_TITLES = ['Not Found', 'Forbidden', 'Unauthorized', 'Page Expired', 'Too Many Requests', 'Server Error', 'Service Unavailable', 'Method Not Allowed', 'Bad Request'];
 
     protected function setUp(): void
     {
@@ -64,6 +64,10 @@ class ErrorPagesTest extends TestCase
             'acción que no existe en esa dirección' => [
                 fn (self $test) => $test->actingAs(User::factory()->teacher()->create())->get('/logout'),
                 405, 'No se pudo completar lo que pediste', 'La dirección no sirve para esta acción.',
+            ],
+            'texto que no se puede leer' => [
+                fn (self $test) => $test->get('/login?volver=%FF'),
+                400, 'No se pudo leer lo que se envió', 'No se guardó nada.',
             ],
             'página vencida' => [
                 fn (self $test) => $test->get('/prueba/vencida'),

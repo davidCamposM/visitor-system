@@ -31,6 +31,11 @@
             @include('visits.partials.fields')
 
             @if ($choosesResponsible)
+                @php
+                    // Una lista (solo posible si se altera el envío) no es ninguna de las opciones.
+                    $chosenId = is_array(old('responsible_id')) ? null : old('responsible_id', $defaultResponsibleId);
+                @endphp
+
                 <x-form.select name="responsible_id" label="Responsable" hint="La visita quedará en el entorno de esta persona." required>
                     @if ($defaultResponsibleId === null)
                         <option value="">Elige a la persona responsable</option>
@@ -39,7 +44,7 @@
                     @foreach ($responsibles as $candidate)
                         <option
                             value="{{ $candidate->id }}"
-                            @selected((string) old('responsible_id', $defaultResponsibleId) === (string) $candidate->id)
+                            @selected((string) $chosenId === (string) $candidate->id)
                         >
                             {{ $candidate->name }} ({{ $candidate->is(auth()->user()) ? 'tú' : $candidate->role->label() }})
                         </option>

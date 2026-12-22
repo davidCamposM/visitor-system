@@ -40,7 +40,9 @@ class EditTurnController extends Controller
      */
     public function destroy(Request $request, Visit $visit, ReleaseEditTurn $releaseEditTurn): Response
     {
-        $releaseEditTurn->handle($request->user(), $visit, $request->string('form_key')->value());
+        ['form_key' => $formKey] = $request->validate(['form_key' => ['required', 'uuid']]);
+
+        $releaseEditTurn->handle($request->user(), $visit, $formKey);
 
         return response()->noContent();
     }

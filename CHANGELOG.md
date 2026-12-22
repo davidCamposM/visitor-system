@@ -103,6 +103,13 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 - Si dos personas editaban la misma visita, la última en guardar borraba sin aviso los cambios de la otra.
 - Un doble clic en "Registrar visita" creaba dos visitas iguales, y en "Sí, eliminar la visita" terminaba en
   "No encontramos esta página", aunque la eliminaba bien.
+- Datos que el sistema no puede leer ya no terminan en "Algo falló en el sistema":
+  - Un texto pegado, por ejemplo desde un PDF, puede traer un carácter nulo, que no se ve. Impedía crear o
+    cambiar una contraseña, y en los datos de una visita quedaba guardado. Ahora se quita.
+  - Si se altera un formulario y llega una lista donde va un texto, el error sale junto al campo y se conserva
+    lo demás que se escribió.
+  - Un texto que no está en UTF-8, que ningún navegador envía, se rechaza con una página nueva (400): "No se
+    pudo leer lo que se envió".
 
 #### Seguridad
 - El Excel se arma en una carpeta temporal que solo lee la cuenta del sistema, y esa carpeta se borra

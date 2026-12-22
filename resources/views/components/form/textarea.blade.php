@@ -16,6 +16,8 @@
     $hintId = $id.'-hint';
     $errorId = $id.'-error';
     $hasError = $errors->has($name);
+    // Una lista (solo posible si se altera el envío) no se puede mostrar: el campo queda vacío, con su error.
+    $written = is_array(old($name)) ? '' : old($name, $value);
     $describedBy = collect([$hint ? $hintId : null, $hasError ? $errorId : null])->filter()->implode(' ');
 @endphp
 
@@ -37,7 +39,7 @@
             'border-danger focus:outline-danger' => $hasError,
             'border-field focus:outline-navy' => ! $hasError,
         ]) }}
-    >{{ old($name, $value) }}</textarea>
+    >{{ $written }}</textarea>
 
     @if ($hasError)
         <p id="{{ $errorId }}" class="mt-1.5 text-sm font-bold text-danger">{{ $errors->first($name) }}</p>

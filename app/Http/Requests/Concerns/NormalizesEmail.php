@@ -12,8 +12,11 @@ trait NormalizesEmail
 {
     protected function prepareForValidation(): void
     {
-        if ($this->filled('email')) {
-            $this->merge(['email' => Str::lower($this->string('email'))]);
+        $email = $this->input('email');
+
+        // Lo que no es un texto lo rechaza la regla del campo.
+        if (is_string($email)) {
+            $this->merge(['email' => Str::lower($email)]);
         }
     }
 }

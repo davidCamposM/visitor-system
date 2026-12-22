@@ -95,7 +95,7 @@ class ArchitectureTest extends TestCase
     /**
      * Métodos que llama Laravel, no el sistema.
      */
-    private const CALLED_BY_LARAVEL = ['attributes', 'boot', 'casts', 'failedValidation', 'messages', 'prepareForValidation', 'register', 'rules'];
+    private const CALLED_BY_LARAVEL = ['attributes', 'boot', 'casts', 'failedValidation', 'messages', 'prepareForValidation', 'register', 'rules', 'transform'];
 
     /**
      * Archivos que Laravel encuentra solo: los permisos, por el nombre de su modelo; los comandos y las

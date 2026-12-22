@@ -25,9 +25,10 @@ abstract class VisitRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        // Un tipo repetido (solo posible fuera del formulario) cuenta una vez.
+        // Un tipo repetido (solo posible fuera del formulario) cuenta una vez. SORT_REGULAR también compara lo que
+        // no es texto, que después rechaza la regla.
         if (is_array($this->input('types'))) {
-            $this->merge(['types' => array_values(array_unique($this->input('types')))]);
+            $this->merge(['types' => array_values(array_unique($this->input('types'), SORT_REGULAR))]);
         }
     }
 

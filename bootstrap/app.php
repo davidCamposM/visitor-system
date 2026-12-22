@@ -2,6 +2,7 @@
 
 use App\Domain\VisitBeingEdited;
 use App\Http\Middleware\AddSecurityHeaders;
+use App\Http\Middleware\EnsureReadableText;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\RedirectToHttps;
 use Illuminate\Auth\AuthenticationException;
@@ -21,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Antes de abrir la sesión, y después de las cabeceras para que la redirección también las lleve.
         $middleware->append(RedirectToHttps::class);
+
+        // Después de que Laravel quita los espacios de los extremos, para que revise todo lo que queda.
+        $middleware->append(EnsureReadableText::class);
 
         $middleware->web(append: [
             EnsureUserIsActive::class,

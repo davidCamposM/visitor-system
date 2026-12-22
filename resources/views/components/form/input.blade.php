@@ -22,6 +22,8 @@
     $hintId = $id.'-hint';
     $errorId = $id.'-error';
     $hasError = $errors->has($name);
+    // Una lista (solo posible si se altera el envío) no se puede mostrar: el campo queda vacío, con su error.
+    $written = is_array(old($name)) ? '' : old($name, $value);
     $ariaDescribedBy = collect([$hint ? $hintId : null, $describedBy, $hasError ? $errorId : null])->filter()->implode(' ');
 @endphp
 
@@ -36,7 +38,7 @@
         id="{{ $id }}"
         name="{{ $name }}"
         type="{{ $type }}"
-        @if ($type !== 'password') value="{{ old($name, $value) }}" @endif
+        @if ($type !== 'password') value="{{ $written }}" @endif
         @if ($ariaDescribedBy !== '') aria-describedby="{{ $ariaDescribedBy }}" @endif
         @if ($hasError) aria-invalid="true" @endif
         {{ $attributes->except('id')->class([
