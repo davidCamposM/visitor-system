@@ -34,8 +34,6 @@ class Visit extends Model
     use HasFactory, SoftDeletes;
 
     /**
-     * Get the attributes that should be cast.
-     *
      * @return array<string, string>
      */
     protected function casts(): array
@@ -45,7 +43,6 @@ class Visit extends Model
             'starts_on' => 'date',
             'ends_on' => 'date',
             'postgraduate_program' => PostgraduateProgram::class,
-            // Vacío en las visitas registradas antes de pedirlo (17-12-2026).
             'visitor_position' => VisitorPosition::class,
         ];
     }
@@ -122,9 +119,8 @@ class Visit extends Model
     }
 
     /**
-     * Cargo para leer: el nombre del cargo de la lista o, con "Otro", el que se escribió
-     * ("Otro" si no se escribió ninguno). Vacío en las visitas registradas antes de pedirlo
-     * (17-12-2026). Lo usan el detalle y la exportación.
+     * Cargo para leer: el nombre del cargo de la lista o, con "Otro", el que se escribió. Vacío en las
+     * visitas más antiguas, que no lo tienen.
      *
      * @return Attribute<string|null, never>
      */
@@ -172,7 +168,6 @@ class Visit extends Model
         match ($user->role) {
             Role::Admin => null,
             // Agrupado para que "o de un docente" nunca anule otras condiciones de la consulta.
-            // Laravel ya agrupa las condiciones de un scope; aquí además queda explícito.
             Role::Authority => $query->where(fn (Builder $query) => $query
                 ->where('responsible_id', $user->id)
                 ->orWhereHas('responsible', fn (Builder $responsible) => $responsible->where('role', Role::Teacher))),
@@ -197,11 +192,10 @@ class Visit extends Model
     }
 
     /**
-     * Visitas de "Visitas de docentes": las de todos los docentes según su rol actual, también las
-     * de cuentas desactivadas; nunca las de una autoridad. Es la única definición; la usan el
-     * listado y su exportación (RF-10, cambio del 19-12-2026). Parte de visibleTo, así que solo una
-     * autoridad (o el administrador) obtiene alguna; quién ve y descarga el listado lo decide
-     * VisitPolicy.
+     * Visitas de "Visitas de docentes": las de todos los docentes según su rol actual, también las de
+     * cuentas desactivadas; nunca las de una autoridad. Es la única definición; la usan el listado y su
+     * exportación (RF-10). Parte de visibleTo, así que solo una autoridad (o el administrador) obtiene
+     * alguna; quién ve y descarga el listado lo decide VisitPolicy.
      *
      * @param  Builder<self>  $query
      */
@@ -265,8 +259,6 @@ class Visit extends Model
     }
 
     /**
-     * Docente o autoridad que responde por la visita: la visita está en su entorno.
-     *
      * @return BelongsTo<User, $this>
      */
     public function responsible(): BelongsTo
@@ -275,8 +267,6 @@ class Visit extends Model
     }
 
     /**
-     * Cuenta que registró la visita. No cambia aunque la visita se reasigne.
-     *
      * @return BelongsTo<User, $this>
      */
     public function creator(): BelongsTo
@@ -285,8 +275,6 @@ class Visit extends Model
     }
 
     /**
-     * Cuenta que eliminó la visita, mientras siga eliminada.
-     *
      * @return BelongsTo<User, $this>
      */
     public function deleter(): BelongsTo
@@ -295,8 +283,6 @@ class Visit extends Model
     }
 
     /**
-     * Tipos de la visita: hasta dos del catálogo (RF-08).
-     *
      * @return BelongsToMany<VisitType, $this>
      */
     public function types(): BelongsToMany

@@ -9,7 +9,6 @@ use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use App\Models\User;
 use App\Models\Visit;
-use App\Models\VisitType;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -46,8 +45,8 @@ class VisitModelTest extends TestCase
         $assigned = Visit::factory()->for($teacher, 'responsible')->for($authority, 'creator')->create();
         $own = Visit::factory()->for($authority, 'responsible')->for($authority, 'creator')->create();
 
-        $this->assertSame([$assigned->id], $teacher->visits()->pluck('id')->all());
-        $this->assertSame([$own->id], $authority->visits()->pluck('id')->all());
+        $this->assertSame([$assigned->id], Visit::query()->ownedBy($teacher)->pluck('id')->all());
+        $this->assertSame([$own->id], Visit::query()->ownedBy($authority)->pluck('id')->all());
     }
 
     /**
@@ -91,7 +90,6 @@ class VisitModelTest extends TestCase
 
         $this->assertEqualsCanonicalizing(['postgraduate', 'seminar'], $visit->types->pluck('code')->all());
         $this->assertSame(PostgraduateProgram::Both, $visit->fresh()->postgraduate_program);
-        $this->assertTrue(VisitType::where('code', 'seminar')->first()->visits->contains($visit));
     }
 
     /**
@@ -113,8 +111,8 @@ class VisitModelTest extends TestCase
     }
 
     /**
-     * RF-07 (cambiado el 14-12-2026): el estado no se guarda; se calcula con las fechas y el día
-     * de hoy, así que una visita avanza sola de Próxima a En curso y a Finalizada.
+     * RF-07: el estado no se guarda; se calcula con las fechas y el día de hoy, así que una visita avanza
+     * sola de Próxima a En curso y a Finalizada.
      */
     public function test_status_follows_the_calendar_without_editing_the_visit(): void
     {
@@ -197,8 +195,8 @@ class VisitModelTest extends TestCase
     }
 
     /**
-     * El cargo de la persona visitante se lee con su nombre (Empresario/a…); en la base queda su
-     * código. Las visitas registradas antes de pedirlo (17-12-2026) no tienen cargo.
+     * El cargo de la persona visitante se lee con su nombre (Empresario/a…); en la base queda su código.
+     * Las visitas registradas antes de que se pidiera no tienen cargo.
      */
     public function test_visitor_position_is_read_as_its_enum(): void
     {

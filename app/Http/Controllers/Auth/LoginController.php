@@ -12,9 +12,6 @@ use Illuminate\View\View;
 
 class LoginController extends Controller
 {
-    /**
-     * Muestra el formulario de inicio de sesión.
-     */
     public function create(): View
     {
         return view('auth.login');

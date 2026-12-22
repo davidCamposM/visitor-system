@@ -32,8 +32,8 @@ class VisitStatusTest extends TestCase
     }
 
     /**
-     * RF-07 (cambiado el 14-12-2026): el estado se calcula con las fechas. Hoy es 14-12-2026;
-     * Desde y Hasta cuentan como días de la visita.
+     * RF-07: el estado se calcula con las fechas. Hoy es 14 de diciembre; Desde y Hasta cuentan como días
+     * de la visita.
      */
     #[DataProvider('dates')]
     public function test_status_is_calculated_from_the_dates(string $startsOn, string $endsOn, VisitStatus $expected): void

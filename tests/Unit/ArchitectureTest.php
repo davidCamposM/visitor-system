@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\SourceCode;
@@ -92,14 +93,20 @@ class ArchitectureTest extends TestCase
     private const MIN_COPIED_TOKENS = 25;
 
     /**
-     * Lo que hoy no cumple y el paso de la mejora del código que lo corrige. Esta lista solo se achica:
-     * un incumplimiento nuevo hace fallar su regla, y uno ya corregido que siga aquí también falla.
+     * Métodos que llama Laravel, no el sistema.
      */
-    private const PENDING = [
-        'app/Models/User.php: Illuminate\Notifications\Notifiable' => 'M8',
-        'User > Visit > User' => 'M8',
-        'Visit > VisitType > Visit' => 'M8',
-    ];
+    private const CALLED_BY_LARAVEL = ['attributes', 'boot', 'casts', 'failedValidation', 'messages', 'prepareForValidation', 'register', 'rules'];
+
+    /**
+     * Archivos que Laravel encuentra solo: los permisos, por el nombre de su modelo; los comandos y las
+     * páginas de error, por su carpeta.
+     */
+    private const FOUND_BY_LARAVEL = ['app/Console/Commands/', 'app/Policies/', 'resources/views/errors/'];
+
+    /**
+     * Una fecha o un paso del plan: cuándo cambió algo, no qué hace.
+     */
+    private const HISTORY = '/\b\d{2}-\d{2}-20\d{2}\b|\bpaso \d|\bmódulo \d/iu';
 
     private SourceCode $code;
 
@@ -126,23 +133,17 @@ class ArchitectureTest extends TestCase
             'fallas ocultas' => ['hiddenFailures', 'Esto esconde una falla o quedó de una depuración'],
             'copias' => ['copiedMethods', 'El mismo método está escrito en dos clases'],
             'vistas' => ['queriesInViews', 'Una vista no consulta la base de datos'],
+            'sin uso' => ['unusedCode', 'Nadie usa esto (lo que usan solo las pruebas no cuenta)'],
+            'historia' => ['historyInComments', 'Un comentario explica el código de hoy: su historia está en Git y en el CHANGELOG'],
         ];
     }
 
     #[DataProvider('rules')]
     public function test_the_code_follows_the_rule(string $rule, string $explanation): void
     {
-        $broken = array_values(array_diff($this->{$rule}(), array_keys(self::PENDING)));
+        $broken = $this->{$rule}();
 
         $this->assertSame([], $broken, "{$explanation}:\n- ".implode("\n- ", $broken));
-    }
-
-    public function test_pending_items_leave_the_list_once_fixed(): void
-    {
-        $broken = array_merge(...array_map(fn (array $rule) => $this->{$rule[0]}(), array_values(self::rules())));
-        $fixed = array_values(array_diff(array_keys(self::PENDING), $broken));
-
-        $this->assertSame([], $fixed, "Ya cumple; quítalo de PENDING:\n- ".implode("\n- ", $fixed));
     }
 
     public function test_every_folder_declares_its_dependencies(): void
@@ -426,6 +427,59 @@ class ArchitectureTest extends TestCase
 
             foreach ($queries[0] as $query) {
                 $broken[] = "{$path}: {$query}()";
+            }
+        }
+
+        return $broken;
+    }
+
+    /**
+     * Métodos, constantes, clases y vistas que nada nombra fuera de las pruebas. Se comparan los nombres:
+     * uno que se repite en otra clase puede pasar sin aviso, pero lo que aparece aquí de verdad sobra.
+     *
+     * @return list<string>
+     */
+    private function unusedCode(): array
+    {
+        $files = $this->code->files('app', 'bootstrap', 'config', 'resources/views', 'routes');
+        $used = array_flip(array_merge(self::CALLED_BY_LARAVEL, ...array_map($this->code->uses(...), $files)));
+        $classes = array_flip(array_merge(...array_map($this->code->dependencies(...), $files)));
+        $broken = [];
+
+        foreach ($this->code->files('app', 'resources/views') as $path) {
+            $isView = str_starts_with($path, 'resources/views/');
+            $isUsed = $isView ? isset($used[$this->code->viewName($path)]) : isset($classes[$this->code->className($path)]);
+
+            if (! $isUsed && ! array_any(self::FOUND_BY_LARAVEL, fn (string $folder) => str_starts_with($path, $folder))) {
+                $broken[] = $path;
+            }
+
+            foreach ($isView ? [] : $this->code->members($path) as $name) {
+                // Un atributo como periodLabel() se lee period_label; los métodos con __ los llama PHP.
+                if (! isset($used[$name]) && ! isset($used[Str::snake($name)]) && ! str_starts_with($name, '__')) {
+                    $broken[] = "{$path}: {$name}";
+                }
+            }
+        }
+
+        return $broken;
+    }
+
+    /**
+     * Las migraciones son la historia de las tablas: ahí sí va.
+     *
+     * @return list<string>
+     */
+    private function historyInComments(): array
+    {
+        $files = $this->code->files('app', 'bootstrap', 'config', 'database/factories', 'database/seeders', 'deploy', 'resources/views', 'routes', 'tests');
+        $broken = [];
+
+        foreach ($files as $path) {
+            foreach ($this->code->comments($path) as $comment) {
+                if (preg_match(self::HISTORY, $comment, $found)) {
+                    $broken[] = "{$path}: {$found[0]}";
+                }
             }
         }
 

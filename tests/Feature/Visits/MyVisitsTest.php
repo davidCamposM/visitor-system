@@ -36,8 +36,8 @@ class MyVisitsTest extends TestCase
     }
 
     /**
-     * El administrador nunca es responsable de una visita (decisión del 14-12-2026): no tiene
-     * entorno propio, así que esta pantalla no es para él.
+     * El administrador nunca es responsable de una visita: no tiene entorno propio, así que esta pantalla
+     * no es para él.
      */
     public function test_administrators_have_no_list_of_their_own(): void
     {

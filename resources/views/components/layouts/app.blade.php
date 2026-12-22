@@ -100,7 +100,6 @@
             {{ $slot }}
         </main>
 
-        {{-- Aviso antes de que venza la sesión (paso 8.5). --}}
         @auth
             <x-session-timeout />
         @endauth

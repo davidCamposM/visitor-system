@@ -52,10 +52,16 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 - El programa de Postgrado (Magíster, Doctorado o Ambos programas) es opcional. La elección parte en
   "Sin especificar", que también sirve para quitar un programa elegido por error. Sin programa, la
   ficha, los listados y el Excel dicen solo "Postgrado".
+- El código se reorganizó por dentro, sin cambiar pantallas, direcciones, permisos ni tablas. Las reglas
+  de las visitas y de las cuentas se cuidan en un solo lugar, también si falla un formulario; cada
+  controlador, formulario y servicio hace una sola cosa, y el Excel se puede escribir con otra librería
+  sin tocar el resto. `tests/Unit/ArchitectureTest.php` vigila doce reglas para que siga así.
 
 #### Eliminado
 - El tipo de visita "Otros": quedan Pregrado, Postgrado y Seminario. Trae una migración, que se detiene
   sin cambiar nada si alguna visita usa ese tipo.
+- Lo que traía Laravel y el sistema no usa: el comando de ejemplo `inspire` y los avisos y textos para
+  recuperar la contraseña por correo.
 
 #### Corregido
 - Siempre queda al menos un administrador activo. Si dos se desactivaban entre sí en el mismo momento,

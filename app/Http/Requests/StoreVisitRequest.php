@@ -31,7 +31,6 @@ class StoreVisitRequest extends VisitRequest
     {
         return [
             ...parent::rules(),
-            // El último campo del formulario.
             'responsible_id' => ['required', $this->assignableResponsible(...)],
         ];
     }

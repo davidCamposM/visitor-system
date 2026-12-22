@@ -18,7 +18,6 @@ class ResetUserPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // Misma política que al crear la cuenta: AppServiceProvider.
             'password' => ['required', 'confirmed', Password::defaults()],
         ];
     }

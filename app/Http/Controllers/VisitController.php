@@ -27,9 +27,6 @@ class VisitController extends Controller
 {
     use ListsResponsibles;
 
-    /**
-     * Formulario "Registrar visita" (RF-04).
-     */
     public function create(Request $request): View
     {
         $user = $request->user();
@@ -47,9 +44,6 @@ class VisitController extends Controller
     }
 
     /**
-     * Guarda la visita (RF-04). StoreVisitRequest ya validó los datos (RF-03, RF-05, RF-08); si
-     * algo falla, Laravel vuelve al formulario con los errores y lo escrito.
-     *
      * Vuelve al listado donde aparece la visita, que muestra la confirmación.
      */
     public function store(StoreVisitRequest $request, CreateVisit $createVisit): RedirectResponse
@@ -62,10 +56,6 @@ class VisitController extends Controller
             ->with('status', "Visita registrada: {$visit->visitor_name} ({$visit->status->label()}).");
     }
 
-    /**
-     * Detalle de una visita (RF-06), con todos sus datos. La ruta ya revisó que esté en el entorno
-     * de la cuenta (VisitPolicy@view).
-     */
     public function show(Request $request, Visit $visit): View
     {
         $list = VisitList::showing($visit, $request->user());
@@ -78,10 +68,6 @@ class VisitController extends Controller
         ]);
     }
 
-    /**
-     * Formulario "Editar visita" (RF-06): los campos de "Registrar visita" con los datos guardados.
-     * El responsable se muestra, pero no se cambia aquí.
-     */
     public function edit(Visit $visit): View
     {
         return view('visits.edit', [
@@ -90,12 +76,6 @@ class VisitController extends Controller
         ]);
     }
 
-    /**
-     * Guarda los cambios (RF-06). UpdateVisitRequest ya validó los datos con las reglas del
-     * registro; si algo falla, Laravel vuelve al formulario con los errores y lo escrito.
-     *
-     * Vuelve al detalle, que muestra la confirmación.
-     */
     public function update(UpdateVisitRequest $request, Visit $visit, UpdateVisit $updateVisit): RedirectResponse
     {
         $updateVisit->handle($visit, $request->visitData());
@@ -106,8 +86,7 @@ class VisitController extends Controller
     }
 
     /**
-     * Página "Eliminar visita" (RF-06): dice qué visita se eliminará y qué significa, y pide
-     * confirmarlo. Funciona sin JavaScript.
+     * La página que pide confirmar: así funciona sin JavaScript.
      */
     public function delete(Visit $visit): View
     {
@@ -115,8 +94,7 @@ class VisitController extends Controller
     }
 
     /**
-     * Elimina la visita de forma recuperable (RF-06): queda guardada, con quién la eliminó y
-     * cuándo. Vuelve al listado donde la persona la veía, que muestra la confirmación.
+     * Vuelve al listado donde la persona veía la visita, que muestra la confirmación.
      */
     public function destroy(Request $request, Visit $visit, DeleteVisit $deleteVisit): RedirectResponse
     {
@@ -129,7 +107,7 @@ class VisitController extends Controller
     }
 
     /**
-     * Opciones del formulario de una visita, las mismas al registrarla y al editarla.
+     * Las mismas al registrar una visita y al editarla.
      *
      * @return array<string, mixed>
      */

@@ -1,5 +1,5 @@
 {{--
-    Página de error (paso 8.5): qué pasó, en palabras simples, cómo seguir y el código del error,
+    Página de error: qué pasó, en palabras simples, cómo seguir y el código del error,
     para avisar a la administración si hace falta. Nunca muestra detalles técnicos.
 
     Usa el diseño de la entrada, que no necesita sesión: una dirección que no existe se responde

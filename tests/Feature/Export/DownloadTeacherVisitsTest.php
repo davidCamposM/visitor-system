@@ -18,10 +18,10 @@ use Tests\Feature\Visits\Concerns\ReadsVisitLists;
 use Tests\TestCase;
 
 /**
- * RF-10, cambio pedido el 19-12-2026: las autoridades también descargan en Excel "Visitas de
- * docentes", con los mismos botones que "Mis visitas". El archivo tiene exactamente las visitas del
- * listado: las de todos los docentes (también los desactivados), nunca las de una autoridad ni
- * las eliminadas. Lo decide VisitPolicy@exportTeachers: solo las autoridades.
+ * RF-10: las autoridades también descargan en Excel "Visitas de docentes", con los mismos botones que "Mis
+ * visitas". El archivo tiene exactamente las visitas del listado: las de todos los docentes (también los
+ * desactivados), nunca las de una autoridad ni las eliminadas. Lo decide VisitPolicy@exportTeachers: solo
+ * las autoridades.
  */
 class DownloadTeacherVisitsTest extends TestCase
 {

@@ -1,5 +1,5 @@
 {{--
-    Aviso antes de que venza la sesión (RNF-03, WCAG 2.2.1; paso 8.5). La sesión se cierra tras
+    Aviso antes de que venza la sesión (RNF-03, WCAG 2.2.1). La sesión se cierra tras
     SESSION_LIFETIME minutos sin pedir una página. Unos minutos antes, resources/js/app.js abre este
     diálogo con "Seguir conectado", que la renueva (session.extend) sin salir de la página. Si nadie
     responde, la sesión se cierra igual (computadores compartidos) y el diálogo lo dice, para que

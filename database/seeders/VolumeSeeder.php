@@ -23,10 +23,9 @@ use Random\Randomizer;
 use RuntimeException;
 
 /**
- * Volumen de prueba para medir el rendimiento (RNF-05, paso 5.3): 20.000 visitas de los últimos
- * 10 años y los próximos 6 meses, unas cuatro veces lo que la Facultad espera registrar en ese
- * tiempo (volumen acordado el 15-12-2026). Van repartidas entre 50 cuentas propias: 48 docentes
- * (3 con la cuenta desactivada) y 2 autoridades.
+ * Volumen de prueba para medir el rendimiento (RNF-05): 20.000 visitas de los últimos 10 años y los
+ * próximos 6 meses, unas cuatro veces lo que la Facultad espera registrar en ese tiempo. Van repartidas
+ * entre 50 cuentas propias: 48 docentes (3 con la cuenta desactivada) y 2 autoridades.
  *
  * Los datos se parecen a los reales para que las mediciones valgan: la mayoría de las visitas
  * dura pocos días y algunas, meses; tienen uno o dos tipos; unas pocas están eliminadas; y el

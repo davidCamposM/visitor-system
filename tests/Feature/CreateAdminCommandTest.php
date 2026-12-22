@@ -114,8 +114,8 @@ class CreateAdminCommandTest extends TestCase
     }
 
     /**
-     * Paso 9.4: el servidor no tiene consola, así que el comando puede escribir el SQL de la cuenta
-     * para importarlo en phpMyAdmin. La contraseña se escribe aquí y en el archivo va cifrada.
+     * El servidor no tiene consola, así que el comando puede escribir el SQL de la cuenta para importarlo
+     * en phpMyAdmin. La contraseña se escribe aquí y en el archivo va cifrada.
      */
     public function test_with_sql_it_writes_the_account_to_a_file_instead_of_creating_it(): void
     {

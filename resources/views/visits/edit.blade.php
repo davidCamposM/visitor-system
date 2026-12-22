@@ -1,7 +1,7 @@
 {{--
     Editar una visita (RF-06). Solo llega quien la tiene en su entorno (VisitPolicy@update). Los
     campos son los de "Registrar visita" (visits/partials/fields), con los datos guardados. El
-    responsable se muestra, pero no se cambia: solo el administrador lo reasigna (módulo 6).
+    responsable se muestra, pero no se cambia: solo el administrador lo reasigna.
 --}}
 @php
     $responsible = $visit->responsible;

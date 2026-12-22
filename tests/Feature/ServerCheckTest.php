@@ -11,9 +11,9 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * Paso 9.4: la revisión del servidor (deploy/server-check.php). Se sube, se abre en el navegador y
- * se borra. Compara lo que llegó al servidor con el paquete, archivo por archivo, y la base de datos
- * con la esperada, sin mostrar ninguna clave. La lista de archivos la escribe deploy/file-list.sh.
+ * La revisión del servidor (deploy/server-check.php). Se sube, se abre en el navegador y se borra. Compara
+ * lo que llegó al servidor con el paquete, archivo por archivo, y la base de datos con la esperada, sin
+ * mostrar ninguna clave. La lista de archivos la escribe deploy/file-list.sh.
  */
 class ServerCheckTest extends TestCase
 {
@@ -53,7 +53,7 @@ class ServerCheckTest extends TestCase
         $this->write(self::VERSION_FOLDER.'/app/Ejemplo.php', '<?php // el código');
         $this->write(self::VERSION_FOLDER.'/composer.lock', File::get(base_path('composer.lock')));
         File::copyDirectory(database_path('migrations'), $this->path(self::VERSION_FOLDER.'/database/migrations'));
-        $this->expectTables(Schema::getTableListing(schemaQualified: false));
+        $this->expectTables($this->tables());
         $this->writeFileList();
 
         // Lo que no viene en el paquete: las dependencias (aquí, un enlace a las del proyecto), la
@@ -97,7 +97,7 @@ class ServerCheckTest extends TestCase
         $private = $migrations + 3;
         $this->assertStringContainsString("Código de la versión 9.9.9: {$private} de {$private} archivos iguales a los del paquete", $output);
         $this->assertStringContainsString('Carpeta pública: 2 de 2 archivos iguales a los del paquete', $output);
-        $tables = count(Schema::getTableListing(schemaQualified: false));
+        $tables = count($this->tables());
         $this->assertStringContainsString("Tablas: {$tables} de {$tables}", $output);
         $this->assertStringContainsString("Migraciones aplicadas: {$migrations} de {$migrations}", $output);
         $this->assertStringContainsString('Hay una cuenta de administrador activa', $output);
@@ -183,7 +183,7 @@ class ServerCheckTest extends TestCase
 
     public function test_it_detects_an_incomplete_database(): void
     {
-        $this->expectTables([...Schema::getTableListing(schemaQualified: false), 'tabla_que_falta']);
+        $this->expectTables([...$this->tables(), 'tabla_que_falta']);
         $this->write(self::VERSION_FOLDER.'/database/migrations/2099_01_01_000000_migracion_que_falta.php', '<?php');
         $this->writeFileList();
         // Un administrador inactivo no sirve, y un docente activo no lo reemplaza.
@@ -271,6 +271,17 @@ class ServerCheckTest extends TestCase
             array_keys($this->env),
             $this->env,
         )));
+    }
+
+    /**
+     * Las tablas de la base de estas pruebas. Sin nombrarla, Laravel da las de todas las bases del
+     * computador, y otra corrida puede estar creando o borrando las suyas.
+     *
+     * @return list<string>
+     */
+    private function tables(): array
+    {
+        return Schema::getTableListing(Schema::getCurrentSchemaName(), schemaQualified: false);
     }
 
     /**

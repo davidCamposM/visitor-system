@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 class VisitorSexTest extends TestCase
 {
     /**
-     * Sexo de la persona visitante, con su nombre en español (pedido el 14-12-2026).
+     * Sexo de la persona visitante, con su nombre en español.
      */
     public function test_each_option_has_a_spanish_label(): void
     {

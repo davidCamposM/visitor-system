@@ -10,8 +10,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * RF-02: si alguien olvida su contraseña, el administrador le pone una nueva
- * (decisión del 14-12-2026: sin recuperación por correo).
+ * RF-02: si alguien olvida su contraseña, el administrador le pone una nueva. No hay recuperación por
+ * correo.
  */
 class ResetPasswordTest extends TestCase
 {
@@ -43,8 +43,8 @@ class ResetPasswordTest extends TestCase
     }
 
     /**
-     * RNF-01 (revisión del paso 8.4): restablecer cambia solo la contraseña. Un rol, un estado o un
-     * nombre agregados a mano al enviar el formulario no cambian nada.
+     * RNF-01: restablecer cambia solo la contraseña. Un rol, un estado o un nombre agregados a mano al
+     * enviar el formulario no cambian nada.
      */
     public function test_resetting_changes_only_the_password_even_with_other_data_added_by_hand(): void
     {

@@ -151,10 +151,9 @@ class EditAccountTest extends TestCase
     }
 
     /**
-     * El administrador es otro perfil (decidido el 21-12-2026): una cuenta de docente o de
-     * autoridad nunca pasa a ser de administrador. El formulario no lo ofrece y, si alguien lo
-     * envía a mano, se rechaza. Antes se permitía, y las visitas de la cuenta quedaban a cargo de
-     * un administrador, algo que el sistema no admite (revisión de permisos del paso 8.4).
+     * El administrador es otro perfil: una cuenta de docente o de autoridad nunca pasa a ser de
+     * administrador. El formulario no lo ofrece y, si alguien lo envía a mano, se rechaza: las visitas de
+     * la cuenta quedarían a cargo de un administrador, algo que el sistema no admite.
      */
     #[DataProvider('nonAdminRoles')]
     public function test_a_teacher_or_authority_never_becomes_an_administrator(Role $role): void
@@ -228,9 +227,8 @@ class EditAccountTest extends TestCase
     }
 
     /**
-     * RNF-01 (revisión del paso 8.4): editar no cambia la contraseña ni el estado, aunque alguien
-     * los agregue a mano al enviar el formulario. Para eso están "Restablecer contraseña" y
-     * "Desactivar", cada uno con su permiso.
+     * RNF-01: editar no cambia la contraseña ni el estado, aunque alguien los agregue a mano al enviar el
+     * formulario. Para eso están "Restablecer contraseña" y "Desactivar", cada uno con su permiso.
      */
     public function test_editing_ignores_a_password_or_status_added_by_hand(): void
     {

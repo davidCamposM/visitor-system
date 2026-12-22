@@ -27,14 +27,10 @@ class StoreUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'role' => ['required', Rule::enum(Role::class)],
-            // Misma política que el comando del administrador: AppServiceProvider.
             'password' => ['required', 'confirmed', Password::defaults()],
         ];
     }
 
-    /**
-     * Los datos ya validados, sin la contraseña.
-     */
     public function accountData(): AccountData
     {
         return new AccountData(

@@ -123,7 +123,7 @@ class VisitValidationTest extends TestCase
     }
 
     /**
-     * El cargo en la institución de origen (pedido el 17-12-2026) es uno de la lista.
+     * El cargo en la institución de origen es uno de la lista.
      */
     public function test_position_is_one_of_the_list(): void
     {
@@ -132,7 +132,7 @@ class VisitValidationTest extends TestCase
     }
 
     /**
-     * Con "Otro" hay que escribir el cargo (pedido el 18-12-2026), de hasta 100 caracteres.
+     * Con "Otro" hay que escribir el cargo, de hasta 100 caracteres.
      */
     public function test_other_position_must_be_written(): void
     {
@@ -230,7 +230,7 @@ class VisitValidationTest extends TestCase
         $this->submit($this->validData(['types' => ['seminar', 'tour']]))
             ->assertSessionHasErrors(['types' => 'Elige los tipos de la lista.']);
 
-        // "Otros" dejó de ser una opción (pedido el 22-12-2026).
+        // "Otros" ya no es una opción.
         $this->submit($this->validData(['types' => ['other']]))
             ->assertSessionHasErrors(['types' => 'Elige los tipos de la lista.']);
     }
@@ -244,8 +244,8 @@ class VisitValidationTest extends TestCase
     }
 
     /**
-     * RF-08 (cambiado el 22-12-2026): el programa de Postgrado es opcional, tanto si no se envía como si
-     * se deja en "Sin especificar", que llega vacío.
+     * RF-08: el programa de Postgrado es opcional, tanto si no se envía como si se deja en "Sin
+     * especificar", que llega vacío.
      */
     public function test_postgraduate_does_not_need_a_program(): void
     {

@@ -2,16 +2,13 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Domain\AccountData;
 use App\Domain\BrokenRule;
 use App\Enums\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
 
 /**
  * Cuenta de una persona (RF-02).
@@ -25,17 +22,14 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory;
 
     /**
-     * Get the attributes that should be cast.
-     *
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => Role::class,
             'is_active' => 'boolean',
@@ -66,16 +60,5 @@ class User extends Authenticatable
     public function canReceiveVisits(): bool
     {
         return $this->is_active && $this->role->canHaveVisits();
-    }
-
-    /**
-     * Visitas de las que la cuenta es responsable: su entorno propio, aunque las haya
-     * registrado otra cuenta.
-     *
-     * @return HasMany<Visit, $this>
-     */
-    public function visits(): HasMany
-    {
-        return $this->hasMany(Visit::class, 'responsible_id');
     }
 }

@@ -13,8 +13,7 @@ use Tests\Feature\Visits\Concerns\ReadsVisitLists;
 use Tests\TestCase;
 
 /**
- * RF-03 y Fase 2 (Administración): el administrador ve todas las visitas en "Todas las visitas"
- * (adelantada del módulo 6 al 4, decidido el 15-12-2026).
+ * RF-03 y Fase 2 (Administración): el administrador ve todas las visitas en "Todas las visitas".
  */
 class AllVisitsTest extends TestCase
 {

@@ -36,8 +36,8 @@ class VisitTablesTest extends TestCase
     ];
 
     /**
-     * RF-05: una columna obligatoria por cada dato del formulario, más el sexo de la persona
-     * visitante (pedido el 14-12-2026); las fechas guardan solo el día.
+     * RF-05: una columna obligatoria por cada dato del formulario, más el sexo de la persona visitante; las
+     * fechas guardan solo el día.
      */
     public function test_visits_table_has_a_required_column_for_each_field_of_the_form(): void
     {
@@ -54,13 +54,13 @@ class VisitTablesTest extends TestCase
         $this->assertSame('date', $this->column('visits', 'ends_on')['type_name']);
         $this->assertSame('text', $this->column('visits', 'purpose')['type_name']);
 
-        // RF-07 (cambiado el 14-12-2026): el estado se calcula con las fechas, no se guarda.
+        // RF-07: el estado se calcula con las fechas, no se guarda.
         $this->assertFalse(Schema::hasColumn('visits', 'status'));
     }
 
     /**
      * RF-08: el programa (Magíster, Doctorado o Ambos) solo se llena en visitas de Postgrado, y es
-     * opcional (pedido el 22-12-2026).
+     * opcional.
      */
     public function test_postgraduate_program_is_optional(): void
     {
@@ -68,13 +68,13 @@ class VisitTablesTest extends TestCase
     }
 
     /**
-     * Cargo en la institución de origen (pedido el 17-12-2026): las visitas registradas antes no
-     * lo tienen, así que la columna admite vacío; el formulario lo exige en las nuevas.
+     * Cargo en la institución de origen: las visitas registradas antes no lo tienen, así que la columna
+     * admite vacío; el formulario lo exige en las nuevas.
      */
     public function test_visitor_position_is_empty_for_visits_registered_before(): void
     {
         $this->assertTrue($this->column('visits', 'visitor_position')['nullable']);
-        // El cargo escrito con "Otro" (pedido el 18-12-2026).
+        // El cargo escrito con "Otro".
         $this->assertTrue($this->column('visits', 'visitor_position_other')['nullable']);
     }
 
@@ -132,9 +132,8 @@ class VisitTablesTest extends TestCase
     }
 
     /**
-     * RNF-05: índices para los filtros por fecha y para las visitas de cada responsable, en el
-     * orden de "Mis visitas" (paso 5.3). Ese índice sirve también a la clave foránea, así que no
-     * queda otro solo para ella.
+     * RNF-05: índices para los filtros por fecha y para las visitas de cada responsable, en el orden de
+     * "Mis visitas". Ese índice sirve también a la clave foránea, así que no queda otro solo para ella.
      */
     public function test_visits_are_indexed_for_the_date_filters_and_the_responsible(): void
     {

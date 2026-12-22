@@ -3,12 +3,10 @@
 namespace App\Enums;
 
 /**
- * Cargo de la persona visitante en su institución de origen (pedido el 17-12-2026). Es
- * obligatorio en el formulario; las visitas registradas antes no lo tienen ("Sin informar").
+ * Cargo de la persona visitante en su institución de origen. El formulario lo exige, pero las visitas más
+ * antiguas no lo tienen ("Sin informar"). Con "Otro" se escribe cuál (`visits.visitor_position_other`).
  *
- * El valor se guarda en la columna `visits.visitor_position`; la etiqueta es lo que ve el
- * usuario. El orden de los casos es el orden en que el formulario muestra las opciones. Con
- * "Otro" se escribe el cargo, en `visits.visitor_position_other` (pedido el 18-12-2026).
+ * El formulario muestra las opciones en el orden de los casos.
  */
 enum VisitorPosition: string
 {
@@ -20,9 +18,6 @@ enum VisitorPosition: string
     case Businessperson = 'businessperson';
     case Other = 'other';
 
-    /**
-     * Nombre del cargo para mostrar en la interfaz.
-     */
     public function label(): string
     {
         return match ($this) {

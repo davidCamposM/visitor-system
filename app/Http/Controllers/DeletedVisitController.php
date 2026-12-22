@@ -9,17 +9,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 /**
- * "Visitas eliminadas" y restaurar (Fase 2, Administración; paso 6.3). Solo el administrador: los
- * permisos se declaran en las rutas (VisitPolicy@viewDeleted y @restore).
+ * "Visitas eliminadas" y restaurar (Fase 2, Administración). Los permisos se declaran en las rutas
+ * (VisitPolicy).
  */
 class DeletedVisitController extends Controller
 {
     use PaginatesVisits;
 
     /**
-     * Las visitas eliminadas, la eliminada más recientemente primero (y, a la misma hora, la de
-     * número mayor, para que el orden sea siempre el mismo al cambiar de página). El responsable y
-     * quién la eliminó se cargan en una consulta para toda la página.
+     * Primero la última eliminada; a la misma hora, la de número mayor, para que el orden sea siempre el
+     * mismo al cambiar de página.
      */
     public function index(): View
     {
@@ -31,10 +30,6 @@ class DeletedVisitController extends Controller
         return view('visits.deleted', ['visits' => $this->page($visits)]);
     }
 
-    /**
-     * Restaura la visita: vuelve al entorno de su responsable. Se vuelve a "Visitas eliminadas",
-     * que lo confirma.
-     */
     public function restore(Visit $visit, RestoreVisit $restoreVisit): RedirectResponse
     {
         $restoreVisit->handle($visit);

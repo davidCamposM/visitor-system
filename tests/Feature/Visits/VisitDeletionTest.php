@@ -14,9 +14,9 @@ use Tests\Feature\Visits\Concerns\ReadsPages;
 use Tests\TestCase;
 
 /**
- * RF-06: eliminar una visita. Cada cuenta elimina solo las visitas de su entorno, después de
- * confirmarlo en una página aparte. La eliminación es recuperable: la visita deja de aparecer,
- * pero queda guardada con quién la eliminó y cuándo (la recuperará el administrador, módulo 6).
+ * RF-06: eliminar una visita. Cada cuenta elimina solo las visitas de su entorno, después de confirmarlo en
+ * una página aparte. La eliminación es recuperable: la visita deja de aparecer, pero queda guardada con
+ * quién la eliminó y cuándo (la recupera el administrador).
  */
 class VisitDeletionTest extends TestCase
 {

@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Entrada del sistema en el servidor de la Facultad (paso 9.3). La arma deploy/package.sh: va en
- * la carpeta pública www/visitas, en lugar del public/index.php del proyecto.
+ * Entrada del sistema en el servidor de la Facultad. La arma deploy/package.sh: va en la carpeta pública
+ * www/visitas, en lugar del public/index.php del proyecto.
  *
  * SFTP solo permite escribir dentro de la carpeta pública, así que la parte privada está al lado,
  * en www/visitas-privado, bloqueada para internet por su .htaccess:

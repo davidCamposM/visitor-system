@@ -15,9 +15,8 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Páginas de error en español (paso 8.5). Antes eran las de Laravel: en inglés ("Not Found",
- * "Forbidden"), sin el diseño del sistema y sin un enlace para seguir. Cada una dice qué pasó en
- * palabras simples y cómo seguir, sin detalles técnicos.
+ * Páginas de error en español, en vez de las de Laravel. Cada una dice qué pasó en palabras simples y cómo
+ * seguir, sin detalles técnicos.
  *
  * También: si la sesión vence (dos horas sin usar el sistema) y la persona envía un formulario,
  * Laravel la lleva a la entrada; la entrada le dice por qué y que lo enviado no se guardó.
@@ -139,8 +138,8 @@ class ErrorPagesTest extends TestCase
     }
 
     /**
-     * Las páginas de error cumplen la política de contenido (paso 8.4): sus estilos y scripts
-     * llevan la marca de la respuesta. Las de Laravel no la llevaban y se veían sin formato.
+     * Las páginas de error cumplen la política de contenido: sus estilos y scripts llevan la marca de la
+     * respuesta. Sin ella se verían sin formato.
      *
      * @param  Closure(self): TestResponse  $request
      */

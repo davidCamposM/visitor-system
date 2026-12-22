@@ -11,11 +11,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * RNF-03 (paso 8.3): tras enviar un formulario con errores, un resumen al inicio dice cuántos datos
- * revisar y enlaza a cada campo. resources/js/app.js le da el foco, así el lector de pantalla lo
- * lee primero en vez de empezar por el menú. Los formularios de visita ya lo tenían
- * (VisitValidationTest); la revisión de accesibilidad encontró que los formularios cortos no
- * avisaban nada: el error solo estaba junto al campo.
+ * RNF-03: tras enviar un formulario con errores, un resumen al inicio dice cuántos datos revisar y enlaza a
+ * cada campo. resources/js/app.js le da el foco, así el lector de pantalla lo lee primero en vez de empezar
+ * por el menú. Aquí, los formularios cortos; los de visita, en VisitValidationTest.
  */
 class ErrorSummaryTest extends TestCase
 {

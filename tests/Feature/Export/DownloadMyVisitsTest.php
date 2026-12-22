@@ -20,9 +20,9 @@ use Tests\Feature\Visits\Concerns\ReadsVisitLists;
 use Tests\TestCase;
 
 /**
- * RF-10 (paso 7.4): "Mis visitas" ofrece descargar sus visitas en Excel. Sin filtros, un botón
- * descarga todas. Con filtros de fechas activos hay dos opciones: solo las filtradas ("Aplicar
- * filtros activos" en el diseño) o todas ("Exportar todo el entorno propio").
+ * RF-10: "Mis visitas" ofrece descargar sus visitas en Excel. Sin filtros, un botón descarga todas. Con
+ * filtros de fechas activos hay dos opciones: solo las filtradas ("Aplicar filtros activos" en el diseño) o
+ * todas ("Exportar todo el entorno propio").
  *
  * El contenido del archivo se prueba en ExportVisitsTest; aquí, los botones, la descarga y su
  * archivo temporal.

@@ -143,7 +143,7 @@ return [
     |
     | Si el .env no lo dice, se deduce de APP_URL: con el sistema en
     | https://<sitio>/visitas, la cookie solo se envía a /visitas y no a los
-    | demás sitios del mismo dominio (paso 9.2).
+    | demás sitios del mismo dominio.
     |
     */
 
@@ -172,7 +172,7 @@ return [
     | the cookie from being sent to you when it can't be done securely.
     |
     | Si el .env no lo dice, se deduce de APP_URL: con https, la cookie solo
-    | viaja cifrada (paso 9.2).
+    | viaja cifrada.
     |
     */
 

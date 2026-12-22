@@ -6,7 +6,6 @@ use App\Domain\BrokenRule;
 use App\Domain\VisitData;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * Tipo del catálogo: Pregrado, Postgrado o Seminario (RF-08). Lo carga una migración;
@@ -37,15 +36,5 @@ class VisitType extends Model
     public function isPostgraduate(): bool
     {
         return $this->code === VisitData::POSTGRADUATE;
-    }
-
-    /**
-     * Visitas de este tipo.
-     *
-     * @return BelongsToMany<Visit, $this>
-     */
-    public function visits(): BelongsToMany
-    {
-        return $this->belongsToMany(Visit::class);
     }
 }

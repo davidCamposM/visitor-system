@@ -12,13 +12,10 @@ use Illuminate\Support\ServiceProvider;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Protecciones de rendimiento de todo el sistema (RNF-05, paso 5.3).
+ * Protecciones de rendimiento de todo el sistema (RNF-05).
  */
 class PerformanceServiceProvider extends ServiceProvider
 {
-    /**
-     * Tiempo máximo de respuesta de una página, en segundos.
-     */
     private const SLOW_PAGE_SECONDS = 2;
 
     public function boot(): void

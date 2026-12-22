@@ -20,10 +20,9 @@ use Tests\Feature\Visits\Concerns\ReadsPages;
 use Tests\TestCase;
 
 /**
- * RF-06: editar una visita (/visitas/{id}/editar). Cada cuenta edita solo las visitas de su
- * entorno (Visit::visibleTo); el responsable no se cambia al editar (lo reasigna el
- * administrador, módulo 6). Los datos se validan con las mismas reglas que al registrar (RF-05,
- * RF-08), que prueba en detalle VisitValidationTest.
+ * RF-06: editar una visita (/visitas/{id}/editar). Cada cuenta edita solo las visitas de su entorno
+ * (Visit::visibleTo); el responsable no se cambia al editar (lo reasigna el administrador). Los datos se
+ * validan con las mismas reglas que al registrar (RF-05, RF-08), que prueba en detalle VisitValidationTest.
  */
 class EditVisitTest extends TestCase
 {
@@ -291,8 +290,8 @@ class EditVisitTest extends TestCase
     }
 
     /**
-     * El programa es opcional (pedido el 22-12-2026): se puede quitar sin quitar Postgrado, y al volver
-     * a editar aparece marcado "Sin especificar".
+     * El programa es opcional: se puede quitar sin quitar Postgrado, y al volver a editar aparece marcado
+     * "Sin especificar".
      */
     public function test_the_program_can_be_removed_keeping_postgraduate(): void
     {
@@ -380,8 +379,8 @@ class EditVisitTest extends TestCase
     }
 
     /**
-     * Una visita registrada antes de pedir el cargo (17-12-2026) no tiene uno. Al editarla, el
-     * formulario no marca ninguno y pide elegirlo; con el cargo elegido, se guarda.
+     * Una visita registrada antes de que se pidiera el cargo no tiene uno. Al editarla, el formulario no
+     * marca ninguno y pide elegirlo; con el cargo elegido, se guarda.
      */
     public function test_a_visit_without_position_must_get_one_when_edited(): void
     {
@@ -400,8 +399,8 @@ class EditVisitTest extends TestCase
     }
 
     /**
-     * El cargo escrito con "Otro" aparece al editar; si se cambia a un cargo de la lista, el
-     * texto se borra (pedido el 18-12-2026).
+     * El cargo escrito con "Otro" aparece al editar; si se cambia a un cargo de la lista, el texto se
+     * borra.
      */
     public function test_the_written_position_is_shown_and_cleared_when_no_longer_other(): void
     {

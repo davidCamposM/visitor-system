@@ -4,7 +4,6 @@ namespace Tests\Feature\Export;
 
 use App\Actions\ExportVisits;
 use App\Enums\Role;
-use App\Models\User;
 use App\Models\Visit;
 use Database\Seeders\VolumeSeeder;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,18 +11,18 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Export\Concerns\ReadsExcelFiles;
+use Tests\Support\FindsBusiestAccounts;
 use Tests\TestCase;
 
 /**
- * RNF-05 y RF-10: con el volumen acordado (20.000 visitas, unas cuatro veces lo esperado), el Excel
- * de "Mis visitas" de quien tiene más visitas se arma en menos de 2 segundos. "Visitas de docentes"
- * (unas 17.000 visitas, casi todo el volumen) tiene un límite propio de 8 segundos, aceptado el
- * 19-12-2026 (medido: 5,3 s; con el volumen esperado, ~1,3 s). Las visitas se leen por bloques de 500,
- * cada uno a partir de la última leída: la memoria no crece con el número de visitas.
+ * RNF-05 y RF-10: con el volumen acordado (20.000 visitas, unas cuatro veces lo esperado), el Excel de "Mis
+ * visitas" de quien tiene más visitas se arma en menos de 2 segundos. "Visitas de docentes" (unas 17.000
+ * visitas, casi todo el volumen) tiene un límite propio de 8 segundos. Las visitas se leen por bloques de
+ * 500, cada uno a partir de la última leída: la memoria no crece con el número de visitas.
  */
 class ExportPerformanceTest extends TestCase
 {
-    use ReadsExcelFiles, RefreshDatabase;
+    use FindsBusiestAccounts, ReadsExcelFiles, RefreshDatabase;
 
     /**
      * Meta de RNF-05, en milisegundos.
@@ -31,7 +30,7 @@ class ExportPerformanceTest extends TestCase
     private const LIMIT_MS = 2000;
 
     /**
-     * Límite de "Visitas de docentes", en milisegundos (aceptado el 19-12-2026).
+     * Límite acordado para "Visitas de docentes", en milisegundos.
      */
     private const TEACHERS_LIMIT_MS = 8000;
 
@@ -86,13 +85,7 @@ class ExportPerformanceTest extends TestCase
      */
     private function largestFiles(): array
     {
-        $busiest = fn (Role $role) => User::query()
-            ->where('email', 'like', 'volumen-%@example.com')
-            ->where('role', $role)
-            ->withCount('visits')
-            ->orderByDesc('visits_count')
-            ->first();
-        [$teacher, $authority] = [$busiest(Role::Teacher), $busiest(Role::Authority)];
+        [$teacher, $authority] = [$this->busiest(Role::Teacher), $this->busiest(Role::Authority)];
 
         return [
             'Mis visitas, docente' => [Visit::query()->ownedBy($teacher), Visit::query()->whereBelongsTo($teacher, 'responsible')->count(), self::LIMIT_MS],

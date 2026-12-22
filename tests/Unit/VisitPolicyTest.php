@@ -12,9 +12,9 @@ use PHPUnit\Framework\TestCase;
  * RF-03: quién registra visitas, a quién puede asignarlas cada rol y qué listados tiene cada
  * uno, probado sin pasar por HTTP.
  *
- * Fase 2, "Registrar y asignar": el docente, para sí mismo; la autoridad, para sí misma o para
- * cualquier docente; el administrador, para quien elija. El administrador nunca es responsable y
- * una autoridad no asigna a la otra (decisiones del 14-12-2026).
+ * Fase 2, "Registrar y asignar": el docente, para sí mismo; la autoridad, para sí misma o para cualquier
+ * docente; el administrador, para quien elija. El administrador nunca es responsable y una autoridad no
+ * asigna a la otra.
  */
 class VisitPolicyTest extends TestCase
 {
@@ -75,8 +75,7 @@ class VisitPolicyTest extends TestCase
     }
 
     /**
-     * RF-10, cambio pedido el 19-12-2026: "Visitas de docentes" la descargan quienes la ven, las
-     * autoridades.
+     * RF-10: "Visitas de docentes" la descargan quienes la ven, las autoridades.
      */
     #[DataProvider('teacherDownloadsByRole')]
     public function test_only_authorities_download_the_visits_of_teachers(Role $role, bool $expected): void

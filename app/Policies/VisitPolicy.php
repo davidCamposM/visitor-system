@@ -57,9 +57,8 @@ class VisitPolicy
     }
 
     /**
-     * Descargar en Excel "Visitas de docentes" (RF-10, cambio pedido el 19-12-2026): quienes ven ese
-     * listado, las autoridades. Qué visitas trae el archivo lo decide Visit::ofTeachersFor(), como
-     * en el listado.
+     * Descargar en Excel "Visitas de docentes" (RF-10): quienes ven ese listado. Qué visitas trae el
+     * archivo lo decide Visit::ofTeachersFor(), como en el listado.
      */
     public function exportTeachers(User $user): bool
     {
@@ -77,7 +76,7 @@ class VisitPolicy
     }
 
     /**
-     * Editar una visita: en la Fase 2, cada rol edita las mismas visitas que consulta (RF-06).
+     * Editar una visita: cada rol edita las mismas que consulta (RF-06).
      */
     public function update(User $user, Visit $visit): bool
     {
@@ -85,8 +84,7 @@ class VisitPolicy
     }
 
     /**
-     * Eliminar una visita: también las mismas que consulta (RF-06). La eliminación es recuperable;
-     * recuperarla es otra acción (restore, módulo 6).
+     * Eliminar una visita: también las mismas que consulta (RF-06).
      */
     public function delete(User $user, Visit $visit): bool
     {
@@ -94,9 +92,8 @@ class VisitPolicy
     }
 
     /**
-     * Reasignar el responsable de una visita: solo el administrador (Fase 2, Administración), que
-     * tiene todas las visitas en su entorno. Una visita eliminada no se encuentra (404) antes de
-     * llegar aquí. A quién se reasigna lo decide assign(), como al registrar.
+     * Reasignar el responsable de una visita: solo el administrador (Fase 2, Administración), que tiene
+     * todas las visitas en su entorno. A quién se reasigna lo decide assign(), como al registrar.
      */
     public function reassign(User $user, Visit $visit): bool
     {

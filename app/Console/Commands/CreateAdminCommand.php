@@ -18,8 +18,8 @@ use function Laravel\Prompts\text;
  * Crea una cuenta de administrador pidiendo los datos por la terminal, para que
  * ninguna contraseña quede escrita en el código ni en el historial de comandos.
  *
- * Con --sql no crea la cuenta aquí: escribe el SQL para importarla en la base del
- * servidor de la Facultad, que no tiene consola (phpMyAdmin → Importar, paso 9.4).
+ * Con --sql no crea la cuenta aquí: escribe el SQL para importarla en la base del servidor de la Facultad,
+ * que no tiene consola (phpMyAdmin → Importar).
  */
 class CreateAdminCommand extends Command
 {

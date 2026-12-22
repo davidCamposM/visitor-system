@@ -52,7 +52,7 @@ class UpdateUserRequest extends FormRequest
     }
 
     /**
-     * Los datos ya validados. El rol de un administrador no se envía: sigue siendo el que tiene.
+     * El rol de un administrador no se envía: sigue siendo el que tiene.
      */
     public function accountData(): AccountData
     {

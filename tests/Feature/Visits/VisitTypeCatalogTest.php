@@ -24,8 +24,8 @@ class VisitTypeCatalogTest extends TestCase
     ];
 
     /**
-     * RF-08 (cambiado el 22-12-2026, sin "Otros"): los tres tipos, en el orden en que el formulario los
-     * muestra. La base de pruebas solo corre las migraciones, sin seeders: el catálogo llega con ellas.
+     * RF-08: los tres tipos, en el orden en que el formulario los muestra. La base de pruebas solo corre
+     * las migraciones, sin seeders: el catálogo llega con ellas.
      */
     public function test_catalog_has_the_three_visit_types_in_form_order(): void
     {
@@ -45,7 +45,7 @@ class VisitTypeCatalogTest extends TestCase
     }
 
     /**
-     * Revertir solo el cambio del 22-12-2026 devuelve "Otros" al final de la lista.
+     * Revertir solo el cambio que lo quitó devuelve "Otros" al final de la lista.
      */
     public function test_removing_other_can_be_rolled_back(): void
     {

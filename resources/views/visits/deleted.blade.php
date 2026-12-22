@@ -1,5 +1,5 @@
 {{--
-    "Visitas eliminadas" (Fase 2, Administración; paso 6.3). Solo llega el administrador
+    "Visitas eliminadas" (Fase 2, Administración). Solo llega el administrador
     (VisitPolicy@viewDeleted). Cada fila se restaura con su botón (VisitPolicy@restore); una visita
     eliminada no tiene detalle, así que su nombre no es un enlace. En pantallas angostas, lo que no
     cabe en columnas va bajo el nombre, como en los demás listados, y esa columna puede cortar una
@@ -8,7 +8,6 @@
 <x-layouts.app title="Visitas eliminadas">
     <h1 class="text-3xl font-bold text-ink">Visitas eliminadas</h1>
 
-    {{-- Confirmación tras restaurar una visita. --}}
     <x-status class="mt-6" />
 
     @if ($visits->total() === 0)

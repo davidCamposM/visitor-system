@@ -14,13 +14,11 @@ use Illuminate\Support\Str;
 class UserFactory extends Factory
 {
     /**
-     * The current password being used by the factory.
+     * Cifrada una sola vez: cifrar cuesta, y las pruebas crean muchas cuentas.
      */
-    protected static ?string $password;
+    private static ?string $password = null;
 
     /**
-     * Define the model's default state.
-     *
      * @return array<string, mixed>
      */
     public function definition(): array
@@ -28,27 +26,13 @@ class UserFactory extends Factory
         return [
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
+            'password' => self::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
             'role' => Role::Teacher,
             'is_active' => true,
         ];
     }
 
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
-    public function unverified(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
-        ]);
-    }
-
-    /**
-     * Cuenta con rol de administrador.
-     */
     public function admin(): static
     {
         return $this->state(fn (array $attributes) => [
@@ -56,9 +40,6 @@ class UserFactory extends Factory
         ]);
     }
 
-    /**
-     * Cuenta con rol de autoridad (Decanato).
-     */
     public function authority(): static
     {
         return $this->state(fn (array $attributes) => [
@@ -66,9 +47,6 @@ class UserFactory extends Factory
         ]);
     }
 
-    /**
-     * Cuenta con rol de docente.
-     */
     public function teacher(): static
     {
         return $this->state(fn (array $attributes) => [
@@ -76,9 +54,6 @@ class UserFactory extends Factory
         ]);
     }
 
-    /**
-     * Cuenta desactivada: no puede iniciar sesión.
-     */
     public function inactive(): static
     {
         return $this->state(fn (array $attributes) => [

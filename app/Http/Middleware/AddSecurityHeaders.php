@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
- * Cabeceras de seguridad de cada respuesta (RNF-01, paso 8.4). Le dicen al navegador:
+ * Cabeceras de seguridad de cada respuesta (RNF-01). Le dicen al navegador:
  *  - que ejecute solo los scripts y estilos del sistema (Content-Security-Policy): los archivos del
  *    sitio y los que llevan la marca (nonce) de esta respuesta, que Vite agrega a los suyos. Un
  *    script que alguien lograra meter en una página no se ejecuta;
@@ -19,9 +19,9 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  *  - que no guarde ninguna página: en un computador compartido, quien llega después no ve con
  *    "Atrás" las visitas de quien cerró su sesión.
  *
- * HSTS (que el navegador use siempre HTTPS) no va aquí: valdría para todo el dominio de la
- * Facultad, no solo para el sistema, y lo decide el administrador del servidor (paso 9.2). Sin
- * HSTS, RedirectToHttps lleva igual de http a https.
+ * HSTS (que el navegador use siempre HTTPS) no va aquí: valdría para todo el dominio de la Facultad, no
+ * solo para el sistema, y lo decide el administrador del servidor. Sin HSTS, RedirectToHttps lleva igual de
+ * http a https.
  */
 class AddSecurityHeaders
 {
@@ -40,7 +40,6 @@ class AddSecurityHeaders
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
         ]);
 
-        // Ninguna página ni descarga se guarda en el navegador ni en un proxy intermedio.
         $response->headers->set('Cache-Control', 'no-store, private');
 
         if ($this->appliesContentPolicy($response)) {
@@ -60,7 +59,7 @@ class AddSecurityHeaders
      *    en vivo, sin la marca;
      *  - la página de diagnóstico de errores de Laravel (APP_DEBUG activo, nunca en producción)
      *    trae su propio código sin la marca. Es la de una falla (500) que no es un error HTTP; los
-     *    errores HTTP, como el mantenimiento (503), tienen página propia del sistema (paso 8.5).
+     *    errores HTTP, como el mantenimiento (503), tienen página propia del sistema.
      */
     private function appliesContentPolicy(Response $response): bool
     {

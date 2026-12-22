@@ -44,16 +44,12 @@ class ExportVisits
         'Fecha de registro' => 16,
     ];
 
-    /**
-     * Visitas que se leen de una vez.
-     */
     private const BLOCK = 500;
 
     public function __construct(private readonly SpreadsheetWriter $spreadsheet) {}
 
     /**
-     * Arma el archivo temporal con las visitas de la consulta $visits y devuelve su ruta. Lo borra quien
-     * lo pide, después de usarlo.
+     * Devuelve la ruta del archivo temporal. Lo borra quien lo pide, después de usarlo.
      *
      * @param  Builder<Visit>  $visits
      */
@@ -77,9 +73,8 @@ class ExportVisits
     }
 
     /**
-     * Las visitas de la consulta, en el orden del listado, leídas por bloques de BLOCK: cada bloque
-     * empieza después de la última visita leída (Visit::afterInListOrder), así que ninguna se lee
-     * dos veces y la memoria no crece con el número de visitas.
+     * En el orden del listado. Cada bloque empieza después de la última visita leída, así que ninguna se
+     * lee dos veces.
      *
      * @param  Builder<Visit>  $visits
      * @return iterable<Visit>
@@ -103,8 +98,8 @@ class ExportVisits
     }
 
     /**
-     * Datos de una visita, en el orden de las columnas. Los textos son los del detalle. Cada fecha
-     * se lee una sola vez: convertirla cuesta, y son miles de visitas.
+     * En el orden de las columnas, con los textos del detalle. Cada fecha se lee una sola vez: convertirla
+     * cuesta, y son miles de visitas.
      *
      * @return list<string|CarbonInterface>
      */
@@ -121,7 +116,6 @@ class ExportVisits
             VisitStatus::forDates($startsOn, $endsOn, $today)->label(),
             implode(', ', $visit->type_labels),
             $visit->origin_institution,
-            // Las visitas registradas antes de pedir el cargo (17-12-2026) no lo tienen.
             $visit->position_label ?? 'Sin informar',
             $visit->purpose,
             $visit->country,

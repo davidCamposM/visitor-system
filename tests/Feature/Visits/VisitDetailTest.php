@@ -119,8 +119,8 @@ class VisitDetailTest extends TestCase
     }
 
     /**
-     * Las visitas registradas antes de pedir el cargo (17-12-2026) no tienen uno: la página
-     * dice "Sin informar".
+     * Las visitas registradas antes de que se pidiera el cargo no tienen uno: la página dice "Sin
+     * informar".
      */
     public function test_the_page_tells_when_the_position_was_not_given(): void
     {
@@ -131,7 +131,7 @@ class VisitDetailTest extends TestCase
     }
 
     /**
-     * Con "Otro", la página muestra el cargo que se escribió (pedido el 18-12-2026).
+     * Con "Otro", la página muestra el cargo que se escribió.
      */
     public function test_the_page_shows_the_written_position_for_other(): void
     {

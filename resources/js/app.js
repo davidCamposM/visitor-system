@@ -5,7 +5,7 @@
  * funciona.
  *
  * Usos: la elección de programa aparece al marcar Postgrado (RF-08) y el campo para escribir el
- * cargo, al elegir "Otro" (pedido el 18-12-2026).
+ * cargo, al elegir "Otro".
  */
 for (const toggle of document.querySelectorAll('input[data-reveals]')) {
     const section = document.getElementById(toggle.dataset.reveals);
@@ -89,7 +89,7 @@ for (const preview of document.querySelectorAll('[data-visit-status]')) {
 document.querySelector('[data-error-summary]')?.focus();
 
 /*
- * Aviso antes de que venza la sesión (WCAG 2.2.1, paso 8.5; diálogo <x-session-timeout>). La
+ * Aviso antes de que venza la sesión (WCAG 2.2.1; diálogo <x-session-timeout>). La
  * sesión se cierra tras data-lifetime segundos sin pedir una página; data-warn-before segundos
  * antes se abre el aviso, cuyo "Seguir conectado" la renueva (POST a data-extend-url) sin salir de
  * la página. Si nadie responde, la sesión se cierra igual y el aviso pasa a decirlo.

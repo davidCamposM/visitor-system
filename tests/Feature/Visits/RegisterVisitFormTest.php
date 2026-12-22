@@ -93,8 +93,7 @@ class RegisterVisitFormTest extends TestCase
     }
 
     /**
-     * Sexo de la persona visitante: Hombre o Mujer, una sola opción y ninguna marcada de
-     * antemano (pedido el 14-12-2026).
+     * Sexo de la persona visitante: Hombre o Mujer, una sola opción y ninguna marcada de antemano.
      */
     public function test_visitor_sex_is_a_single_choice_between_man_and_woman(): void
     {
@@ -107,8 +106,8 @@ class RegisterVisitFormTest extends TestCase
     }
 
     /**
-     * Cargo de la persona visitante en su institución de origen (pedido el 17-12-2026): una sola
-     * opción de la lista, en este orden, y ninguna marcada de antemano al registrar.
+     * Cargo de la persona visitante en su institución de origen: una sola opción de la lista, en este
+     * orden, y ninguna marcada de antemano al registrar.
      */
     public function test_visitor_position_is_a_single_choice_from_the_list(): void
     {
@@ -130,9 +129,8 @@ class RegisterVisitFormTest extends TestCase
     }
 
     /**
-     * Al elegir "Otro" se escribe el cargo (pedido el 18-12-2026), en un campo bajo las opciones.
-     * La opción "Otro" lo muestra; sin JavaScript queda siempre visible. No lleva "required": si
-     * no se eligió "Otro", el campo no se usa.
+     * Al elegir "Otro" se escribe el cargo, en un campo bajo las opciones. La opción "Otro" lo muestra; sin
+     * JavaScript queda siempre visible. No lleva "required": si no se eligió "Otro", el campo no se usa.
      */
     public function test_other_position_reveals_a_field_to_write_it(): void
     {
@@ -157,8 +155,7 @@ class RegisterVisitFormTest extends TestCase
     }
 
     /**
-     * RF-07 (cambiado el 14-12-2026): el estado no se pide; el formulario explica, junto a las
-     * fechas, que se calcula con ellas.
+     * RF-07: el estado no se pide; el formulario explica, junto a las fechas, que se calcula con ellas.
      */
     public function test_status_is_not_asked_because_it_follows_the_dates(): void
     {
@@ -224,10 +221,10 @@ class RegisterVisitFormTest extends TestCase
     }
 
     /**
-     * RF-08: al marcar Postgrado se puede elegir Magíster, Doctorado o Ambos programas. Es opcional
-     * (pedido el 22-12-2026), así que parte en "Sin especificar": un botón de opción no se puede
-     * desmarcar, y con esa opción se corrige un programa elegido por error. La casilla Postgrado
-     * muestra la elección; sin JavaScript queda siempre visible.
+     * RF-08: al marcar Postgrado se puede elegir Magíster, Doctorado o Ambos programas. Es opcional, así
+     * que parte en "Sin especificar": un botón de opción no se puede desmarcar, y con esa opción se corrige
+     * un programa elegido por error. La casilla Postgrado muestra la elección; sin JavaScript queda siempre
+     * visible.
      */
     public function test_program_choice_is_revealed_by_postgraduate(): void
     {

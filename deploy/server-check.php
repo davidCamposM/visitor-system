@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Revisión del servidor de la Facultad (paso 9.4). Se sube a www/visitas (al actualizar, a
- * www/visitas-nueva), se abre con https://<sitio>/visitas/server-check.php y se BORRA enseguida.
+ * Revisión del servidor de la Facultad. Se sube a www/visitas (al actualizar, a www/visitas-nueva), se abre
+ * con https://<sitio>/visitas/server-check.php y se BORRA enseguida.
  *
  * Compara lo que llegó al servidor con el paquete, sin mostrar ninguna clave:
  *   - cada archivo, con la huella anotada en archivos.sha256 (la escribe deploy/file-list.sh);

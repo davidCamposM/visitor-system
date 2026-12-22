@@ -1,5 +1,5 @@
 {{--
-    Reasignar el responsable de una visita (Fase 2, Administración; paso 6.2). Solo llega el
+    Reasignar el responsable de una visita (Fase 2, Administración). Solo llega el
     administrador (VisitPolicy@reassign). La lista de responsables la arma el controlador con
     VisitPolicy@assign, sin la responsable actual.
 --}}

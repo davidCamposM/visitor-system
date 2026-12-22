@@ -22,7 +22,7 @@
 
 <x-form.input name="visitor_name" label="Nombre de la persona visitante" :value="$visit->visitor_name" autocomplete="off" required />
 
-{{-- Una sola opción, ninguna marcada de antemano al registrar (pedido el 14-12-2026). --}}
+{{-- Una sola opción, ninguna marcada de antemano al registrar. --}}
 <fieldset id="visitor_sex" @if ($errors->has('visitor_sex')) aria-describedby="visitor_sex-error" @endif>
     <legend class="font-bold text-ink">Sexo</legend>
 
@@ -48,7 +48,7 @@
 
 <x-form.input name="visitor_email" label="Correo electrónico" type="email" :value="$visit->visitor_email" autocomplete="off" required />
 
-{{-- El estado no se pide: se calcula con estas fechas (RF-07, cambiado el 14-12-2026). --}}
+{{-- El estado no se pide: se calcula con estas fechas (RF-07). --}}
 <div>
     <div class="grid gap-6 sm:grid-cols-2">
         <x-form.input name="starts_on" label="Desde" type="date" :value="$visit->starts_on?->toDateString()" hint="Primer día de la visita." described-by="dates-status-note" required />
@@ -120,7 +120,7 @@
                         </p>
 
                         {{--
-                            La primera opción es no elegir ninguno (pedido el 22-12-2026): un botón de opción
+                            La primera opción es no elegir ninguno (el programa es opcional): un botón de opción
                             no se puede desmarcar, y así se corrige un programa elegido por error.
                         --}}
                         <div class="mt-2 flex flex-wrap gap-2">
@@ -154,9 +154,8 @@
 <x-form.input name="origin_institution" label="Institución de origen" :value="$visit->origin_institution" autocomplete="off" required />
 
 {{--
-    Una sola opción (pedido el 17-12-2026). Ninguna marcada al registrar, ni al editar una visita
-    registrada antes de pedirlo: hay que elegirla. "Otro" muestra un campo para escribir el cargo
-    (pedido el 18-12-2026).
+    Una sola opción. Ninguna marcada al registrar, ni al editar una visita antigua que no tiene
+    cargo: hay que elegirlo. "Otro" muestra un campo para escribirlo.
 --}}
 <fieldset id="visitor_position" @if ($errors->has('visitor_position')) aria-describedby="visitor_position-error" @endif>
     <legend class="font-bold text-ink">Cargo en la institución de origen</legend>

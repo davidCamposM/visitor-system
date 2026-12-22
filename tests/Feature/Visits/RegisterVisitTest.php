@@ -28,7 +28,7 @@ class RegisterVisitTest extends TestCase
     {
         parent::setUp();
 
-        // Hoy es 15-12-2026: una visita del 14 al 16 está "En curso".
+        // Hoy es 15 de diciembre: una visita del 14 al 16 está "En curso".
         $this->travelTo(CarbonImmutable::parse('2026-12-15 10:00'));
     }
 
@@ -95,7 +95,7 @@ class RegisterVisitTest extends TestCase
     }
 
     /**
-     * Con "Otro" se guarda también el cargo escrito (pedido el 18-12-2026), sin espacios sobrantes.
+     * Con "Otro" se guarda también el cargo escrito, sin espacios sobrantes.
      */
     public function test_other_position_is_saved_with_what_was_written(): void
     {

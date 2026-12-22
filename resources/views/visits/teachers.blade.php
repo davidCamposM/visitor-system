@@ -6,7 +6,6 @@
     <div class="flex flex-wrap items-center justify-between gap-4">
         <h1 class="text-3xl font-bold text-ink">{{ $list->label() }}</h1>
 
-        {{-- RF-04: el botón "Registrar visita" abre el formulario. --}}
         @can('create', App\Models\Visit::class)
             <a
                 href="{{ route('visits.create') }}"
@@ -17,10 +16,8 @@
         @endcan
     </div>
 
-    {{-- Confirmación tras registrar una visita para un docente (RF-04) o eliminarla (RF-06). --}}
     <x-status class="mt-6" />
 
-    {{-- RF-09: filtros Desde y Hasta; $period describe el período filtrado, o es null. --}}
     <x-visit-filters :filter="$filter" />
     @php($period = $filter->range()->label())
 
@@ -43,7 +40,6 @@
                 {{ Number::format($visits->total()) }} {{ $visits->total() === 1 ? 'visita' : 'visitas' }} a cargo de docentes{{ $period ? " {$period}" : '' }}.
             </p>
 
-            {{-- RF-10: descargar en Excel, si la cuenta puede (VisitPolicy@exportTeachers). --}}
             @can('exportTeachers', App\Models\Visit::class)
                 <x-excel-download :filter="$filter" route="visits.teachers.export" all="Todas las visitas de docentes" />
             @endcan

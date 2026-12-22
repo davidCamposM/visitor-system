@@ -77,8 +77,8 @@ class AccountUseCasesTest extends TestCase
     }
 
     /**
-     * El administrador es otro perfil (decidido el 21-12-2026). Si no, las visitas de un docente
-     * quedarían a cargo de un administrador, o el sistema sin administradores.
+     * El administrador es otro perfil. Si no, las visitas de un docente quedarían a cargo de un
+     * administrador, o el sistema sin administradores.
      */
     #[DataProvider('changesOfProfile')]
     public function test_an_account_never_changes_to_another_profile(Role $from, Role $to): void

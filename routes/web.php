@@ -28,8 +28,7 @@ Route::middleware('auth')->group(function () {
 
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
-    // "Seguir conectado": el aviso de sesión por vencer la renueva sin salir de la página (paso 8.5).
-    // Renueva la propia sesión, así que vale para cualquier cuenta.
+    // "Seguir conectado": renueva la propia sesión, así que vale para cualquier cuenta.
     Route::post('sesion/extender', [SessionController::class, 'extend'])->name('session.extend');
 
     // "Mi contraseña", para cualquier rol. Máximo 6 intentos por minuto, para que nadie
@@ -39,14 +38,12 @@ Route::middleware('auth')->group(function () {
         ->name('password.update')
         ->middleware('throttle:6,1');
 
-    // Visitas (RF-03 a RF-08). Como en la administración, cada ruta declara su permiso
-    // (VisitPolicy) con ->can().
+    // Visitas (RF-03 a RF-10). Cada ruta declara su permiso (VisitPolicy) con ->can(): si lo niega, Laravel
+    // responde 403 antes de llegar al controlador.
     Route::get('mis-visitas', [VisitListController::class, 'mine'])
         ->name('visits.mine')
         ->can('viewOwn', Visit::class);
 
-    // "Mis visitas" en Excel (RF-10), con los filtros de fechas de la dirección o sin ellos.
-    // Docentes y autoridades; el administrador no, en la versión 1 (VisitPolicy@export).
     Route::get('mis-visitas/excel', [VisitExportController::class, 'mine'])
         ->name('visits.export')
         ->can('export', Visit::class);
@@ -55,8 +52,6 @@ Route::middleware('auth')->group(function () {
         ->name('visits.teachers')
         ->can('viewTeachers', Visit::class);
 
-    // "Visitas de docentes" en Excel (RF-10, cambio pedido el 19-12-2026): solo las autoridades
-    // (VisitPolicy@exportTeachers).
     Route::get('visitas-de-docentes/excel', [VisitExportController::class, 'teachers'])
         ->name('visits.teachers.export')
         ->can('exportTeachers', Visit::class);
@@ -98,7 +93,6 @@ Route::middleware('auth')->group(function () {
         ->can('delete', 'visit')
         ->whereNumber('visit');
 
-    // Reasignar el responsable: solo el administrador (paso 6.2).
     Route::get('visitas/{visit}/reasignar', [VisitResponsibleController::class, 'edit'])
         ->name('visits.reassign')
         ->can('reassign', 'visit')
@@ -109,24 +103,20 @@ Route::middleware('auth')->group(function () {
         ->can('reassign', 'visit')
         ->whereNumber('visit');
 
-    // Restaurar una visita eliminada: solo el administrador (paso 6.3). withTrashed: aquí sí se
-    // busca entre las eliminadas; la Policy responde 404 si la visita no está eliminada.
+    // withTrashed: aquí sí se busca entre las eliminadas; la Policy responde 404 si no lo está.
     Route::patch('visitas/{visit}/restaurar', [DeletedVisitController::class, 'restore'])
         ->name('visits.restore')
         ->can('restore', 'visit')
         ->whereNumber('visit')
         ->withTrashed();
 
-    // Administración: visitas y cuentas (RF-02, Fase 2). Cada ruta declara su permiso con
-    // ->can(): si la Policy lo niega, Laravel responde 403 antes de llegar al controlador.
+    // Administración: visitas y cuentas (RF-02, Fase 2).
     Route::prefix('admin')->name('admin.')->group(function () {
-        // "Todas las visitas".
         Route::get('visitas', [VisitListController::class, 'all'])
             ->name('visits.index')
             ->can('viewAll', Visit::class);
 
-        // "Visitas eliminadas" (paso 6.3). Su nombre no empieza por "visits.", para que el menú
-        // no marque también "Todas las visitas".
+        // Su nombre no empieza por "visits.", para que el menú no marque también "Todas las visitas".
         Route::get('visitas-eliminadas', [DeletedVisitController::class, 'index'])
             ->name('deleted-visits.index')
             ->can('viewDeleted', Visit::class);
@@ -143,7 +133,6 @@ Route::middleware('auth')->group(function () {
             ->name('users.store')
             ->can('create', User::class);
 
-        // {user} se convierte en la cuenta (404 si no existe) antes de revisar el permiso.
         Route::get('usuarios/{user}/editar', [UserController::class, 'edit'])
             ->name('users.edit')
             ->can('update', 'user');

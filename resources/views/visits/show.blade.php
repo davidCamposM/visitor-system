@@ -27,7 +27,6 @@
                     </a>
                 @endcan
 
-                {{-- Solo el administrador cambia el responsable (paso 6.2). --}}
                 @can('reassign', $visit)
                     <a
                         href="{{ route('visits.reassign', $visit) }}"
@@ -49,7 +48,6 @@
             </div>
         </div>
 
-        {{-- Confirmación tras guardar cambios (RF-06). --}}
         <x-status class="mt-6" />
 
         <dl class="mt-6 divide-y divide-line rounded-lg border border-line bg-white">
@@ -71,7 +69,7 @@
 
             <x-detail label="Institución de origen">{{ $visit->origin_institution }}</x-detail>
 
-            {{-- Las visitas registradas antes de pedir el cargo (17-12-2026) no lo tienen. --}}
+            {{-- Las visitas más antiguas no lo tienen. --}}
             <x-detail label="Cargo en la institución de origen">
                 @if ($visit->position_label)
                     {{ $visit->position_label }}

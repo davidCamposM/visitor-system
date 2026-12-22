@@ -13,9 +13,8 @@ use Tests\Feature\Visits\Concerns\ReadsVisitLists;
 use Tests\TestCase;
 
 /**
- * "Visitas eliminadas" y restaurar (Fase 2, Administración; paso 6.3). Solo el administrador ve
- * las visitas eliminadas y las restaura: la visita vuelve al entorno de su responsable, como
- * antes de eliminarla.
+ * "Visitas eliminadas" y restaurar (Fase 2, Administración). Solo el administrador ve las visitas
+ * eliminadas y las restaura: la visita vuelve al entorno de su responsable, como antes de eliminarla.
  *
  * Quién puede ver la pantalla y restaurar, rol por rol, está en PermissionMatrixTest.
  */

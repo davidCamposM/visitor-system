@@ -8,7 +8,7 @@ use SensitiveParameter;
 
 /**
  * El SQL que crea una cuenta activa al importarlo en phpMyAdmin. El servidor de la Facultad no tiene
- * consola, así que la primera cuenta de administrador llega así (paso 9.4).
+ * consola, así que la primera cuenta de administrador llega así.
  */
 final class AccountSql
 {

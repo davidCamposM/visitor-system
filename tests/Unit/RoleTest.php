@@ -29,8 +29,8 @@ class RoleTest extends TestCase
     }
 
     /**
-     * A qué rol puede pasar una cuenta al editarla (decidido el 21-12-2026): docente y autoridad se
-     * intercambian; el administrador es otro perfil, al que no se pasa y del que no se sale.
+     * A qué rol puede pasar una cuenta al editarla: docente y autoridad se intercambian; el administrador
+     * es otro perfil, al que no se pasa y del que no se sale.
      */
     public function test_teacher_and_authority_switch_but_the_administrator_is_apart(): void
     {
@@ -64,7 +64,7 @@ class RoleTest extends TestCase
     }
 
     /**
-     * Solo docentes y autoridades tienen visitas a su cargo (decidido el 14-12-2026).
+     * Solo docentes y autoridades tienen visitas a su cargo.
      */
     public function test_only_teachers_and_authorities_have_visits(): void
     {
