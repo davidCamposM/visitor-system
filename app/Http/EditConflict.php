@@ -41,7 +41,7 @@ final readonly class EditConflict
     }
 
     /**
-     * Los datos que van juntos (las fechas, el tipo y su programa, el cargo) son una sola línea.
+     * Los datos que van juntos (las fechas, el tipo y su programa, el cargo, el convenio) son una sola línea.
      *
      * @param  list<string>  $fields
      * @return array<string, string>
@@ -56,6 +56,7 @@ final readonly class EditConflict
             'Tipo' => [implode(' y ', $visit->type_labels), ['types', 'postgraduate_program']],
             'Institución de origen' => [$visit->origin_institution, ['origin_institution']],
             'Cargo en la institución de origen' => [$visit->position_label ?? 'Sin informar', ['visitor_position', 'visitor_position_other']],
+            'Convenio con la UdeC' => [$visit->agreement_label ?? 'Sin informar', ['agreement', 'agreement_institution']],
             'Objetivo de la visita' => [$visit->purpose, ['purpose']],
             'País' => [$visit->country, ['country']],
             'Lugar en la Facultad' => [$visit->location, ['location']],

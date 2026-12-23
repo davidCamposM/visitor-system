@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Domain\VisitData;
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
@@ -60,6 +61,19 @@ abstract class VisitRequest extends FormRequest
                 'string',
                 'max:100',
             ],
+            // Convenio: cada pregunta depende de la anterior, y la que no corresponde se descarta también.
+            'has_agreement' => ['required', Rule::in(['yes', 'no'])],
+            'agreement_with' => [
+                Rule::excludeIf(! $this->hasAgreement()),
+                'required',
+                Rule::in(Agreement::PARTNERS),
+            ],
+            'agreement_institution' => [
+                Rule::excludeIf(! $this->hasAgreement() || $this->input('agreement_with') !== Agreement::Other->value),
+                'required',
+                'string',
+                'max:255',
+            ],
             'purpose' => ['required', 'string', 'max:2000'],
             'country' => ['required', 'string', 'max:255'],
             'location' => ['required', 'string', 'max:255'],
@@ -85,6 +99,8 @@ abstract class VisitRequest extends FormRequest
             originInstitution: $data['origin_institution'],
             visitorPosition: VisitorPosition::from($data['visitor_position']),
             visitorPositionOther: $data['visitor_position_other'] ?? null,
+            agreement: $this->hasAgreement() ? Agreement::from($data['agreement_with']) : Agreement::None,
+            agreementInstitution: $data['agreement_institution'] ?? null,
             purpose: $data['purpose'],
             country: $data['country'],
             location: $data['location'],
@@ -94,5 +110,10 @@ abstract class VisitRequest extends FormRequest
     private function choosesPostgraduate(): bool
     {
         return in_array(VisitData::POSTGRADUATE, (array) $this->input('types', []), true);
+    }
+
+    private function hasAgreement(): bool
+    {
+        return $this->input('has_agreement') === 'yes';
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Visits;
 
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
 use App\Enums\VisitorPosition;
@@ -224,6 +225,37 @@ class VisitModelTest extends TestCase
     }
 
     /**
+     * El convenio se lee con su nombre; en la base queda su código. Las visitas registradas antes de
+     * preguntarlo no tienen respuesta.
+     */
+    public function test_the_agreement_is_read_as_its_enum(): void
+    {
+        $visit = Visit::factory()->create(['agreement' => Agreement::Origin])->fresh();
+
+        $this->assertSame(Agreement::Origin, $visit->agreement);
+        $this->assertDatabaseHas('visits', ['id' => $visit->id, 'agreement' => 'origin']);
+        $this->assertNull(Visit::factory()->create(['agreement' => null])->fresh()->agreement);
+    }
+
+    /**
+     * Convenio para leer, y la institución con que es: la de origen o la que se escribió. Los usan el
+     * detalle y la exportación.
+     */
+    public function test_the_agreement_label_says_with_which_institution(): void
+    {
+        $read = function (?Agreement $agreement, ?string $institution = null) {
+            $visit = Visit::factory()->make(['origin_institution' => 'INFOR', 'agreement' => $agreement, 'agreement_institution' => $institution]);
+
+            return [$visit->agreement_label, $visit->agreement_partner];
+        };
+
+        $this->assertSame(['No', null], $read(Agreement::None));
+        $this->assertSame(['Sí, con su institución de origen', 'INFOR'], $read(Agreement::Origin));
+        $this->assertSame(['Sí, con CONAF', 'CONAF'], $read(Agreement::Other, 'CONAF'));
+        $this->assertSame([null, null], $read(null));
+    }
+
+    /**
      * Eliminación recuperable: la visita sale de las consultas habituales, pero se conserva
      * con la fecha y la cuenta que la eliminó.
      */
@@ -257,6 +289,10 @@ class VisitModelTest extends TestCase
         $this->assertNull(Visit::factory()->create(['visitor_position' => VisitorPosition::Professor])->visitor_position_other);
         $this->assertNotNull(Visit::factory()->create(['visitor_position' => VisitorPosition::Other])->visitor_position_other);
         $this->assertNotNull(Visit::factory()->create(['visitor_position' => 'other'])->visitor_position_other);
+        // Lo mismo con el convenio: solo con otra institución trae una escrita.
+        $this->assertInstanceOf(Agreement::class, $visit->agreement);
+        $this->assertNull(Visit::factory()->create(['agreement' => Agreement::Origin])->agreement_institution);
+        $this->assertNotNull(Visit::factory()->create(['agreement' => 'other'])->agreement_institution);
         $this->assertCount(1, $visit->types);
         $this->assertNotSame('postgraduate', $visit->types->first()->code);
         $this->assertNull($visit->postgraduate_program);

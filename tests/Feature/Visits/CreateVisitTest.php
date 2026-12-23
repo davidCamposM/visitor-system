@@ -45,6 +45,8 @@ class CreateVisitTest extends TestCase
             'origin_institution' => 'Universidad Austral de Chile',
             'visitor_position' => 'researcher',
             'visitor_position_other' => null,
+            'agreement' => 'none',
+            'agreement_institution' => null,
             'purpose' => 'Seminario sobre manejo de bosque nativo.',
             'country' => 'Chile',
             'location' => 'Laboratorio de Dendrología',

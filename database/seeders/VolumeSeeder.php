@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
 use App\Enums\VisitorPosition;
@@ -114,6 +115,13 @@ class VolumeSeeder extends Seeder
     private const OTHER_POSITIONS = [
         'Gerente de operaciones', 'Consultora independiente', 'Funcionario público', 'Guardaparques',
     ];
+
+    /**
+     * La mayoría no tiene convenio.
+     */
+    private const AGREEMENTS = [Agreement::None, Agreement::None, Agreement::Origin, Agreement::None, Agreement::Other];
+
+    private const AGREEMENT_INSTITUTIONS = ['CONAF', 'Instituto Forestal', 'Universidad de Freiburg'];
 
     private Randomizer $random;
 
@@ -281,6 +289,9 @@ class VolumeSeeder extends Seeder
                 ? $chilean[$this->random->getInt(0, count($chilean) - 1)]
                 : $foreign[$this->random->getInt(0, count($foreign) - 1)];
 
+            // Por turnos, como el cargo (people).
+            $agreement = self::AGREEMENTS[$i % count(self::AGREEMENTS)];
+
             $rows[] = [
                 'visitor_name' => $name,
                 'visitor_sex' => $sex,
@@ -291,6 +302,8 @@ class VolumeSeeder extends Seeder
                 'origin_institution' => "Universidad de {$city}",
                 'visitor_position' => $position,
                 'visitor_position_other' => $positionOther,
+                'agreement' => $agreement->value,
+                'agreement_institution' => $agreement === Agreement::Other ? self::AGREEMENT_INSTITUTIONS[$i % count(self::AGREEMENT_INSTITUTIONS)] : null,
                 'purpose' => self::PURPOSES[$this->random->getInt(0, count(self::PURPOSES) - 1)],
                 'country' => self::CITIES[$city],
                 'location' => self::LOCATIONS[$this->random->getInt(0, count(self::LOCATIONS) - 1)],

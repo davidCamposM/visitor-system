@@ -224,6 +224,17 @@ return [
         'visitor_position_other' => [
             'required' => 'Especifica el cargo de la persona visitante.',
         ],
+        'has_agreement' => [
+            'required' => 'Indica si la visita está amparada por un proyecto de colaboración con la UdeC.',
+            'in' => 'Elige Sí o No.',
+        ],
+        'agreement_with' => [
+            'required' => 'Indica con qué institución es el convenio.',
+            'in' => 'Elige una de las dos opciones.',
+        ],
+        'agreement_institution' => [
+            'required' => 'Escribe con qué institución es el convenio.',
+        ],
         'responsible_id' => [
             'required' => 'Elige a la persona responsable.',
             'assignable' => 'Elige a la persona responsable de la lista.',
@@ -271,6 +282,9 @@ return [
         'origin_institution' => 'institución de origen',
         'visitor_position' => 'cargo en la institución de origen',
         'visitor_position_other' => 'cargo',
+        'has_agreement' => 'convenio con la UdeC',
+        'agreement_with' => 'institución del convenio',
+        'agreement_institution' => 'institución del convenio',
         'purpose' => 'objetivo de la visita',
         'country' => 'país',
         'location' => 'lugar en la Facultad',

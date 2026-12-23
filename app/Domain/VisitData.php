@@ -2,6 +2,7 @@
 
 namespace App\Domain;
 
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
@@ -37,11 +38,13 @@ final readonly class VisitData
         public string $originInstitution,
         public VisitorPosition $visitorPosition,
         public ?string $visitorPositionOther,
+        public Agreement $agreement,
+        public ?string $agreementInstitution,
         public string $purpose,
         public string $country,
         public string $location,
     ) {
-        $texts = [$visitorName, $visitorEmail, $originInstitution, $visitorPositionOther, $purpose, $country, $location];
+        $texts = [$visitorName, $visitorEmail, $originInstitution, $visitorPositionOther, $agreementInstitution, $purpose, $country, $location];
         $typeCount = count(array_unique($types));
 
         BrokenRule::check([
@@ -50,6 +53,7 @@ final readonly class VisitData
             'Una visita tiene uno o dos tipos distintos.' => $typeCount === count($types) && $typeCount >= 1 && $typeCount <= self::MAX_TYPES,
             'El programa va solo con Postgrado.' => $postgraduateProgram === null || in_array(self::POSTGRADUATE, $types, true),
             'El cargo se escribe siempre con "Otro", y solo con él.' => ($visitorPosition === VisitorPosition::Other) === ($visitorPositionOther !== null),
+            'La institución del convenio se escribe siempre que es otra, y solo entonces.' => ($agreement === Agreement::Other) === ($agreementInstitution !== null),
         ]);
     }
 }

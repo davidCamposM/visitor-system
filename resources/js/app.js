@@ -7,39 +7,31 @@ import './edit-turn';
  * desactivados, así que no se envían. Sin JavaScript la sección se ve siempre y el formulario
  * funciona.
  *
- * Usos: la elección de programa aparece al marcar Postgrado (RF-08) y el campo para escribir el
- * cargo, al elegir "Otro".
+ * Usos: el programa aparece al marcar Postgrado (RF-08); el campo para escribir el cargo, al elegir
+ * "Otro"; y con qué institución es el convenio, al responder "Sí".
  */
-for (const toggle of document.querySelectorAll('input[data-reveals]')) {
-    const section = document.getElementById(toggle.dataset.reveals);
+const toggles = [...document.querySelectorAll('input[data-reveals]')]
+    .map((toggle) => ({ toggle, section: document.getElementById(toggle.dataset.reveals) }))
+    .filter(({ section }) => section);
 
-    if (!section) {
-        continue;
-    }
+// Todas, en el orden de la página: una sección puede tener otra dentro, y primero se decide la de afuera.
+// Una opción desactivada está en una sección oculta, así que la suya tampoco se muestra.
+const syncSections = () => {
+    for (const { toggle, section } of toggles) {
+        const isShown = toggle.checked && !toggle.disabled;
 
-    const sync = () => {
-        section.hidden = !toggle.checked;
+        section.hidden = !isShown;
 
-        for (const field of section.querySelectorAll('fieldset, input, select, textarea')) {
-            field.disabled = !toggle.checked;
+        for (const field of [section, ...section.querySelectorAll('fieldset, input, select, textarea')]) {
+            field.disabled = !isShown;
         }
-
-        if (section instanceof HTMLFieldSetElement) {
-            section.disabled = !toggle.checked;
-        }
-    };
-
-    // Un botón de opción no avisa cuando se desmarca: se escucha a todo su grupo.
-    const group = toggle.type === 'radio' && toggle.form
-        ? toggle.form.querySelectorAll(`input[type="radio"][name="${CSS.escape(toggle.name)}"]`)
-        : [toggle];
-
-    for (const option of group) {
-        option.addEventListener('change', sync);
     }
+};
 
-    sync();
-}
+// Un botón de opción no avisa cuando se desmarca: se escucha cualquier cambio de la página.
+document.addEventListener('change', syncSections);
+
+syncSections();
 
 /*
  * Estado de la visita según las fechas elegidas en el formulario (RF-07). Es la misma regla que

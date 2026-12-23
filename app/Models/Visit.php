@@ -6,6 +6,7 @@ use App\Domain\BrokenRule;
 use App\Domain\DateRange;
 use App\Domain\VisitBeingEdited;
 use App\Domain\VisitData;
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
 use App\Enums\VisitorPosition;
@@ -30,6 +31,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * assignTo(), que cuidan las reglas. `created_by`, `form_key` y `deleted_by` los pone el caso de uso, con la
  * cuenta que registra o elimina la visita.
  *
+ * @property Agreement|null $agreement vacío en las visitas más antiguas
  * @property int $version
  * @property string|null $form_key el formulario con que se registró
  */
@@ -54,6 +56,7 @@ class Visit extends Model
             'ends_on' => 'date',
             'postgraduate_program' => PostgraduateProgram::class,
             'visitor_position' => VisitorPosition::class,
+            'agreement' => Agreement::class,
             'edited_at' => 'datetime',
         ];
     }
@@ -73,6 +76,8 @@ class Visit extends Model
             'origin_institution' => $data->originInstitution,
             'visitor_position' => $data->visitorPosition,
             'visitor_position_other' => $data->visitorPositionOther,
+            'agreement' => $data->agreement,
+            'agreement_institution' => $data->agreementInstitution,
             'purpose' => $data->purpose,
             'country' => $data->country,
             'location' => $data->location,
@@ -197,6 +202,35 @@ class Visit extends Model
         return Attribute::get(fn () => $this->visitor_position === VisitorPosition::Other
             ? ($this->visitor_position_other ?? VisitorPosition::Other->label())
             : $this->visitor_position?->label());
+    }
+
+    /**
+     * Convenio para leer, en una frase. Vacío en las visitas más antiguas, que no lo tienen.
+     *
+     * @return Attribute<string|null, never>
+     */
+    protected function agreementLabel(): Attribute
+    {
+        return Attribute::get(fn () => match ($this->agreement) {
+            null => null,
+            Agreement::None => 'No',
+            Agreement::Origin => 'Sí, con su institución de origen',
+            Agreement::Other => "Sí, con {$this->agreement_institution}",
+        });
+    }
+
+    /**
+     * La institución con que es el convenio, si hay.
+     *
+     * @return Attribute<string|null, never>
+     */
+    protected function agreementPartner(): Attribute
+    {
+        return Attribute::get(fn () => match ($this->agreement) {
+            Agreement::Origin => $this->origin_institution,
+            Agreement::Other => $this->agreement_institution,
+            Agreement::None, null => null,
+        });
     }
 
     /**

@@ -57,7 +57,8 @@ class RegisterVisitFormTest extends TestCase
             [
                 'Nombre de la persona visitante', 'Sexo', 'Correo electrónico', 'Desde', 'Hasta', 'Tipo',
                 'Programa (opcional)', 'Institución de origen', 'Cargo en la institución de origen', 'Especifica el cargo',
-                'Objetivo de la visita', 'País', 'Lugar en la Facultad', 'Responsable',
+                '¿La visita está amparada por un proyecto de colaboración con la UdeC?', '¿Con qué institución es el convenio?',
+                '¿Cuál?', 'Objetivo de la visita', 'País', 'Lugar en la Facultad', 'Responsable',
             ],
             array_map($this->text(...), iterator_to_array($form->querySelectorAll('main form label[for], main form legend'))),
         );
@@ -152,6 +153,44 @@ class RegisterVisitFormTest extends TestCase
         $this->assertSame('visitor-position-other', $other->getAttribute('data-reveals'));
         $this->assertSame('visitor-position-other', $other->getAttribute('aria-controls'));
         $this->assertNull($form->querySelector('input[name="visitor_position"]:not([value="other"])[data-reveals]'));
+    }
+
+    /**
+     * Convenio con la UdeC: primero Sí o No, sin ninguna marcada de antemano, para que nadie deje un "No"
+     * sin querer. "Sí" muestra con qué institución es, y "Con otra institución", el campo para escribirla.
+     * Sin JavaScript todo queda visible. Lo que depende de otra respuesta no lleva "required".
+     */
+    public function test_the_agreement_is_asked_step_by_step(): void
+    {
+        $form = $this->formFor(User::factory()->teacher()->create());
+
+        $this->assertSame(['yes' => 'Sí', 'no' => 'No'], $this->choices($form, 'has_agreement'));
+        $this->assertSame('¿La visita está amparada por un proyecto de colaboración con la UdeC?', $this->legendOf($form, 'has_agreement'));
+        $this->assertCount(2, $form->querySelectorAll('input[type="radio"][name="has_agreement"][required]'));
+
+        $this->assertSame(['origin' => 'Con su institución de origen', 'other' => 'Con otra institución'], $this->choices($form, 'agreement_with'));
+        $this->assertSame('¿Con qué institución es el convenio?', $this->legendOf($form, 'agreement_with'));
+        $this->assertCount(2, $form->querySelectorAll('input[type="radio"][name="agreement_with"]:not([required])'));
+
+        $field = $this->control($form, 'agreement_institution');
+        $this->assertSame('text', $field->getAttribute('type'));
+        $this->assertSame('255', $field->getAttribute('maxlength'));
+        $this->assertFalse($field->hasAttribute('required'));
+
+        $this->assertNull($form->querySelector('input[name="has_agreement"][checked], input[name="agreement_with"][checked]'));
+
+        // Cada sección va dentro de la pregunta que la abre, y solo la abre su opción.
+        foreach ([['has_agreement', 'yes', 'agreement_with', 'agreement_with'], ['agreement_with', 'other', 'agreement-institution', 'agreement_institution']] as [$question, $option, $id, $inside]) {
+            $section = $form->getElementById($id);
+            $this->assertNotNull($section, $id);
+            $this->assertTrue($section->contains($this->control($form, $inside)));
+            $this->assertTrue($form->getElementById($question)->contains($section));
+            $this->assertFalse($section->hasAttribute('hidden'), 'Sin JavaScript debe verse.');
+
+            $openers = $form->querySelectorAll("input[name=\"{$question}\"][data-reveals]");
+            $this->assertCount(1, $openers);
+            $this->assertSame([$option, $id, $id], array_map($openers[0]->getAttribute(...), ['value', 'data-reveals', 'aria-controls']));
+        }
     }
 
     /**

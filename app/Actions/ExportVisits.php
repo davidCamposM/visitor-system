@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Contracts\SpreadsheetWriter;
 use App\Domain\DateRange;
+use App\Enums\Agreement;
 use App\Enums\VisitStatus;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
@@ -36,6 +37,8 @@ class ExportVisits
         'Tipo' => 30,
         'Institución de origen' => 32,
         'Cargo en la institución de origen' => 24,
+        'Convenio con la UdeC' => 22,
+        'Institución del convenio' => 32,
         'Objetivo de la visita' => 50,
         'País' => 14,
         'Lugar en la Facultad' => 28,
@@ -117,6 +120,13 @@ class ExportVisits
             implode(', ', $visit->type_labels),
             $visit->origin_institution,
             $visit->position_label ?? 'Sin informar',
+            // Sí o No, y la institución aparte, para poder filtrar y contar en Excel.
+            match ($visit->agreement) {
+                null => 'Sin informar',
+                Agreement::None => 'No',
+                Agreement::Origin, Agreement::Other => 'Sí',
+            },
+            $visit->agreement_partner ?? '',
             $visit->purpose,
             $visit->country,
             $visit->location,

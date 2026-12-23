@@ -39,6 +39,7 @@ class VisitValidationTest extends TestCase
             'types' => ['seminar'],
             'origin_institution' => 'Universidad Austral de Chile',
             'visitor_position' => 'researcher',
+            'has_agreement' => 'no',
             'purpose' => 'Seminario sobre manejo de bosque nativo.',
             'country' => 'Chile',
             'location' => 'Laboratorio de Dendrología',
@@ -83,7 +84,7 @@ class VisitValidationTest extends TestCase
     #[DataProvider('requiredFields')]
     public function test_every_field_is_required(string $field, string $message): void
     {
-        $data = in_array($field, ['visitor_sex', 'types', 'visitor_position'], true)
+        $data = in_array($field, ['visitor_sex', 'types', 'visitor_position', 'has_agreement'], true)
             ? Arr::except($this->validData(), $field)
             : $this->validData([$field => '']);
 
@@ -104,6 +105,7 @@ class VisitValidationTest extends TestCase
             'tipo' => ['types', 'Marca al menos un tipo.'],
             'institución' => ['origin_institution', 'El campo institución de origen es obligatorio.'],
             'cargo' => ['visitor_position', 'Indica el cargo de la persona visitante en su institución de origen.'],
+            'convenio' => ['has_agreement', 'Indica si la visita está amparada por un proyecto de colaboración con la UdeC.'],
             'objetivo' => ['purpose', 'El campo objetivo de la visita es obligatorio.'],
             'país' => ['country', 'El campo país es obligatorio.'],
             'lugar' => ['location', 'El campo lugar en la Facultad es obligatorio.'],
@@ -156,6 +158,69 @@ class VisitValidationTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('visits', ['visitor_position' => 'professor', 'visitor_position_other' => null]);
+    }
+
+    /**
+     * Con convenio hay que decir con qué institución es, y si no es la de origen, escribirla.
+     */
+    public function test_an_agreement_says_with_which_institution(): void
+    {
+        $agreement = fn (array $answers) => $this->submit($this->validData(['has_agreement' => 'yes', ...$answers]));
+
+        $agreement([])->assertSessionHasErrors(['agreement_with' => 'Indica con qué institución es el convenio.']);
+        $agreement(['agreement_with' => 'other', 'agreement_institution' => ' '])
+            ->assertSessionHasErrors(['agreement_institution' => 'Escribe con qué institución es el convenio.']);
+        $agreement(['agreement_with' => 'other', 'agreement_institution' => Str::repeat('a', 256)])
+            ->assertSessionHasErrors(['agreement_institution' => 'El campo institución del convenio no debe tener más de 255 caracteres.']);
+        $this->assertDatabaseEmpty('visits');
+
+        $agreement(['agreement_with' => 'origin'])->assertSessionHasNoErrors();
+        $agreement(['agreement_with' => 'other', 'agreement_institution' => Str::repeat('a', 255), 'visitor_email' => 'otra@example.com'])
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('visits', 2);
+    }
+
+    /**
+     * Las respuestas son las que ofrece el formulario. "No" no es una institución.
+     */
+    public function test_the_agreement_answers_are_the_ones_of_the_form(): void
+    {
+        foreach (['maybe', '1', 'none', 'origin'] as $answer) {
+            $this->submit($this->validData(['has_agreement' => $answer]))->assertSessionHasErrors(['has_agreement' => 'Elige Sí o No.']);
+        }
+
+        foreach (['none', 'udec', 'yes'] as $answer) {
+            $this->submit($this->validData(['has_agreement' => 'yes', 'agreement_with' => $answer]))
+                ->assertSessionHasErrors(['agreement_with' => 'Elige una de las dos opciones.']);
+        }
+
+        $this->assertDatabaseEmpty('visits');
+    }
+
+    /**
+     * Lo que depende de una respuesta que no se dio no importa: no se valida ni se guarda (sin JavaScript
+     * todo se ve siempre, y alguien puede cambiar de "Sí" a "No" después de escribir).
+     *
+     * @param  array<string, string>  $answers
+     */
+    #[DataProvider('answersThatDoNotApply')]
+    public function test_agreement_answers_that_do_not_apply_are_ignored(array $answers, string $saved): void
+    {
+        $this->submit($this->validData($answers))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('visits', ['agreement' => $saved, 'agreement_institution' => null]);
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, string}>
+     */
+    public static function answersThatDoNotApply(): array
+    {
+        return [
+            '"No", con otra institución escrita' => [['has_agreement' => 'no', 'agreement_with' => 'other', 'agreement_institution' => 'CONAF'], 'none'],
+            '"No", con una respuesta que no existe' => [['has_agreement' => 'no', 'agreement_with' => 'udec', 'agreement_institution' => Str::repeat('a', 300)], 'none'],
+            'la de origen, con otra escrita' => [['has_agreement' => 'yes', 'agreement_with' => 'origin', 'agreement_institution' => Str::repeat('a', 300)], 'origin'],
+        ];
     }
 
     /**
@@ -421,6 +486,39 @@ class VisitValidationTest extends TestCase
         $this->assertSame('true', $form->getElementById('ends_on')->getAttribute('aria-invalid'));
     }
 
+    /**
+     * Los errores del convenio también se enlazan desde el resumen y se anuncian junto a su pregunta.
+     *
+     * @param  array<string, string>  $answers
+     */
+    #[DataProvider('incompleteAgreements')]
+    public function test_an_incomplete_agreement_is_explained_next_to_its_question(array $answers, string $id): void
+    {
+        $this->submit([...Arr::except($this->validData(), 'has_agreement'), ...$answers]);
+        $form = $this->html($this->get('/visitas/registrar')->getContent());
+
+        $links = $form->querySelectorAll('main [data-error-summary] a');
+        $this->assertCount(1, $links);
+        $this->assertSame("#{$id}", $links[0]->getAttribute('href'));
+
+        $error = $form->getElementById("{$id}-error");
+        $this->assertSame($this->text($links[0]), $this->text($error));
+        $this->assertStringContainsString("{$id}-error", (string) $form->getElementById($id)->getAttribute('aria-describedby'));
+        $this->assertTrue($form->getElementById('has_agreement')->contains($error));
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, string}>
+     */
+    public static function incompleteAgreements(): array
+    {
+        return [
+            'sin responder' => [[], 'has_agreement'],
+            'sin decir con quién' => [['has_agreement' => 'yes'], 'agreement_with'],
+            'sin escribir cuál' => [['has_agreement' => 'yes', 'agreement_with' => 'other'], 'agreement_institution'],
+        ];
+    }
+
     public function test_there_is_no_summary_without_errors(): void
     {
         $form = $this->html($this->actingAs(User::factory()->teacher()->create())->get('/visitas/registrar')->getContent());
@@ -442,6 +540,9 @@ class VisitValidationTest extends TestCase
             'postgraduate_program' => 'doctorate',
             'visitor_position' => 'other',
             'visitor_position_other' => 'Consultora independiente',
+            'has_agreement' => 'yes',
+            'agreement_with' => 'other',
+            'agreement_institution' => 'CONAF',
             'responsible_id' => $people['beto']->id,
         ]), $people['dean'])->assertSessionHasErrors('visitor_email');
 
@@ -456,6 +557,9 @@ class VisitValidationTest extends TestCase
         $this->assertSame(['doctorate'], $this->checked($form, 'postgraduate_program'));
         $this->assertSame(['other'], $this->checked($form, 'visitor_position'));
         $this->assertSame('Consultora independiente', $form->getElementById('visitor_position_other')->getAttribute('value'));
+        $this->assertSame(['yes'], $this->checked($form, 'has_agreement'));
+        $this->assertSame(['other'], $this->checked($form, 'agreement_with'));
+        $this->assertSame('CONAF', $form->getElementById('agreement_institution')->getAttribute('value'));
         $this->assertSame(
             (string) $people['beto']->id,
             $form->querySelector('select[name="responsible_id"] option[selected]')?->getAttribute('value'),

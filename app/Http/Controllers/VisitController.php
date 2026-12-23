@@ -10,6 +10,7 @@ use App\Domain\OutdatedVisit;
 use App\Domain\PossibleRepeat;
 use App\Domain\VisitAlreadyRegistered;
 use App\Domain\VisitBeingEdited;
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
@@ -194,6 +195,7 @@ class VisitController extends Controller
             'types' => VisitType::query()->orderBy('id')->get(),
             'programs' => PostgraduateProgram::cases(),
             'positions' => VisitorPosition::cases(),
+            'agreementPartners' => Agreement::PARTNERS,
         ];
     }
 }

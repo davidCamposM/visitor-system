@@ -5,7 +5,7 @@
     con lo que se envió.
 
     Necesita $visit y las opciones de VisitController@formOptions: $sexes, $statuses, $today,
-    $types, $programs y $positions.
+    $types, $programs, $positions y $agreementPartners.
 --}}
 @php
     $optionClasses = 'flex cursor-pointer items-center gap-2.5 rounded-md border border-line bg-white px-3 py-2 hover:border-navy has-checked:border-navy has-checked:bg-navy-soft/25';
@@ -18,6 +18,12 @@
     $checkedTypes = $submitted ? (array) old('types', []) : $visit->types->pluck('code')->all();
     $checkedProgram = $submitted ? old('postgraduate_program') : $visit->postgraduate_program?->value;
     $checkedPosition = $submitted ? old('visitor_position') : $visit->visitor_position?->value;
+    $checkedAgreement = $submitted ? old('has_agreement') : match ($visit->agreement) {
+        null => null,
+        App\Enums\Agreement::None => 'no',
+        default => 'yes',
+    };
+    $checkedPartner = $submitted ? old('agreement_with') : $visit->agreement?->value;
 @endphp
 
 <x-form.input name="visitor_name" label="Nombre de la persona visitante" :value="$visit->visitor_name" autocomplete="off" required />
@@ -183,6 +189,66 @@
 
     @error('visitor_position')
         <p id="visitor_position-error" class="mt-1.5 text-sm font-bold text-danger">{{ $message }}</p>
+    @enderror
+</fieldset>
+
+{{--
+    Convenio con la UdeC. Ninguna respuesta marcada al registrar, ni al editar una visita antigua que no la
+    tiene: hay que darla. "Sí" muestra con qué institución es, y "Con otra institución", el campo para
+    escribirla. Sin JavaScript se ve todo; lo que no corresponde se descarta (VisitRequest).
+--}}
+<fieldset id="has_agreement" @if ($errors->has('has_agreement')) aria-describedby="has_agreement-error" @endif>
+    <legend class="font-bold text-ink">¿La visita está amparada por un proyecto de colaboración con la UdeC?</legend>
+
+    <div class="mt-2 flex flex-wrap gap-2">
+        @foreach (['yes' => 'Sí', 'no' => 'No'] as $answer => $label)
+            <label class="{{ $optionClasses }}">
+                <input
+                    type="radio"
+                    name="has_agreement"
+                    value="{{ $answer }}" @checked($checkedAgreement === $answer)
+                    required
+                    @if ($answer === 'yes') data-reveals="agreement_with" aria-controls="agreement_with" @endif
+                    class="{{ $inputClasses }}"
+                >
+                <span>{{ $label }}</span>
+            </label>
+        @endforeach
+    </div>
+
+    <fieldset
+        id="agreement_with"
+        class="mt-3 ml-3 border-l-2 border-navy-soft py-1 pl-5"
+        @if ($errors->has('agreement_with')) aria-describedby="agreement_with-error" @endif
+    >
+        <legend class="font-bold text-ink">¿Con qué institución es el convenio?</legend>
+
+        <div class="mt-2 flex flex-wrap gap-2">
+            @foreach ($agreementPartners as $partner)
+                <label class="{{ $optionClasses }}">
+                    <input
+                        type="radio"
+                        name="agreement_with"
+                        value="{{ $partner->value }}" @checked($checkedPartner === $partner->value)
+                        @if ($partner === App\Enums\Agreement::Other) data-reveals="agreement-institution" aria-controls="agreement-institution" @endif
+                        class="{{ $inputClasses }}"
+                    >
+                    <span>{{ $partner->label() }}</span>
+                </label>
+            @endforeach
+        </div>
+
+        <div id="agreement-institution" class="mt-3 ml-3 max-w-md border-l-2 border-navy-soft py-1 pl-5">
+            <x-form.input name="agreement_institution" label="¿Cuál?" :value="$visit->agreement_institution" maxlength="255" autocomplete="off" />
+        </div>
+
+        @error('agreement_with')
+            <p id="agreement_with-error" class="mt-1.5 text-sm font-bold text-danger">{{ $message }}</p>
+        @enderror
+    </fieldset>
+
+    @error('has_agreement')
+        <p id="has_agreement-error" class="mt-1.5 text-sm font-bold text-danger">{{ $message }}</p>
     @enderror
 </fieldset>
 

@@ -79,14 +79,9 @@
 
             <x-detail label="Institución de origen">{{ $visit->origin_institution }}</x-detail>
 
-            {{-- Las visitas más antiguas no lo tienen. --}}
-            <x-detail label="Cargo en la institución de origen">
-                @if ($visit->position_label)
-                    {{ $visit->position_label }}
-                @else
-                    <span class="text-muted">Sin informar</span>
-                @endif
-            </x-detail>
+            <x-detail label="Cargo en la institución de origen">{{ $visit->position_label }}</x-detail>
+
+            <x-detail label="Convenio con la UdeC">{{ $visit->agreement_label }}</x-detail>
 
             {{-- Conserva los saltos de línea que se escribieron. --}}
             <x-detail label="Objetivo de la visita" class="whitespace-pre-line">{{ $visit->purpose }}</x-detail>

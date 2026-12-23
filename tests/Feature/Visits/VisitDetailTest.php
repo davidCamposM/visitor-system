@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Visits;
 
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
@@ -93,6 +94,7 @@ class VisitDetailTest extends TestCase
                 'postgraduate_program' => PostgraduateProgram::Doctorate,
                 'origin_institution' => 'Universidad Austral de Chile',
                 'visitor_position' => VisitorPosition::Postdoc,
+                'agreement' => Agreement::Origin,
                 'purpose' => "Dictar un seminario.\nReunirse con el grupo de investigación.",
                 'country' => 'Chile',
                 'location' => 'Auditorio',
@@ -110,6 +112,7 @@ class VisitDetailTest extends TestCase
             'Tipo' => 'Postgrado (Doctorado) Seminario',
             'Institución de origen' => 'Universidad Austral de Chile',
             'Cargo en la institución de origen' => 'Postdoctorante',
+            'Convenio con la UdeC' => 'Sí, con su institución de origen',
             'Objetivo de la visita' => 'Dictar un seminario. Reunirse con el grupo de investigación.',
             'País' => 'Chile',
             'Lugar en la Facultad' => 'Auditorio',
@@ -142,6 +145,37 @@ class VisitDetailTest extends TestCase
         ]);
 
         $this->assertSame('Gerente de operaciones', $this->details($this->page($ana, $visit))['Cargo en la institución de origen']);
+    }
+
+    /**
+     * El convenio se lee en una frase, con la institución si es otra. Las visitas registradas antes de
+     * preguntarlo dicen "Sin informar", no "No".
+     */
+    public function test_the_page_tells_if_the_visit_has_an_agreement(): void
+    {
+        $ana = User::factory()->teacher()->create();
+
+        foreach ([
+            'No' => ['agreement' => Agreement::None],
+            'Sí, con CONAF' => ['agreement' => Agreement::Other, 'agreement_institution' => 'CONAF'],
+            'Sin informar' => ['agreement' => null],
+        ] as $shown => $answer) {
+            $visit = Visit::factory()->for($ana, 'responsible')->create($answer);
+
+            $this->assertSame($shown, $this->details($this->page($ana, $visit))['Convenio con la UdeC']);
+        }
+    }
+
+    /**
+     * El objetivo conserva los saltos de línea que se escribieron, y solo esos: ninguna línea en blanco de más.
+     */
+    public function test_the_purpose_keeps_its_line_breaks_and_no_others(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        $purpose = "Dictar un seminario.\nReunirse con el grupo de investigación.";
+        $visit = Visit::factory()->for($ana, 'responsible')->create(['purpose' => $purpose]);
+
+        $this->assertSame($purpose, $this->page($ana, $visit)->querySelector('dd.whitespace-pre-line')?->textContent);
     }
 
     /**

@@ -65,6 +65,15 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 
   Trae una migración: en `visits`, la columna `form_key`, sin repetidos por cuenta, y un índice para el
   correo.
+- Cada visita dice si está amparada por un proyecto de colaboración con la UdeC (RF-05). El formulario pide
+  "Sí" o "No", sin ninguna marcada de antemano. Con "Sí" pregunta si el convenio es con la institución de
+  origen de la persona o con otra, y en ese caso, cuál.
+  - Si la respuesta cambia, lo que ya no corresponde no se guarda: nunca queda un "No" con una institución.
+  - Aparece en la ficha de la visita, y en el Excel (RF-10) en dos columnas: "Convenio con la UdeC" e
+    "Institución del convenio".
+  - Las visitas registradas antes dicen "Sin informar", y al editarlas hay que responder.
+
+  Trae una migración: en `visits`, las columnas `agreement` y `agreement_institution`.
 
 #### Cambiado
 - El límite de 5 intentos de ingreso es por cuenta, vengan de donde vengan (RNF-01). Antes se contaba por

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Agreement;
 use App\Enums\Role;
 use App\Enums\VisitorPosition;
 use App\Models\User;
@@ -120,6 +121,11 @@ class VolumeSeederTest extends TestCase
         $this->assertTrue($visits->every(fn (Visit $visit) => $visit->visitor_position !== null));
         $this->assertCount(count(VisitorPosition::cases()), $visits->pluck('visitor_position')->unique());
         $this->assertTrue($visits->every(fn (Visit $visit) => ($visit->visitor_position === VisitorPosition::Other) === ($visit->visitor_position_other !== null)));
+
+        // Cada una dice si tiene convenio, y las hay de todos los casos.
+        $this->assertTrue($visits->every(fn (Visit $visit) => $visit->agreement !== null));
+        $this->assertCount(count(Agreement::cases()), $visits->pluck('agreement')->unique());
+        $this->assertTrue($visits->every(fn (Visit $visit) => ($visit->agreement === Agreement::Other) === ($visit->agreement_institution !== null)));
 
         // Responsables y creadores del volumen; algunas las registró una autoridad para un docente.
         $this->assertTrue($visits->every(fn (Visit $visit) => $accounts->contains($visit->responsible_id) && $accounts->contains($visit->created_by)));

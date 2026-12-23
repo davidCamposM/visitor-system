@@ -3,6 +3,7 @@
 namespace Tests\Support;
 
 use App\Domain\VisitData;
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
 use App\Enums\VisitorPosition;
@@ -32,6 +33,8 @@ trait BuildsVisitData
             'originInstitution' => 'Universidad Austral de Chile',
             'visitorPosition' => VisitorPosition::Researcher,
             'visitorPositionOther' => null,
+            'agreement' => Agreement::None,
+            'agreementInstitution' => null,
             'purpose' => 'Seminario sobre manejo de bosque nativo.',
             'country' => 'Chile',
             'location' => 'Laboratorio de Dendrología',

@@ -37,6 +37,9 @@ class EditConflictTest extends TestCase
         'origin_institution' => 'Universidad Austral de Chile',
         'visitor_position' => 'other',
         'visitor_position_other' => 'Gerente',
+        'has_agreement' => 'yes',
+        'agreement_with' => 'other',
+        'agreement_institution' => 'CONAF',
         'purpose' => 'Dictar un seminario.',
         'country' => 'Chile',
         'location' => 'Auditorio',
@@ -57,7 +60,7 @@ class EditConflictTest extends TestCase
         $this->dean = User::factory()->authority()->create(['name' => 'Diego Decano']);
         $this->visit = Visit::factory()->for($this->ana, 'responsible')
             ->ofTypes(...self::OPENED['types'])
-            ->create(Arr::except(self::OPENED, 'types'));
+            ->create(['agreement' => 'other', ...Arr::except(self::OPENED, ['types', 'has_agreement', 'agreement_with'])]);
     }
 
     /**
@@ -183,7 +186,7 @@ class EditConflictTest extends TestCase
 
     /**
      * Cada dato del formulario se compara y se muestra como se lee en el detalle. Los que van juntos (las
-     * fechas, el tipo con su programa, el cargo), en una sola línea.
+     * fechas, el tipo con su programa, el cargo, el convenio), en una sola línea.
      *
      * @param  array<string, mixed>  $change
      * @param  array<string, string>  $shown
@@ -215,6 +218,9 @@ class EditConflictTest extends TestCase
             'institución' => [['origin_institution' => 'INFOR'], ['Institución de origen' => 'INFOR']],
             'cargo' => [['visitor_position' => 'researcher'], ['Cargo en la institución de origen' => 'Investigador/a']],
             'cargo escrito' => [['visitor_position_other' => 'Gerenta'], ['Cargo en la institución de origen' => 'Gerenta']],
+            'sin convenio' => [['has_agreement' => 'no'], ['Convenio con la UdeC' => 'No']],
+            'convenio con la de origen' => [['agreement_with' => 'origin'], ['Convenio con la UdeC' => 'Sí, con su institución de origen']],
+            'convenio con otra institución' => [['agreement_institution' => 'INFOR'], ['Convenio con la UdeC' => 'Sí, con INFOR']],
             'objetivo' => [['purpose' => 'Otro.'], ['Objetivo de la visita' => 'Otro.']],
             'país' => [['country' => 'Perú'], ['País' => 'Perú']],
             'lugar' => [['location' => 'Vivero'], ['Lugar en la Facultad' => 'Vivero']],

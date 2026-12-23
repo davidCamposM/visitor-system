@@ -48,6 +48,9 @@ class AlteredRequestsTest extends TestCase
         'origin_institution' => 'Universidad Austral de Chile',
         'visitor_position' => 'other',
         'visitor_position_other' => 'Guardaparques',
+        'has_agreement' => 'yes',
+        'agreement_with' => 'other',
+        'agreement_institution' => 'CONAF',
         'purpose' => 'Dictar un seminario.',
         'country' => 'Chile',
         'location' => 'Auditorio',
@@ -217,7 +220,7 @@ class AlteredRequestsTest extends TestCase
     {
         $fields = [];
 
-        foreach (['visitor_name', 'visitor_email', 'starts_on', 'ends_on', 'origin_institution', 'visitor_position_other', 'purpose', 'country', 'location'] as $field) {
+        foreach (['visitor_name', 'visitor_email', 'starts_on', 'ends_on', 'origin_institution', 'visitor_position_other', 'agreement_institution', 'purpose', 'country', 'location'] as $field) {
             $fields["registrar una visita: {$field}"] = ['registrar una visita', $field, 'visits'];
             $fields["editar una visita: {$field}"] = ['editar una visita', $field, 'visits'];
         }

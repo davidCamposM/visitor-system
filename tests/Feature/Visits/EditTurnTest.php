@@ -461,6 +461,7 @@ class EditTurnTest extends TestCase
             'types' => ['seminar'],
             'origin_institution' => 'Universidad Austral de Chile',
             'visitor_position' => 'researcher',
+            'has_agreement' => 'no',
             'purpose' => 'Dictar un seminario.',
             'country' => 'Chile',
             'location' => 'Auditorio',

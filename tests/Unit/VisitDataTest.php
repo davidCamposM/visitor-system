@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Domain\BrokenRule;
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use Carbon\CarbonImmutable;
@@ -48,6 +49,9 @@ class VisitDataTest extends TestCase
             'Postgrado sin programa' => [['types' => ['postgraduate'], 'postgraduateProgram' => null]],
             'un cargo de la lista' => [['visitorPosition' => VisitorPosition::Professor, 'visitorPositionOther' => null]],
             '"Otro" con el cargo escrito' => [['visitorPosition' => VisitorPosition::Other, 'visitorPositionOther' => 'Guardaparques']],
+            'sin convenio' => [['agreement' => Agreement::None, 'agreementInstitution' => null]],
+            'convenio con su institución de origen' => [['agreement' => Agreement::Origin, 'agreementInstitution' => null]],
+            'convenio con otra institución, escrita' => [['agreement' => Agreement::Other, 'agreementInstitution' => 'CONAF']],
         ];
     }
 
@@ -72,6 +76,7 @@ class VisitDataTest extends TestCase
         $types = 'Una visita tiene uno o dos tipos distintos.';
         $program = 'El programa va solo con Postgrado.';
         $position = 'El cargo se escribe siempre con "Otro", y solo con él.';
+        $agreement = 'La institución del convenio se escribe siempre que es otra, y solo entonces.';
 
         return [
             'sin nombre' => [['visitorName' => ''], $texts],
@@ -88,6 +93,10 @@ class VisitDataTest extends TestCase
             'programa sin Postgrado' => [['types' => ['seminar']], $program],
             '"Otro" sin escribir el cargo' => [['visitorPosition' => VisitorPosition::Other], $position],
             'cargo escrito sin "Otro"' => [['visitorPositionOther' => 'Guardaparques'], $position],
+            'convenio con otra institución, en blanco' => [['agreement' => Agreement::Other, 'agreementInstitution' => ' '], $texts],
+            'convenio con otra institución, sin escribirla' => [['agreement' => Agreement::Other], $agreement],
+            'convenio con la de origen, y otra escrita' => [['agreement' => Agreement::Origin, 'agreementInstitution' => 'CONAF'], $agreement],
+            'sin convenio, y una institución escrita' => [['agreementInstitution' => 'CONAF'], $agreement],
         ];
     }
 }

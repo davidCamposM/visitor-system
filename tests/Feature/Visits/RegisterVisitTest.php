@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Visits;
 
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
 use App\Enums\VisitorPosition;
@@ -48,6 +49,7 @@ class RegisterVisitTest extends TestCase
             'types' => ['seminar'],
             'origin_institution' => 'Universidad Austral de Chile',
             'visitor_position' => 'researcher',
+            'has_agreement' => 'no',
             'purpose' => 'Seminario sobre manejo de bosque nativo.',
             'country' => 'Chile',
             'location' => 'Laboratorio de Dendrología',
@@ -82,6 +84,8 @@ class RegisterVisitTest extends TestCase
         $this->assertSame('Universidad Austral de Chile', $visit->origin_institution);
         $this->assertSame(VisitorPosition::Researcher, $visit->visitor_position);
         $this->assertNull($visit->visitor_position_other);
+        $this->assertSame(Agreement::None, $visit->agreement);
+        $this->assertNull($visit->agreement_institution);
         $this->assertSame('Seminario sobre manejo de bosque nativo.', $visit->purpose);
         $this->assertSame('Chile', $visit->country);
         $this->assertSame('Laboratorio de Dendrología', $visit->location);
@@ -108,6 +112,25 @@ class RegisterVisitTest extends TestCase
         $visit = Visit::sole();
         $this->assertSame(VisitorPosition::Other, $visit->visitor_position);
         $this->assertSame('Gerente de operaciones', $visit->visitor_position_other);
+    }
+
+    /**
+     * El convenio se guarda con su institución: si es la de origen, ya está en la visita; si es otra, la
+     * que se escribió, sin espacios sobrantes.
+     */
+    public function test_an_agreement_is_saved_with_its_institution(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+
+        $this->submit($teacher, $this->validData(['has_agreement' => 'yes', 'agreement_with' => 'origin']))->assertSessionHasNoErrors();
+        $visit = Visit::sole();
+        $this->assertSame([Agreement::Origin, null], [$visit->agreement, $visit->agreement_institution]);
+
+        $this->submit($teacher, $this->validData([
+            'visitor_email' => 'otra@example.com', 'has_agreement' => 'yes', 'agreement_with' => 'other', 'agreement_institution' => '  CONAF ',
+        ]))->assertSessionHasNoErrors();
+        $visit = Visit::firstWhere('visitor_email', 'otra@example.com');
+        $this->assertSame([Agreement::Other, 'CONAF'], [$visit->agreement, $visit->agreement_institution]);
     }
 
     /**

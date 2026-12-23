@@ -2,12 +2,14 @@
 
 namespace Database\Factories;
 
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitType;
+use BackedEnum;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -40,6 +42,11 @@ class VisitFactory extends Factory
             'visitor_position_other' => fn (array $attributes) => self::isOther($attributes['visitor_position'])
                 ? fake()->randomElement(['Gerente de operaciones', 'Consultora independiente', 'Funcionario público'])
                 : null,
+            'agreement' => fake()->randomElement(Agreement::cases()),
+            // Lo mismo con la institución del convenio.
+            'agreement_institution' => fn (array $attributes) => self::isOther($attributes['agreement'])
+                ? fake()->randomElement(['CONAF', 'Instituto Forestal', 'Universidad de Freiburg'])
+                : null,
             'purpose' => fake()->sentence(),
             'country' => fake()->country(),
             'location' => fake()->randomElement(['Auditorio', 'Sala de reuniones', 'Laboratorio', 'Vivero']),
@@ -49,11 +56,11 @@ class VisitFactory extends Factory
     }
 
     /**
-     * Si el cargo, como enum o como texto, es "Otro".
+     * Si el cargo o el convenio, como enum o como texto, es el que se escribe.
      */
-    private static function isOther(mixed $position): bool
+    private static function isOther(BackedEnum|string|null $choice): bool
     {
-        return ($position instanceof VisitorPosition ? $position : VisitorPosition::tryFrom((string) $position)) === VisitorPosition::Other;
+        return ($choice instanceof BackedEnum ? $choice->value : $choice) === 'other';
     }
 
     /**

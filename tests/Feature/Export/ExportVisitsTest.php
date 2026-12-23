@@ -5,6 +5,7 @@ namespace Tests\Feature\Export;
 use App\Actions\ExportVisits;
 use App\Contracts\SpreadsheetWriter;
 use App\Domain\DateRange;
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
@@ -38,7 +39,8 @@ class ExportVisitsTest extends TestCase
      */
     private const HEADER = [
         'Persona visitante', 'Sexo', 'Correo electrónico', 'Desde', 'Hasta', 'Estado', 'Tipo',
-        'Institución de origen', 'Cargo en la institución de origen', 'Objetivo de la visita', 'País',
+        'Institución de origen', 'Cargo en la institución de origen', 'Convenio con la UdeC',
+        'Institución del convenio', 'Objetivo de la visita', 'País',
         'Lugar en la Facultad', 'Responsable', 'Registrada por', 'Fecha de registro',
     ];
 
@@ -75,6 +77,8 @@ class ExportVisitsTest extends TestCase
                 'postgraduate_program' => PostgraduateProgram::Doctorate,
                 'origin_institution' => 'Universidad Austral de Chile',
                 'visitor_position' => VisitorPosition::Postdoc,
+                'agreement' => Agreement::Other,
+                'agreement_institution' => 'CONAF',
                 'purpose' => "Dictar un seminario.\nReunirse con el grupo de investigación.",
                 'country' => 'Chile',
                 'location' => 'Auditorio',
@@ -84,7 +88,7 @@ class ExportVisitsTest extends TestCase
 
         $this->assertSame([self::HEADER, [
             'Rosa Contreras', 'Mujer', 'rosa@example.com', '2026-12-16', '2026-12-18', 'En curso',
-            'Postgrado (Doctorado), Seminario', 'Universidad Austral de Chile', 'Postdoctorante',
+            'Postgrado (Doctorado), Seminario', 'Universidad Austral de Chile', 'Postdoctorante', 'Sí', 'CONAF',
             "Dictar un seminario.\nReunirse con el grupo de investigación.", 'Chile', 'Auditorio',
             'Ana Muñoz', 'Diego Soto', '2026-12-17',
         ]], $rows);
@@ -99,7 +103,7 @@ class ExportVisitsTest extends TestCase
         $ana = User::factory()->teacher()->create();
         Visit::factory()->for($ana, 'responsible')->create();
 
-        $registered = $this->firstSheetRows($this->exportFile($ana), keepDates: true)[1][14];
+        $registered = $this->firstSheetRows($this->exportFile($ana), keepDates: true)[1][16];
 
         $this->assertInstanceOf(DateTimeInterface::class, $registered);
         $this->assertSame('2026-12-17 00:00', $registered->format('Y-m-d H:i'));
@@ -237,6 +241,29 @@ class ExportVisitsTest extends TestCase
     }
 
     /**
+     * Convenio: Sí o No en una columna, para filtrar y contar, y la institución en otra, también cuando es
+     * la de origen. Las visitas registradas antes de preguntarlo dicen "Sin informar", no "No".
+     */
+    public function test_the_agreement_and_its_institution_have_their_own_columns(): void
+    {
+        $ana = User::factory()->teacher()->create();
+
+        foreach ([
+            ['starts_on' => '2026-12-04', 'agreement' => Agreement::None],
+            ['starts_on' => '2026-12-03', 'agreement' => Agreement::Origin],
+            ['starts_on' => '2026-12-02', 'agreement' => Agreement::Other, 'agreement_institution' => 'CONAF'],
+            ['starts_on' => '2026-12-01', 'agreement' => null],
+        ] as $visit) {
+            Visit::factory()->for($ana, 'responsible')->create(['origin_institution' => 'INFOR', ...$visit]);
+        }
+
+        $rows = array_slice($this->export($ana), 1);
+
+        $this->assertSame(['No', 'Sí', 'Sí', 'Sin informar'], array_column($rows, 9));
+        $this->assertSame(['', 'INFOR', 'CONAF', ''], array_column($rows, 10));
+    }
+
+    /**
      * El caso de uso dice qué lleva la hoja: su nombre, sus encabezados y un ancho para leer cada
      * columna sin ajustarla.
      */
@@ -246,7 +273,7 @@ class ExportVisitsTest extends TestCase
             ->withArgs(function (string $sheet, array $columns) {
                 $this->assertSame('Visitas', $sheet);
                 $this->assertSame(self::HEADER, array_keys($columns));
-                $this->assertSame([28, 9, 30, 12, 12, 12, 30, 32, 24, 50, 14, 28, 26, 26, 16], array_values($columns));
+                $this->assertSame([28, 9, 30, 12, 12, 12, 30, 32, 24, 22, 32, 50, 14, 28, 26, 26, 16], array_values($columns));
 
                 return true;
             })

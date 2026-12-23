@@ -36,6 +36,7 @@ class VisitTablesTest extends TestCase
         'database/migrations/2026_12_22_200000_create_edit_turns_table.php',
         'database/migrations/2026_12_22_200001_add_version_to_visits_table.php',
         'database/migrations/2026_12_22_210000_add_form_key_to_visits_table.php',
+        'database/migrations/2026_12_23_100000_add_agreement_to_visits_table.php',
     ];
 
     /**
@@ -79,6 +80,17 @@ class VisitTablesTest extends TestCase
         $this->assertTrue($this->column('visits', 'visitor_position')['nullable']);
         // El cargo escrito con "Otro".
         $this->assertTrue($this->column('visits', 'visitor_position_other')['nullable']);
+    }
+
+    /**
+     * Convenio con la UdeC: igual que el cargo, vacío en las visitas registradas antes de preguntarlo.
+     */
+    public function test_the_agreement_is_empty_for_visits_registered_before(): void
+    {
+        $this->assertTrue($this->column('visits', 'agreement')['nullable']);
+        $this->assertSame('NULL', $this->column('visits', 'agreement')['default'], 'No se da por hecho que no tenían convenio.');
+        // La institución, cuando no es la de origen.
+        $this->assertTrue($this->column('visits', 'agreement_institution')['nullable']);
     }
 
     /**
@@ -210,6 +222,26 @@ class VisitTablesTest extends TestCase
         }
 
         $this->assertSame(3, DB::table('visit_types')->count(), 'El catálogo debió volver a cargarse.');
+    }
+
+    /**
+     * También se puede volver atrás solo la del convenio, sin tocar el resto de la tabla. Se usa el archivo y
+     * no el comando, que la anotaría en otro grupo: las pruebas siguientes ya no podrían revertir las demás.
+     */
+    public function test_the_agreement_columns_can_be_rolled_back_alone(): void
+    {
+        $columns = Schema::getColumnListing('visits');
+        $migration = require database_path('migrations/2026_12_23_100000_add_agreement_to_visits_table.php');
+
+        $migration->down();
+
+        try {
+            $this->assertSame(['agreement', 'agreement_institution'], array_values(array_diff($columns, Schema::getColumnListing('visits'))));
+        } finally {
+            $migration->up();
+        }
+
+        $this->assertSame($columns, Schema::getColumnListing('visits'));
     }
 
     /**
