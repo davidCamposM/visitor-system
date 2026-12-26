@@ -40,7 +40,7 @@ class ExportVisitsTest extends TestCase
     private const HEADER = [
         'Persona visitante', 'Sexo', 'Correo electrónico', 'Desde', 'Hasta', 'Estado', 'Tipo',
         'Institución de origen', 'Cargo en la institución de origen', 'Convenio con la UdeC',
-        'Institución del convenio', 'Objetivo de la visita', 'País',
+        'Institución del convenio', 'Observación adicional', 'Objetivo de la visita', 'País',
         'Lugar en la Facultad', 'Responsable', 'Registrada por', 'Fecha de registro',
     ];
 
@@ -79,6 +79,7 @@ class ExportVisitsTest extends TestCase
                 'visitor_position' => VisitorPosition::Postdoc,
                 'agreement' => Agreement::Other,
                 'agreement_institution' => 'CONAF',
+                'additional_note' => 'Viene con su equipo.',
                 'purpose' => "Dictar un seminario.\nReunirse con el grupo de investigación.",
                 'country' => 'Chile',
                 'location' => 'Auditorio',
@@ -88,7 +89,7 @@ class ExportVisitsTest extends TestCase
 
         $this->assertSame([self::HEADER, [
             'Rosa Contreras', 'Mujer', 'rosa@example.com', '2026-12-16', '2026-12-18', 'En curso',
-            'Postgrado (Doctorado), Seminario', 'Universidad Austral de Chile', 'Postdoctorante', 'Sí', 'CONAF',
+            'Postgrado (Doctorado), Seminario', 'Universidad Austral de Chile', 'Postdoctorante', 'Sí', 'CONAF', 'Viene con su equipo.',
             "Dictar un seminario.\nReunirse con el grupo de investigación.", 'Chile', 'Auditorio',
             'Ana Muñoz', 'Diego Soto', '2026-12-17',
         ]], $rows);
@@ -103,7 +104,7 @@ class ExportVisitsTest extends TestCase
         $ana = User::factory()->teacher()->create();
         Visit::factory()->for($ana, 'responsible')->create();
 
-        $registered = $this->firstSheetRows($this->exportFile($ana), keepDates: true)[1][16];
+        $registered = $this->firstSheetRows($this->exportFile($ana), keepDates: true)[1][17];
 
         $this->assertInstanceOf(DateTimeInterface::class, $registered);
         $this->assertSame('2026-12-17 00:00', $registered->format('Y-m-d H:i'));
@@ -261,6 +262,8 @@ class ExportVisitsTest extends TestCase
 
         $this->assertSame(['No', 'Sí', 'Sí', 'Sin informar'], array_column($rows, 9));
         $this->assertSame(['', 'INFOR', 'CONAF', ''], array_column($rows, 10));
+        // Sin observación, la celda queda vacía.
+        $this->assertSame(['', '', '', ''], array_column($rows, 11));
     }
 
     /**
@@ -273,7 +276,7 @@ class ExportVisitsTest extends TestCase
             ->withArgs(function (string $sheet, array $columns) {
                 $this->assertSame('Visitas', $sheet);
                 $this->assertSame(self::HEADER, array_keys($columns));
-                $this->assertSame([28, 9, 30, 12, 12, 12, 30, 32, 24, 22, 32, 50, 14, 28, 26, 26, 16], array_values($columns));
+                $this->assertSame([28, 9, 30, 12, 12, 12, 30, 32, 24, 22, 32, 50, 50, 14, 28, 26, 26, 16], array_values($columns));
 
                 return true;
             })

@@ -83,7 +83,11 @@
 
             <x-detail label="Convenio con la UdeC">{{ $visit->agreement_label }}</x-detail>
 
-            {{-- Conserva los saltos de línea que se escribieron. --}}
+            {{-- Es opcional: sin ella no falta nada. Este dato y el siguiente conservan sus saltos de línea. --}}
+            @if ($visit->additional_note !== null)
+                <x-detail label="Observación adicional" class="whitespace-pre-line">{{ $visit->additional_note }}</x-detail>
+            @endif
+
             <x-detail label="Objetivo de la visita" class="whitespace-pre-line">{{ $visit->purpose }}</x-detail>
 
             <x-detail label="País">{{ $visit->country }}</x-detail>

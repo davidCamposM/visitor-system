@@ -8,6 +8,7 @@ use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Models\User;
 use App\Models\Visit;
+use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -95,6 +96,7 @@ class VisitDetailTest extends TestCase
                 'origin_institution' => 'Universidad Austral de Chile',
                 'visitor_position' => VisitorPosition::Postdoc,
                 'agreement' => Agreement::Origin,
+                'additional_note' => 'Viene con su equipo.',
                 'purpose' => "Dictar un seminario.\nReunirse con el grupo de investigación.",
                 'country' => 'Chile',
                 'location' => 'Auditorio',
@@ -113,6 +115,7 @@ class VisitDetailTest extends TestCase
             'Institución de origen' => 'Universidad Austral de Chile',
             'Cargo en la institución de origen' => 'Postdoctorante',
             'Convenio con la UdeC' => 'Sí, con su institución de origen',
+            'Observación adicional' => 'Viene con su equipo.',
             'Objetivo de la visita' => 'Dictar un seminario. Reunirse con el grupo de investigación.',
             'País' => 'Chile',
             'Lugar en la Facultad' => 'Auditorio',
@@ -167,15 +170,30 @@ class VisitDetailTest extends TestCase
     }
 
     /**
-     * El objetivo conserva los saltos de línea que se escribieron, y solo esos: ninguna línea en blanco de más.
+     * El objetivo y la observación conservan los saltos de línea que se escribieron, y solo esos: ninguna
+     * línea en blanco de más.
      */
-    public function test_the_purpose_keeps_its_line_breaks_and_no_others(): void
+    public function test_long_texts_keep_their_line_breaks_and_no_others(): void
     {
         $ana = User::factory()->teacher()->create();
         $purpose = "Dictar un seminario.\nReunirse con el grupo de investigación.";
-        $visit = Visit::factory()->for($ana, 'responsible')->create(['purpose' => $purpose]);
+        $visit = Visit::factory()->for($ana, 'responsible')->create(['purpose' => $purpose, 'additional_note' => "Uno.\n\nDos."]);
 
-        $this->assertSame($purpose, $this->page($ana, $visit)->querySelector('dd.whitespace-pre-line')?->textContent);
+        $this->assertSame(["Uno.\n\nDos.", $purpose], array_map(
+            fn (Element $text) => $text->textContent,
+            iterator_to_array($this->page($ana, $visit)->querySelectorAll('dd.whitespace-pre-line'), false),
+        ));
+    }
+
+    /**
+     * La observación es opcional: si no hay, la página no la nombra. "Sin informar" diría que falta algo.
+     */
+    public function test_the_page_does_not_mention_an_additional_note_that_was_not_written(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        $visit = Visit::factory()->for($ana, 'responsible')->create(['additional_note' => null]);
+
+        $this->assertArrayNotHasKey('Observación adicional', $this->details($this->page($ana, $visit)));
     }
 
     /**

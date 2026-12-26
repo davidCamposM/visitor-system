@@ -47,6 +47,7 @@ class CreateVisitTest extends TestCase
             'visitor_position_other' => null,
             'agreement' => 'none',
             'agreement_institution' => null,
+            'additional_note' => null,
             'purpose' => 'Seminario sobre manejo de bosque nativo.',
             'country' => 'Chile',
             'location' => 'Laboratorio de Dendrología',

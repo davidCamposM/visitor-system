@@ -224,6 +224,21 @@ class VisitValidationTest extends TestCase
     }
 
     /**
+     * La observación adicional es opcional: vacía, con solo espacios o sin enviarla, no queda nada.
+     */
+    public function test_the_additional_note_is_optional(): void
+    {
+        foreach ([[], ['additional_note' => ''], ['additional_note' => "  \n "]] as $i => $note) {
+            $this->submit($this->validData(['visitor_email' => "persona{$i}@example.com", ...$note]))->assertSessionHasNoErrors();
+        }
+
+        $this->assertSame([null, null, null], Visit::pluck('additional_note')->all());
+
+        $this->submit($this->validData(['additional_note' => Str::repeat('a', 2001)]))
+            ->assertSessionHasErrors(['additional_note' => 'El campo observación adicional no debe tener más de 2000 caracteres.']);
+    }
+
+    /**
      * Las fechas llegan del calendario como AAAA-MM-DD; cualquier otra cosa, o un día que no
      * existe, se rechaza.
      */
@@ -369,6 +384,7 @@ class VisitValidationTest extends TestCase
             'correo' => ['visitor_email', 254],
             'institución' => ['origin_institution', 255],
             'objetivo' => ['purpose', 2000],
+            'observación' => ['additional_note', 2000],
             'país' => ['country', 255],
             'lugar' => ['location', 255],
         ];
@@ -543,6 +559,7 @@ class VisitValidationTest extends TestCase
             'has_agreement' => 'yes',
             'agreement_with' => 'other',
             'agreement_institution' => 'CONAF',
+            'additional_note' => 'Viene con su equipo.',
             'responsible_id' => $people['beto']->id,
         ]), $people['dean'])->assertSessionHasErrors('visitor_email');
 
@@ -560,6 +577,7 @@ class VisitValidationTest extends TestCase
         $this->assertSame(['yes'], $this->checked($form, 'has_agreement'));
         $this->assertSame(['other'], $this->checked($form, 'agreement_with'));
         $this->assertSame('CONAF', $form->getElementById('agreement_institution')->getAttribute('value'));
+        $this->assertSame('Viene con su equipo.', $this->text($form->getElementById('additional_note')));
         $this->assertSame(
             (string) $people['beto']->id,
             $form->querySelector('select[name="responsible_id"] option[selected]')?->getAttribute('value'),

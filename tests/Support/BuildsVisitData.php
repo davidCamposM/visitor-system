@@ -35,6 +35,7 @@ trait BuildsVisitData
             'visitorPositionOther' => null,
             'agreement' => Agreement::None,
             'agreementInstitution' => null,
+            'additionalNote' => null,
             'purpose' => 'Seminario sobre manejo de bosque nativo.',
             'country' => 'Chile',
             'location' => 'Laboratorio de Dendrología',

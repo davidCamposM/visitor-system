@@ -74,6 +74,10 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
   - Las visitas registradas antes dicen "Sin informar", y al editarlas hay que responder.
 
   Trae una migración: en `visits`, las columnas `agreement` y `agreement_institution`.
+- Observación adicional (RF-05): un texto opcional, después de la pregunta del convenio, con o sin convenio.
+  Aparece en la ficha, si se escribió, y en el Excel (RF-10).
+
+  Trae una migración: en `visits`, la columna `additional_note`.
 
 #### Cambiado
 - El límite de 5 intentos de ingreso es por cuenta, vengan de donde vengan (RNF-01). Antes se contaba por

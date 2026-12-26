@@ -15,7 +15,7 @@
 
         <p class="mt-2 text-muted">
             Cada registro corresponde a una persona. Todos los datos son obligatorios, salvo el
-            programa de Postgrado.
+            programa de Postgrado y la observación adicional.
         </p>
 
         <x-status class="mt-6" />

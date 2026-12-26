@@ -40,11 +40,12 @@ final readonly class VisitData
         public ?string $visitorPositionOther,
         public Agreement $agreement,
         public ?string $agreementInstitution,
+        public ?string $additionalNote,
         public string $purpose,
         public string $country,
         public string $location,
     ) {
-        $texts = [$visitorName, $visitorEmail, $originInstitution, $visitorPositionOther, $agreementInstitution, $purpose, $country, $location];
+        $texts = [$visitorName, $visitorEmail, $originInstitution, $visitorPositionOther, $agreementInstitution, $additionalNote, $purpose, $country, $location];
         $typeCount = count(array_unique($types));
 
         BrokenRule::check([

@@ -78,6 +78,7 @@ class Visit extends Model
             'visitor_position_other' => $data->visitorPositionOther,
             'agreement' => $data->agreement,
             'agreement_institution' => $data->agreementInstitution,
+            'additional_note' => $data->additionalNote,
             'purpose' => $data->purpose,
             'country' => $data->country,
             'location' => $data->location,

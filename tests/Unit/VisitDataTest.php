@@ -51,6 +51,7 @@ class VisitDataTest extends TestCase
             '"Otro" con el cargo escrito' => [['visitorPosition' => VisitorPosition::Other, 'visitorPositionOther' => 'Guardaparques']],
             'sin convenio' => [['agreement' => Agreement::None, 'agreementInstitution' => null]],
             'convenio con su institución de origen' => [['agreement' => Agreement::Origin, 'agreementInstitution' => null]],
+            'con una observación' => [['additionalNote' => 'Viene con su equipo.']],
             'convenio con otra institución, escrita' => [['agreement' => Agreement::Other, 'agreementInstitution' => 'CONAF']],
         ];
     }
@@ -93,6 +94,7 @@ class VisitDataTest extends TestCase
             'programa sin Postgrado' => [['types' => ['seminar']], $program],
             '"Otro" sin escribir el cargo' => [['visitorPosition' => VisitorPosition::Other], $position],
             'cargo escrito sin "Otro"' => [['visitorPositionOther' => 'Guardaparques'], $position],
+            'observación con solo espacios' => [['additionalNote' => ' '], $texts],
             'convenio con otra institución, en blanco' => [['agreement' => Agreement::Other, 'agreementInstitution' => ' '], $texts],
             'convenio con otra institución, sin escribirla' => [['agreement' => Agreement::Other], $agreement],
             'convenio con la de origen, y otra escrita' => [['agreement' => Agreement::Origin, 'agreementInstitution' => 'CONAF'], $agreement],

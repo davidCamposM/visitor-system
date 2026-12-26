@@ -285,6 +285,7 @@ return [
         'has_agreement' => 'convenio con la UdeC',
         'agreement_with' => 'institución del convenio',
         'agreement_institution' => 'institución del convenio',
+        'additional_note' => 'observación adicional',
         'purpose' => 'objetivo de la visita',
         'country' => 'país',
         'location' => 'lugar en la Facultad',

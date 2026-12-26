@@ -74,6 +74,7 @@ abstract class VisitRequest extends FormRequest
                 'string',
                 'max:255',
             ],
+            'additional_note' => ['nullable', 'string', 'max:2000'],
             'purpose' => ['required', 'string', 'max:2000'],
             'country' => ['required', 'string', 'max:255'],
             'location' => ['required', 'string', 'max:255'],
@@ -81,7 +82,7 @@ abstract class VisitRequest extends FormRequest
     }
 
     /**
-     * Quedan vacíos el programa que no se eligió y lo que rules() descarta.
+     * Quedan vacíos el programa que no se eligió, la observación que no se escribió y lo que rules() descarta.
      */
     public function visitData(): VisitData
     {
@@ -101,6 +102,7 @@ abstract class VisitRequest extends FormRequest
             visitorPositionOther: $data['visitor_position_other'] ?? null,
             agreement: $this->hasAgreement() ? Agreement::from($data['agreement_with']) : Agreement::None,
             agreementInstitution: $data['agreement_institution'] ?? null,
+            additionalNote: $data['additional_note'] ?? null,
             purpose: $data['purpose'],
             country: $data['country'],
             location: $data['location'],

@@ -57,6 +57,7 @@ final readonly class EditConflict
             'Institución de origen' => [$visit->origin_institution, ['origin_institution']],
             'Cargo en la institución de origen' => [$visit->position_label ?? 'Sin informar', ['visitor_position', 'visitor_position_other']],
             'Convenio con la UdeC' => [$visit->agreement_label ?? 'Sin informar', ['agreement', 'agreement_institution']],
+            'Observación adicional' => [$visit->additional_note ?? 'Sin observación', ['additional_note']],
             'Objetivo de la visita' => [$visit->purpose, ['purpose']],
             'País' => [$visit->country, ['country']],
             'Lugar en la Facultad' => [$visit->location, ['location']],

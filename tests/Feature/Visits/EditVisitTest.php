@@ -50,6 +50,7 @@ class EditVisitTest extends TestCase
             'has_agreement' => 'yes',
             'agreement_with' => 'other',
             'agreement_institution' => 'CONAF',
+            'additional_note' => 'Viene con su equipo.',
             'purpose' => 'Codirigir una tesis.',
             'country' => 'Perú',
             'location' => 'Laboratorio',
@@ -75,6 +76,7 @@ class EditVisitTest extends TestCase
                 'origin_institution' => 'Universidad Austral de Chile',
                 'visitor_position' => VisitorPosition::Researcher,
                 'agreement' => Agreement::Origin,
+                'additional_note' => 'Necesita proyector.',
                 'purpose' => 'Dictar un seminario.',
                 'country' => 'Chile',
                 'location' => 'Auditorio',
@@ -163,6 +165,7 @@ class EditVisitTest extends TestCase
             'location' => 'Auditorio',
         ], $this->values($form, ['visitor_name', 'visitor_email', 'starts_on', 'ends_on', 'origin_institution', 'country', 'location']));
         $this->assertSame('Dictar un seminario.', $form->querySelector('main textarea[name="purpose"]')?->textContent);
+        $this->assertSame('Necesita proyector.', $form->querySelector('main textarea[name="additional_note"]')?->textContent);
         $this->assertSame(['female'], $this->checked($form, 'visitor_sex'));
         $this->assertSame(['postgraduate', 'seminar'], $this->checked($form, 'types[]'));
         $this->assertSame(['doctorate'], $this->checked($form, 'postgraduate_program'));
@@ -184,9 +187,11 @@ class EditVisitTest extends TestCase
         )));
 
         $registration = $names($this->html($this->actingAs($admin)->get('/visitas/registrar')->getContent()));
-        $edition = $names($this->form($admin, Visit::factory()->create()));
+        $form = $this->form($admin, Visit::factory()->create());
+        $edition = $names($form);
 
         $this->assertSame(array_values(array_diff($registration, ['form_key', 'responsible_id'])), array_values(array_diff($edition, ['_method', 'version'])));
+        $this->assertStringContainsString('salvo el programa de Postgrado y la observación adicional.', $this->text($form->querySelector('main')));
     }
 
     /**
@@ -250,6 +255,7 @@ class EditVisitTest extends TestCase
             'visitor_position' => 'businessperson',
             'agreement' => 'other',
             'agreement_institution' => 'CONAF',
+            'additional_note' => 'Viene con su equipo.',
             'purpose' => 'Codirigir una tesis.',
             'country' => 'Perú',
             'location' => 'Laboratorio',
@@ -450,6 +456,19 @@ class EditVisitTest extends TestCase
 
         $this->submit($ana, $visit, $this->validData(['has_agreement' => 'no']))->assertSessionHasNoErrors();
         $this->assertSame(Agreement::None, $visit->fresh()->agreement);
+    }
+
+    /**
+     * La observación se puede borrar.
+     */
+    public function test_the_additional_note_can_be_removed(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        $visit = $this->storedVisit($ana);
+
+        $this->submit($ana, $visit, $this->validData(['additional_note' => '']))->assertSessionHasNoErrors();
+
+        $this->assertNull($visit->fresh()->additional_note);
     }
 
     /**

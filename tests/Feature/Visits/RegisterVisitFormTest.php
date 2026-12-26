@@ -58,7 +58,7 @@ class RegisterVisitFormTest extends TestCase
                 'Nombre de la persona visitante', 'Sexo', 'Correo electrónico', 'Desde', 'Hasta', 'Tipo',
                 'Programa (opcional)', 'Institución de origen', 'Cargo en la institución de origen', 'Especifica el cargo',
                 '¿La visita está amparada por un proyecto de colaboración con la UdeC?', '¿Con qué institución es el convenio?',
-                '¿Cuál?', 'Objetivo de la visita', 'País', 'Lugar en la Facultad', 'Responsable',
+                '¿Cuál?', 'Observación adicional', 'Objetivo de la visita', 'País', 'Lugar en la Facultad', 'Responsable',
             ],
             array_map($this->text(...), iterator_to_array($form->querySelectorAll('main form label[for], main form legend'))),
         );
@@ -194,6 +194,20 @@ class RegisterVisitFormTest extends TestCase
     }
 
     /**
+     * Observación adicional: después del convenio, pero no depende de él. Se ve siempre y es opcional.
+     */
+    public function test_the_additional_note_is_optional_and_does_not_depend_on_the_agreement(): void
+    {
+        $form = $this->formFor(User::factory()->teacher()->create());
+        $note = $this->control($form, 'additional_note');
+
+        $this->assertSame('textarea', strtolower($note->tagName));
+        $this->assertFalse($note->hasAttribute('required'));
+        $this->assertSame('Opcional.', $this->text($form->getElementById($note->getAttribute('aria-describedby'))));
+        $this->assertNull($note->closest('fieldset'), 'Dentro del convenio se ocultaría con él.');
+    }
+
+    /**
      * RF-07: el estado no se pide; el formulario explica, junto a las fechas, que se calcula con ellas.
      */
     public function test_status_is_not_asked_because_it_follows_the_dates(): void
@@ -274,7 +288,7 @@ class RegisterVisitFormTest extends TestCase
             $this->choices($form, 'postgraduate_program'),
         );
         $this->assertSame('', $form->querySelector('input[name="postgraduate_program"][checked]')?->getAttribute('value'));
-        $this->assertStringContainsString('salvo el programa de Postgrado.', $this->text($form->querySelector('main')));
+        $this->assertStringContainsString('salvo el programa de Postgrado y la observación adicional.', $this->text($form->querySelector('main')));
 
         $program = $form->querySelector('input[name="postgraduate_program"]')->closest('fieldset');
         $this->assertSame('postgraduate-program', $program->getAttribute('id'));

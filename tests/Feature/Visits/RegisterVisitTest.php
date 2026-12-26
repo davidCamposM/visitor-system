@@ -86,6 +86,7 @@ class RegisterVisitTest extends TestCase
         $this->assertNull($visit->visitor_position_other);
         $this->assertSame(Agreement::None, $visit->agreement);
         $this->assertNull($visit->agreement_institution);
+        $this->assertNull($visit->additional_note);
         $this->assertSame('Seminario sobre manejo de bosque nativo.', $visit->purpose);
         $this->assertSame('Chile', $visit->country);
         $this->assertSame('Laboratorio de Dendrología', $visit->location);
@@ -131,6 +132,17 @@ class RegisterVisitTest extends TestCase
         ]))->assertSessionHasNoErrors();
         $visit = Visit::firstWhere('visitor_email', 'otra@example.com');
         $this->assertSame([Agreement::Other, 'CONAF'], [$visit->agreement, $visit->agreement_institution]);
+    }
+
+    /**
+     * La observación se guarda como se escribió, también sin convenio, sin espacios sobrantes en las puntas.
+     */
+    public function test_the_additional_note_is_saved(): void
+    {
+        $this->submit(User::factory()->teacher()->create(), $this->validData(['additional_note' => " Viene con su equipo.\nNecesita proyector. "]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame("Viene con su equipo.\nNecesita proyector.", Visit::sole()->additional_note);
     }
 
     /**

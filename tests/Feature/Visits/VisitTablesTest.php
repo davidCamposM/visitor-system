@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class VisitTablesTest extends TestCase
@@ -37,6 +38,7 @@ class VisitTablesTest extends TestCase
         'database/migrations/2026_12_22_200001_add_version_to_visits_table.php',
         'database/migrations/2026_12_22_210000_add_form_key_to_visits_table.php',
         'database/migrations/2026_12_23_100000_add_agreement_to_visits_table.php',
+        'database/migrations/2026_12_23_140000_add_additional_note_to_visits_table.php',
     ];
 
     /**
@@ -91,6 +93,15 @@ class VisitTablesTest extends TestCase
         $this->assertSame('NULL', $this->column('visits', 'agreement')['default'], 'No se da por hecho que no tenían convenio.');
         // La institución, cuando no es la de origen.
         $this->assertTrue($this->column('visits', 'agreement_institution')['nullable']);
+    }
+
+    /**
+     * La observación adicional es opcional, y puede ser larga, como el objetivo.
+     */
+    public function test_the_additional_note_is_an_optional_long_text(): void
+    {
+        $this->assertTrue($this->column('visits', 'additional_note')['nullable']);
+        $this->assertSame('text', $this->column('visits', 'additional_note')['type_name']);
     }
 
     /**
@@ -225,23 +236,37 @@ class VisitTablesTest extends TestCase
     }
 
     /**
-     * También se puede volver atrás solo la del convenio, sin tocar el resto de la tabla. Se usa el archivo y
-     * no el comando, que la anotaría en otro grupo: las pruebas siguientes ya no podrían revertir las demás.
+     * También se puede volver atrás solo una, sin tocar el resto de la tabla. Se usa el archivo y no el
+     * comando, que la anotaría en otro grupo: las pruebas siguientes ya no podrían revertir las demás.
+     *
+     * @param  list<string>  $added
      */
-    public function test_the_agreement_columns_can_be_rolled_back_alone(): void
+    #[DataProvider('migrationsThatAddColumns')]
+    public function test_the_added_columns_can_be_rolled_back_alone(string $file, array $added): void
     {
         $columns = Schema::getColumnListing('visits');
-        $migration = require database_path('migrations/2026_12_23_100000_add_agreement_to_visits_table.php');
+        $migration = require database_path("migrations/{$file}.php");
 
         $migration->down();
 
         try {
-            $this->assertSame(['agreement', 'agreement_institution'], array_values(array_diff($columns, Schema::getColumnListing('visits'))));
+            $this->assertSame($added, array_values(array_diff($columns, Schema::getColumnListing('visits'))));
         } finally {
             $migration->up();
         }
 
         $this->assertSame($columns, Schema::getColumnListing('visits'));
+    }
+
+    /**
+     * @return array<string, array{string, list<string>}>
+     */
+    public static function migrationsThatAddColumns(): array
+    {
+        return [
+            'convenio' => ['2026_12_23_100000_add_agreement_to_visits_table', ['agreement', 'agreement_institution']],
+            'observación' => ['2026_12_23_140000_add_additional_note_to_visits_table', ['additional_note']],
+        ];
     }
 
     /**

@@ -21,7 +21,7 @@
         <h1 class="mt-4 text-3xl font-bold text-ink">Editar visita</h1>
 
         <p class="mt-2 text-muted">
-            Todos los datos son obligatorios, salvo el programa de Postgrado.
+            Todos los datos son obligatorios, salvo el programa de Postgrado y la observación adicional.
         </p>
 
         @if ($conflict)

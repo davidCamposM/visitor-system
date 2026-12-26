@@ -123,6 +123,8 @@ class VolumeSeeder extends Seeder
 
     private const AGREEMENT_INSTITUTIONS = ['CONAF', 'Instituto Forestal', 'Universidad de Freiburg'];
 
+    private const ADDITIONAL_NOTE = 'Viene con parte de su equipo y necesita un proyector.';
+
     private Randomizer $random;
 
     /**
@@ -304,6 +306,7 @@ class VolumeSeeder extends Seeder
                 'visitor_position_other' => $positionOther,
                 'agreement' => $agreement->value,
                 'agreement_institution' => $agreement === Agreement::Other ? self::AGREEMENT_INSTITUTIONS[$i % count(self::AGREEMENT_INSTITUTIONS)] : null,
+                'additional_note' => $i % 4 === 0 ? self::ADDITIONAL_NOTE : null,
                 'purpose' => self::PURPOSES[$this->random->getInt(0, count(self::PURPOSES) - 1)],
                 'country' => self::CITIES[$city],
                 'location' => self::LOCATIONS[$this->random->getInt(0, count(self::LOCATIONS) - 1)],

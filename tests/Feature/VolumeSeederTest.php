@@ -127,6 +127,9 @@ class VolumeSeederTest extends TestCase
         $this->assertCount(count(Agreement::cases()), $visits->pluck('agreement')->unique());
         $this->assertTrue($visits->every(fn (Visit $visit) => ($visit->agreement === Agreement::Other) === ($visit->agreement_institution !== null)));
 
+        // Algunas tienen una observación.
+        $this->assertCount(2, $visits->countBy(fn (Visit $visit) => $visit->additional_note === null ? 'sin' : 'con'));
+
         // Responsables y creadores del volumen; algunas las registró una autoridad para un docente.
         $this->assertTrue($visits->every(fn (Visit $visit) => $accounts->contains($visit->responsible_id) && $accounts->contains($visit->created_by)));
         $this->assertTrue($visits->contains(fn (Visit $visit) => $visit->creator->role === Role::Authority && $visit->responsible->role === Role::Teacher));

@@ -252,6 +252,9 @@
     @enderror
 </fieldset>
 
+{{-- Fuera del convenio, para poder escribirla también cuando no hay. --}}
+<x-form.textarea name="additional_note" label="Observación adicional" :value="$visit->additional_note" hint="Opcional." rows="3" />
+
 <x-form.textarea name="purpose" label="Objetivo de la visita" :value="$visit->purpose" rows="4" required />
 
 <div class="grid gap-6 sm:grid-cols-2">
