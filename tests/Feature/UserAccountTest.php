@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class UserAccountTest extends TestCase
@@ -12,16 +13,17 @@ class UserAccountTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Una cuenta creada sin indicar rol ni estado queda como docente activa,
-     * el rol con menos permisos.
+     * Una cuenta que llega a la tabla sin indicar rol ni estado queda como docente activa, el rol con
+     * menos permisos.
      */
     public function test_new_accounts_are_active_teachers_by_default(): void
     {
-        $user = User::create([
+        DB::table('users')->insert([
             'name' => 'Ana Pérez',
             'email' => 'ana.perez@example.com',
-            'password' => 'una-clave-segura',
-        ])->refresh();
+            'password' => 'una-clave-cifrada',
+        ]);
+        $user = User::sole();
 
         $this->assertSame(Role::Teacher, $user->role);
         $this->assertTrue($user->is_active);

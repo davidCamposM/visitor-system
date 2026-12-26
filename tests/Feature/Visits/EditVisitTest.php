@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Visits;
 
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
@@ -20,10 +21,9 @@ use Tests\Feature\Visits\Concerns\ReadsPages;
 use Tests\TestCase;
 
 /**
- * RF-06: editar una visita (/visitas/{id}/editar). Cada cuenta edita solo las visitas de su
- * entorno (Visit::visibleTo); el responsable no se cambia al editar (lo reasigna el
- * administrador, módulo 6). Los datos se validan con las mismas reglas que al registrar (RF-05,
- * RF-08), que prueba en detalle VisitValidationTest.
+ * RF-06: editar una visita (/visitas/{id}/editar). Cada cuenta edita solo las visitas de su entorno
+ * (Visit::visibleTo); el responsable no se cambia al editar (lo reasigna el administrador). Los datos se
+ * validan con las mismas reglas que al registrar (RF-05, RF-08), que prueba en detalle VisitValidationTest.
  */
 class EditVisitTest extends TestCase
 {
@@ -43,10 +43,14 @@ class EditVisitTest extends TestCase
             'visitor_email' => 'rosa.contreras@example.com',
             'starts_on' => '2027-01-11',
             'ends_on' => '2027-01-15',
-            'types' => ['postgraduate', 'other'],
+            'types' => ['undergraduate', 'postgraduate'],
             'postgraduate_program' => 'both',
             'origin_institution' => 'Universidad de Concepción',
             'visitor_position' => 'businessperson',
+            'has_agreement' => 'yes',
+            'agreement_with' => 'other',
+            'agreement_institution' => 'CONAF',
+            'additional_note' => 'Viene con su equipo.',
             'purpose' => 'Codirigir una tesis.',
             'country' => 'Perú',
             'location' => 'Laboratorio',
@@ -71,6 +75,8 @@ class EditVisitTest extends TestCase
                 'postgraduate_program' => PostgraduateProgram::Doctorate,
                 'origin_institution' => 'Universidad Austral de Chile',
                 'visitor_position' => VisitorPosition::Researcher,
+                'agreement' => Agreement::Origin,
+                'additional_note' => 'Necesita proyector.',
                 'purpose' => 'Dictar un seminario.',
                 'country' => 'Chile',
                 'location' => 'Auditorio',
@@ -78,7 +84,7 @@ class EditVisitTest extends TestCase
     }
 
     /**
-     * Envía el formulario de edición, como si viniera de él.
+     * Envía el formulario de edición, como si viniera de él: con la versión que tiene ahora la visita.
      *
      * @param  array<string, mixed>  $data
      */
@@ -86,7 +92,7 @@ class EditVisitTest extends TestCase
     {
         return $this->actingAs($user)
             ->from("/visitas/{$visit->id}/editar")
-            ->put("/visitas/{$visit->id}", $data);
+            ->put("/visitas/{$visit->id}", ['version' => $visit->fresh()->version, ...$data]);
     }
 
     public function test_guests_are_sent_to_the_login_screen(): void
@@ -159,10 +165,14 @@ class EditVisitTest extends TestCase
             'location' => 'Auditorio',
         ], $this->values($form, ['visitor_name', 'visitor_email', 'starts_on', 'ends_on', 'origin_institution', 'country', 'location']));
         $this->assertSame('Dictar un seminario.', $form->querySelector('main textarea[name="purpose"]')?->textContent);
+        $this->assertSame('Necesita proyector.', $form->querySelector('main textarea[name="additional_note"]')?->textContent);
         $this->assertSame(['female'], $this->checked($form, 'visitor_sex'));
         $this->assertSame(['postgraduate', 'seminar'], $this->checked($form, 'types[]'));
         $this->assertSame(['doctorate'], $this->checked($form, 'postgraduate_program'));
         $this->assertSame(['researcher'], $this->checked($form, 'visitor_position'));
+        $this->assertSame(['yes'], $this->checked($form, 'has_agreement'));
+        $this->assertSame(['origin'], $this->checked($form, 'agreement_with'));
+        $this->assertSame(['agreement_institution' => ''], $this->values($form, ['agreement_institution']));
     }
 
     /**
@@ -177,9 +187,11 @@ class EditVisitTest extends TestCase
         )));
 
         $registration = $names($this->html($this->actingAs($admin)->get('/visitas/registrar')->getContent()));
-        $edition = $names($this->form($admin, Visit::factory()->create()));
+        $form = $this->form($admin, Visit::factory()->create());
+        $edition = $names($form);
 
-        $this->assertSame(array_values(array_diff($registration, ['responsible_id'])), array_values(array_diff($edition, ['_method'])));
+        $this->assertSame(array_values(array_diff($registration, ['form_key', 'responsible_id'])), array_values(array_diff($edition, ['_method', 'version'])));
+        $this->assertStringContainsString('salvo el programa de Postgrado y la observación adicional.', $this->text($form->querySelector('main')));
     }
 
     /**
@@ -241,11 +253,14 @@ class EditVisitTest extends TestCase
             'postgraduate_program' => 'both',
             'origin_institution' => 'Universidad de Concepción',
             'visitor_position' => 'businessperson',
+            'agreement' => 'other',
+            'agreement_institution' => 'CONAF',
+            'additional_note' => 'Viene con su equipo.',
             'purpose' => 'Codirigir una tesis.',
             'country' => 'Perú',
             'location' => 'Laboratorio',
         ]);
-        $this->assertEqualsCanonicalizing(['postgraduate', 'other'], $visit->fresh()->types->pluck('code')->all());
+        $this->assertEqualsCanonicalizing(['undergraduate', 'postgraduate'], $visit->fresh()->types->pluck('code')->all());
 
         $this->assertSame('Visita actualizada: Rosa Contreras Pérez (Próxima).', $this->confirmation($ana, $visit));
         $this->assertNull($this->confirmation($ana, $visit), 'La confirmación se muestra una sola vez.');
@@ -291,6 +306,24 @@ class EditVisitTest extends TestCase
     }
 
     /**
+     * El programa es opcional: se puede quitar sin quitar Postgrado, y al volver a editar aparece marcado
+     * "Sin especificar".
+     */
+    public function test_the_program_can_be_removed_keeping_postgraduate(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        $visit = $this->storedVisit($ana);
+
+        $this->submit($ana, $visit, $this->validData(['types' => ['postgraduate'], 'postgraduate_program' => '']))
+            ->assertSessionHasNoErrors();
+
+        $visit->refresh();
+        $this->assertSame(['postgraduate'], $visit->types->pluck('code')->all());
+        $this->assertNull($visit->postgraduate_program);
+        $this->assertSame([''], $this->checked($this->form($ana, $visit), 'postgraduate_program'));
+    }
+
+    /**
      * Con un dato inválido, se vuelve al formulario con el error y la visita queda igual.
      *
      * @param  array<string, mixed>  $changes
@@ -319,8 +352,8 @@ class EditVisitTest extends TestCase
             'sin nombre' => [['visitor_name' => ''], 'visitor_name'],
             'correo inválido' => [['visitor_email' => 'rosa'], 'visitor_email'],
             'Hasta antes de Desde' => [['ends_on' => '2027-01-10'], 'ends_on'],
-            'tres tipos' => [['types' => ['undergraduate', 'seminar', 'other']], 'types'],
-            'Postgrado sin programa' => [['postgraduate_program' => null], 'postgraduate_program'],
+            'tres tipos' => [['types' => ['undergraduate', 'postgraduate', 'seminar']], 'types'],
+            'un programa que no existe' => [['postgraduate_program' => 'bachelor'], 'postgraduate_program'],
         ];
     }
 
@@ -341,9 +374,12 @@ class EditVisitTest extends TestCase
             $this->values($form, ['visitor_name', 'visitor_email']),
         );
         $this->assertSame(['male'], $this->checked($form, 'visitor_sex'));
-        $this->assertSame(['postgraduate', 'other'], $this->checked($form, 'types[]'));
+        $this->assertSame(['undergraduate', 'postgraduate'], $this->checked($form, 'types[]'));
         $this->assertSame(['both'], $this->checked($form, 'postgraduate_program'));
         $this->assertSame(['businessperson'], $this->checked($form, 'visitor_position'));
+        $this->assertSame(['yes'], $this->checked($form, 'has_agreement'));
+        $this->assertSame(['other'], $this->checked($form, 'agreement_with'));
+        $this->assertSame(['agreement_institution' => 'CONAF'], $this->values($form, ['agreement_institution']));
     }
 
     /**
@@ -362,8 +398,8 @@ class EditVisitTest extends TestCase
     }
 
     /**
-     * Una visita registrada antes de pedir el cargo (17-12-2026) no tiene uno. Al editarla, el
-     * formulario no marca ninguno y pide elegirlo; con el cargo elegido, se guarda.
+     * Una visita registrada antes de que se pidiera el cargo no tiene uno. Al editarla, el formulario no
+     * marca ninguno y pide elegirlo; con el cargo elegido, se guarda.
      */
     public function test_a_visit_without_position_must_get_one_when_edited(): void
     {
@@ -382,8 +418,8 @@ class EditVisitTest extends TestCase
     }
 
     /**
-     * El cargo escrito con "Otro" aparece al editar; si se cambia a un cargo de la lista, el
-     * texto se borra (pedido el 18-12-2026).
+     * El cargo escrito con "Otro" aparece al editar; si se cambia a un cargo de la lista, el texto se
+     * borra.
      */
     public function test_the_written_position_is_shown_and_cleared_when_no_longer_other(): void
     {
@@ -400,6 +436,64 @@ class EditVisitTest extends TestCase
         $visit->refresh();
         $this->assertSame(VisitorPosition::Businessperson, $visit->visitor_position);
         $this->assertNull($visit->visitor_position_other);
+    }
+
+    /**
+     * Lo mismo con el convenio: una visita registrada antes de preguntarlo no tiene respuesta marcada, ni
+     * siquiera "No", y al editarla hay que darla.
+     */
+    public function test_a_visit_without_agreement_answer_must_get_one_when_edited(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        $visit = $this->storedVisit($ana);
+        $visit->forceFill(['agreement' => null])->save();
+
+        $form = $this->form($ana, $visit);
+        $this->assertSame([], [...$this->checked($form, 'has_agreement'), ...$this->checked($form, 'agreement_with')]);
+
+        $this->submit($ana, $visit, Arr::except($this->validData(), 'has_agreement'))->assertSessionHasErrors('has_agreement');
+        $this->assertNull($visit->fresh()->agreement);
+
+        $this->submit($ana, $visit, $this->validData(['has_agreement' => 'no']))->assertSessionHasNoErrors();
+        $this->assertSame(Agreement::None, $visit->fresh()->agreement);
+    }
+
+    /**
+     * La observación se puede borrar.
+     */
+    public function test_the_additional_note_can_be_removed(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        $visit = $this->storedVisit($ana);
+
+        $this->submit($ana, $visit, $this->validData(['additional_note' => '']))->assertSessionHasNoErrors();
+
+        $this->assertNull($visit->fresh()->additional_note);
+    }
+
+    /**
+     * La institución escrita aparece al editar, y se borra si el convenio pasa a ser con la de origen o si
+     * ya no hay convenio.
+     */
+    public function test_the_written_agreement_institution_is_shown_and_cleared_when_it_no_longer_applies(): void
+    {
+        $ana = User::factory()->teacher()->create();
+
+        foreach (['origin' => ['agreement_with' => 'origin'], 'none' => ['has_agreement' => 'no']] as $saved => $change) {
+            $visit = $this->storedVisit($ana);
+            $visit->forceFill(['agreement' => Agreement::Other, 'agreement_institution' => 'INFOR'])->save();
+
+            $form = $this->form($ana, $visit);
+            $this->assertSame(['yes', 'other'], [...$this->checked($form, 'has_agreement'), ...$this->checked($form, 'agreement_with')]);
+            $this->assertSame(['agreement_institution' => 'INFOR'], $this->values($form, ['agreement_institution']));
+
+            $this->submit($ana, $visit, $this->validData($change))->assertSessionHasNoErrors();
+            $this->assertSame([Agreement::from($saved), null], [$visit->refresh()->agreement, $visit->agreement_institution]);
+        }
+
+        // Sin convenio, la edición parte en "No", y nada más.
+        $form = $this->form($ana, $visit);
+        $this->assertSame(['no'], [...$this->checked($form, 'has_agreement'), ...$this->checked($form, 'agreement_with')]);
     }
 
     private function form(User $user, Visit $visit): HTMLDocument

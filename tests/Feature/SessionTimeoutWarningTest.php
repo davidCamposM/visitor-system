@@ -11,15 +11,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Aviso antes de que venza la sesión (RNF-03, WCAG 2.2.1; paso 8.5). La sesión se cierra tras dos
- * horas sin usar el sistema, y lo que alguien escribía sin enviar se perdía. Cinco minutos antes,
- * las páginas con sesión muestran un aviso con el botón "Seguir conectado", que renueva la sesión
- * sin salir de la página. Si nadie responde, la sesión se cierra igual (computadores compartidos) y
- * el aviso lo dice.
+ * Aviso antes de que venza la sesión (RNF-03, WCAG 2.2.1). La sesión se cierra tras dos horas sin usar el
+ * sistema, y lo que alguien escribía sin enviar se pierde. Cinco minutos antes, las páginas con sesión
+ * muestran un aviso con el botón "Seguir conectado", que renueva la sesión sin salir de la página. Si nadie
+ * responde, la sesión se cierra igual (computadores compartidos) y el aviso lo dice.
  *
- * El aviso lo abre resources/js/app.js con los datos que entrega la página; aquí se prueba que
- * cada página los entregue y que renovar la sesión funcione. El recorrido en el navegador (paso
- * 8.5) prueba el comportamiento con el reloj adelantado.
+ * El aviso lo abre resources/js/app.js con los datos que entrega la página; aquí se prueba que cada página
+ * los entregue y que renovar la sesión funcione.
  */
 class SessionTimeoutWarningTest extends TestCase
 {

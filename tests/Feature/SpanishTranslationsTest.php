@@ -36,8 +36,8 @@ class SpanishTranslationsTest extends TestCase
     {
         $this->assertSame('Estas credenciales no coinciden con nuestros registros.', __('auth.failed'));
         $this->assertSame(
-            'Demasiados intentos de inicio de sesión. Inténtalo de nuevo en 60 segundos.',
-            __('auth.throttle', ['seconds' => 60]),
+            'Demasiados intentos fallidos desde tu red. Vuelve a intentarlo en 1 minuto.',
+            __('auth.throttle_address', ['wait' => trans_choice('auth.wait.minutes', 1)]),
         );
     }
 

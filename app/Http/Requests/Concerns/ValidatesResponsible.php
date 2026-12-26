@@ -5,6 +5,7 @@ namespace App\Http\Requests\Concerns;
 use App\Models\User;
 use App\Models\Visit;
 use Closure;
+use LogicException;
 
 /**
  * Valida el responsable elegido en un formulario (RF-03): debe ser una cuenta que quien envía
@@ -13,9 +14,21 @@ use Closure;
  */
 trait ValidatesResponsible
 {
+    private ?User $responsible = null;
+
+    /**
+     * La persona responsable elegida: la misma cuenta que se validó, sin volver a leerla.
+     */
+    public function responsible(): User
+    {
+        return $this->responsible ?? throw new LogicException('El responsable se pide después de validar.');
+    }
+
     private function assignableResponsible(string $attribute, mixed $value, Closure $fail): void
     {
-        if ($this->chosenResponsible($value) === null) {
+        $this->responsible = $this->chosenResponsible($value);
+
+        if ($this->responsible === null) {
             $fail('validation.custom.responsible_id.assignable')->translate();
         }
     }

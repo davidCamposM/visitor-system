@@ -26,9 +26,24 @@ class DeleteVisitTest extends TestCase
 
         app(DeleteVisit::class)->handle($admin, $visit);
 
-        $this->assertTrue($visit->trashed());
         $this->assertSoftDeleted($visit);
         $this->assertSame($admin->id, Visit::withTrashed()->findOrFail($visit->id)->deleted_by);
+    }
+
+    /**
+     * Dos envíos en el mismo instante: el segundo encuentra la visita ya eliminada, y no hay nada que hacer.
+     */
+    public function test_a_visit_already_deleted_stays_as_it_was(): void
+    {
+        $visit = Visit::factory()->create();
+        [$first, $second] = User::factory()->count(2)->admin()->create();
+
+        app(DeleteVisit::class)->handle($first, Visit::findOrFail($visit->id));
+        $before = DB::table('visits')->find($visit->id);
+        $this->travel(1)->minutes();
+        app(DeleteVisit::class)->handle($second, $visit);
+
+        $this->assertEquals($before, DB::table('visits')->find($visit->id));
     }
 
     /**

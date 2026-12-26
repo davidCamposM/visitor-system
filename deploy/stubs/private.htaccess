@@ -1,9 +1,9 @@
-# Carpeta privada del Sistema de Visitas (www/visitas-privado), paso 9.3.
+# Carpeta privada del Sistema de Visitas (www/visitas-privado).
 # Bloquea todo acceso desde internet a esta carpeta y a todo lo que contiene: el .env (con la
 # clave de la base de datos), los registros y el código. Sin este archivo, Apache los entrega.
 #
 # Son dos bloqueos, porque un .htaccess dentro de una subcarpeta puede anular uno, pero no el otro
-# (probado en el paso 9.2). Si el servidor no permite "Require" en los .htaccess, toda la carpeta
+# (probado en ese servidor). Si el servidor no permite "Require" en los .htaccess, toda la carpeta
 # responde con error 500: también queda bloqueada.
 Require all denied
 RewriteEngine On

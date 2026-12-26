@@ -5,7 +5,7 @@
     con lo que se envió.
 
     Necesita $visit y las opciones de VisitController@formOptions: $sexes, $statuses, $today,
-    $types, $programs y $positions.
+    $types, $programs, $positions y $agreementPartners.
 --}}
 @php
     $optionClasses = 'flex cursor-pointer items-center gap-2.5 rounded-md border border-line bg-white px-3 py-2 hover:border-navy has-checked:border-navy has-checked:bg-navy-soft/25';
@@ -18,11 +18,17 @@
     $checkedTypes = $submitted ? (array) old('types', []) : $visit->types->pluck('code')->all();
     $checkedProgram = $submitted ? old('postgraduate_program') : $visit->postgraduate_program?->value;
     $checkedPosition = $submitted ? old('visitor_position') : $visit->visitor_position?->value;
+    $checkedAgreement = $submitted ? old('has_agreement') : match ($visit->agreement) {
+        null => null,
+        App\Enums\Agreement::None => 'no',
+        default => 'yes',
+    };
+    $checkedPartner = $submitted ? old('agreement_with') : $visit->agreement?->value;
 @endphp
 
 <x-form.input name="visitor_name" label="Nombre de la persona visitante" :value="$visit->visitor_name" autocomplete="off" required />
 
-{{-- Una sola opción, ninguna marcada de antemano al registrar (pedido el 14-12-2026). --}}
+{{-- Una sola opción, ninguna marcada de antemano al registrar. --}}
 <fieldset id="visitor_sex" @if ($errors->has('visitor_sex')) aria-describedby="visitor_sex-error" @endif>
     <legend class="font-bold text-ink">Sexo</legend>
 
@@ -48,7 +54,7 @@
 
 <x-form.input name="visitor_email" label="Correo electrónico" type="email" :value="$visit->visitor_email" autocomplete="off" required />
 
-{{-- El estado no se pide: se calcula con estas fechas (RF-07, cambiado el 14-12-2026). --}}
+{{-- El estado no se pide: se calcula con estas fechas (RF-07). --}}
 <div>
     <div class="grid gap-6 sm:grid-cols-2">
         <x-form.input name="starts_on" label="Desde" type="date" :value="$visit->starts_on?->toDateString()" hint="Primer día de la visita." described-by="dates-status-note" required />
@@ -93,7 +99,7 @@
 
     <div class="mt-2 space-y-2">
         @foreach ($types as $type)
-            @php($isPostgraduate = $type->code === 'postgraduate')
+            @php($isPostgraduate = $type->isPostgraduate())
 
             <div>
                 <label class="{{ $optionClasses }}">
@@ -114,21 +120,25 @@
                         class="mt-2 ml-3 border-l-2 border-navy-soft py-1 pl-5"
                         aria-describedby="postgraduate-program-hint{{ $errors->has('postgraduate_program') ? ' postgraduate_program-error' : '' }}"
                     >
-                        <legend class="font-bold text-ink">Programa</legend>
+                        <legend class="font-bold text-ink">Programa (opcional)</legend>
                         <p id="postgraduate-program-hint" class="mt-0.5 text-sm text-muted">
                             Solo para Postgrado. Cuenta como un solo tipo, aunque elijas ambos programas.
                         </p>
 
+                        {{--
+                            La primera opción es no elegir ninguno (el programa es opcional): un botón de opción
+                            no se puede desmarcar, y así se corrige un programa elegido por error.
+                        --}}
                         <div class="mt-2 flex flex-wrap gap-2">
-                            @foreach ($programs as $program)
+                            @foreach ([null, ...$programs] as $program)
                                 <label class="{{ $optionClasses }}">
                                     <input
                                         type="radio"
                                         name="postgraduate_program"
-                                        value="{{ $program->value }}" @checked($checkedProgram === $program->value)
+                                        value="{{ $program?->value }}" @checked($checkedProgram === $program?->value)
                                         class="{{ $inputClasses }}"
                                     >
-                                    <span>{{ $program->label() }}</span>
+                                    <span>{{ $program?->label() ?? 'Sin especificar' }}</span>
                                 </label>
                             @endforeach
                         </div>
@@ -150,9 +160,8 @@
 <x-form.input name="origin_institution" label="Institución de origen" :value="$visit->origin_institution" autocomplete="off" required />
 
 {{--
-    Una sola opción (pedido el 17-12-2026). Ninguna marcada al registrar, ni al editar una visita
-    registrada antes de pedirlo: hay que elegirla. "Otro" muestra un campo para escribir el cargo
-    (pedido el 18-12-2026).
+    Una sola opción. Ninguna marcada al registrar, ni al editar una visita antigua que no tiene
+    cargo: hay que elegirlo. "Otro" muestra un campo para escribirlo.
 --}}
 <fieldset id="visitor_position" @if ($errors->has('visitor_position')) aria-describedby="visitor_position-error" @endif>
     <legend class="font-bold text-ink">Cargo en la institución de origen</legend>
@@ -182,6 +191,69 @@
         <p id="visitor_position-error" class="mt-1.5 text-sm font-bold text-danger">{{ $message }}</p>
     @enderror
 </fieldset>
+
+{{--
+    Convenio con la UdeC. Ninguna respuesta marcada al registrar, ni al editar una visita antigua que no la
+    tiene: hay que darla. "Sí" muestra con qué institución es, y "Con otra institución", el campo para
+    escribirla. Sin JavaScript se ve todo; lo que no corresponde se descarta (VisitRequest).
+--}}
+<fieldset id="has_agreement" @if ($errors->has('has_agreement')) aria-describedby="has_agreement-error" @endif>
+    <legend class="font-bold text-ink">¿La visita está amparada por un proyecto de colaboración con la UdeC?</legend>
+
+    <div class="mt-2 flex flex-wrap gap-2">
+        @foreach (['yes' => 'Sí', 'no' => 'No'] as $answer => $label)
+            <label class="{{ $optionClasses }}">
+                <input
+                    type="radio"
+                    name="has_agreement"
+                    value="{{ $answer }}" @checked($checkedAgreement === $answer)
+                    required
+                    @if ($answer === 'yes') data-reveals="agreement_with" aria-controls="agreement_with" @endif
+                    class="{{ $inputClasses }}"
+                >
+                <span>{{ $label }}</span>
+            </label>
+        @endforeach
+    </div>
+
+    <fieldset
+        id="agreement_with"
+        class="mt-3 ml-3 border-l-2 border-navy-soft py-1 pl-5"
+        @if ($errors->has('agreement_with')) aria-describedby="agreement_with-error" @endif
+    >
+        <legend class="font-bold text-ink">¿Con qué institución es el convenio?</legend>
+
+        <div class="mt-2 flex flex-wrap gap-2">
+            @foreach ($agreementPartners as $partner)
+                <label class="{{ $optionClasses }}">
+                    <input
+                        type="radio"
+                        name="agreement_with"
+                        value="{{ $partner->value }}" @checked($checkedPartner === $partner->value)
+                        @if ($partner === App\Enums\Agreement::Other) data-reveals="agreement-institution" aria-controls="agreement-institution" @endif
+                        class="{{ $inputClasses }}"
+                    >
+                    <span>{{ $partner->label() }}</span>
+                </label>
+            @endforeach
+        </div>
+
+        <div id="agreement-institution" class="mt-3 ml-3 max-w-md border-l-2 border-navy-soft py-1 pl-5">
+            <x-form.input name="agreement_institution" label="¿Cuál?" :value="$visit->agreement_institution" maxlength="255" autocomplete="off" />
+        </div>
+
+        @error('agreement_with')
+            <p id="agreement_with-error" class="mt-1.5 text-sm font-bold text-danger">{{ $message }}</p>
+        @enderror
+    </fieldset>
+
+    @error('has_agreement')
+        <p id="has_agreement-error" class="mt-1.5 text-sm font-bold text-danger">{{ $message }}</p>
+    @enderror
+</fieldset>
+
+{{-- Fuera del convenio, para poder escribirla también cuando no hay. --}}
+<x-form.textarea name="additional_note" label="Observación adicional" :value="$visit->additional_note" hint="Opcional." rows="3" />
 
 <x-form.textarea name="purpose" label="Objetivo de la visita" :value="$visit->purpose" rows="4" required />
 

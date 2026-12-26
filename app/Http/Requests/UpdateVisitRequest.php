@@ -3,10 +3,27 @@
 namespace App\Http\Requests;
 
 /**
- * Datos de "Editar visita" (RF-05, RF-06, RF-08): los mismos que al registrarla, sin el
- * responsable, que no cambia al editar (solo el administrador lo reasigna, en el módulo 6). Si
- * llega un responsable, queda fuera de los datos validados y no se guarda.
+ * Datos de "Editar visita" (RF-05, RF-06, RF-08): los mismos que al registrarla y la versión con que se abrió
+ * el formulario. El responsable no cambia al editar: si llega uno, queda fuera de los datos validados y no se
+ * guarda.
  *
  * El permiso para editar ya lo revisó la ruta (VisitPolicy@update).
  */
-class UpdateVisitRequest extends VisitRequest {}
+class UpdateVisitRequest extends VisitRequest
+{
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public function rules(): array
+    {
+        return [
+            'version' => ['required', 'integer'],
+            ...parent::rules(),
+        ];
+    }
+
+    public function version(): int
+    {
+        return (int) $this->validated('version');
+    }
+}

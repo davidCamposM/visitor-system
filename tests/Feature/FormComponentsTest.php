@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\MessageBag;
 use Tests\TestCase;
 
 class FormComponentsTest extends TestCase
@@ -46,6 +47,25 @@ class FormComponentsTest extends TestCase
         $view = $this->blade('<x-form.input name="email" label="Correo electrónico" />');
 
         $view->assertDontSee('aria-invalid', false);
+    }
+
+    /**
+     * Los filtros de un listado traen sus propios errores: el campo muestra esos, y no los de la página.
+     */
+    public function test_input_can_receive_its_own_errors(): void
+    {
+        $this->withViewErrors(['desde' => 'Error de la página.', 'hasta' => 'Error de la página.']);
+        $errors = new MessageBag(['desde' => 'Escribe una fecha válida.']);
+
+        $wrong = $this->blade('<x-form.input name="desde" label="Desde" :errors="$own" />', ['own' => $errors]);
+        $wrong->assertSee('aria-invalid="true"', false)
+            ->assertSee('Escribe una fecha válida.')
+            ->assertDontSee('Error de la página.')
+            ->assertDontSee(' errors=', false);
+
+        $this->blade('<x-form.input name="hasta" label="Hasta" :errors="$own" />', ['own' => $errors])
+            ->assertDontSee('aria-invalid', false)
+            ->assertDontSee('Error de la página.');
     }
 
     /**

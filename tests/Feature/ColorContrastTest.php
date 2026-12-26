@@ -9,9 +9,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * RNF-03 (paso 8.3): contraste de los colores del sistema, calculado con la fórmula de WCAG 2.2
- * a partir de la paleta de resources/css/app.css. Así un cambio de color que dificulte la lectura
- * hace fallar las pruebas.
+ * RNF-03: contraste de los colores del sistema, calculado con la fórmula de WCAG 2.2 a partir de la paleta
+ * de resources/css/app.css. Así un cambio de color que dificulte la lectura hace fallar las pruebas.
  *
  * - Texto: al menos 4,5 a 1 con su fondo (WCAG 1.4.3).
  * - Borde de un campo: al menos 3 a 1 con lo que lo rodea, para ver dónde escribir (WCAG 1.4.11).

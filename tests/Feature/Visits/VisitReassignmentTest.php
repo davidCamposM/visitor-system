@@ -14,10 +14,9 @@ use Tests\Feature\Visits\Concerns\ReadsPages;
 use Tests\TestCase;
 
 /**
- * Reasignar el responsable de una visita (Fase 2, Administración; paso 6.2). Solo el
- * administrador. La visita pasa al entorno del nuevo responsable (y sale del anterior); quién la
- * registró no cambia. El nuevo responsable sigue la regla de siempre (VisitPolicy@assign): una
- * cuenta activa que no sea de administrador.
+ * Reasignar el responsable de una visita (Fase 2, Administración). Solo el administrador. La visita pasa al
+ * entorno del nuevo responsable (y sale del anterior); quién la registró no cambia. El nuevo responsable
+ * sigue la regla de siempre (VisitPolicy@assign): una cuenta activa que no sea de administrador.
  *
  * Quién puede abrir la reasignación y reasignar, rol por rol, está en PermissionMatrixTest.
  */

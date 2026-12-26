@@ -16,8 +16,8 @@ class ChangePasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // current_password: comprueba que coincide con la de quien inició sesión.
-            'current_password' => ['required', 'current_password'],
+            // Con "bail", solo un texto se compara con la contraseña guardada.
+            'current_password' => ['bail', 'required', 'string', 'current_password'],
             'password' => ['required', 'confirmed', 'different:current_password', Password::defaults()],
         ];
     }

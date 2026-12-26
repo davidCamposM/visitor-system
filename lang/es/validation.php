@@ -183,7 +183,18 @@ return [
             'unique' => 'Ya existe una cuenta con este correo electrónico.',
         ],
 
-        // Registrar visita (StoreVisitRequest).
+        // Editar visita (UpdateVisitRequest): un campo oculto, que solo falta si se altera el formulario.
+        'version' => [
+            'required' => 'No se pudo comprobar si la visita cambió. Vuelve a guardar para ver qué es distinto de lo guardado.',
+            'integer' => 'No se pudo comprobar si la visita cambió. Vuelve a guardar para ver qué es distinto de lo guardado.',
+        ],
+
+        // Registrar visita (StoreVisitRequest). La clave es un campo oculto, que solo falta si se altera el
+        // formulario.
+        'form_key' => [
+            'required' => 'No se pudo comprobar si la visita ya estaba registrada. Vuelve a enviar el formulario.',
+            'uuid' => 'No se pudo comprobar si la visita ya estaba registrada. Vuelve a enviar el formulario.',
+        ],
         'visitor_sex' => [
             'required' => 'Indica si la persona visitante es hombre o mujer.',
             'in' => 'Elige Hombre o Mujer.',
@@ -204,7 +215,6 @@ return [
             'max' => 'Marca como máximo dos tipos.',
         ],
         'postgraduate_program' => [
-            'required' => 'Elige el programa de Postgrado.',
             'in' => 'Elige un programa de la lista.',
         ],
         'visitor_position' => [
@@ -213,6 +223,17 @@ return [
         ],
         'visitor_position_other' => [
             'required' => 'Especifica el cargo de la persona visitante.',
+        ],
+        'has_agreement' => [
+            'required' => 'Indica si la visita está amparada por un proyecto de colaboración con la UdeC.',
+            'in' => 'Elige Sí o No.',
+        ],
+        'agreement_with' => [
+            'required' => 'Indica con qué institución es el convenio.',
+            'in' => 'Elige una de las dos opciones.',
+        ],
+        'agreement_institution' => [
+            'required' => 'Escribe con qué institución es el convenio.',
         ],
         'responsible_id' => [
             'required' => 'Elige a la persona responsable.',
@@ -261,6 +282,10 @@ return [
         'origin_institution' => 'institución de origen',
         'visitor_position' => 'cargo en la institución de origen',
         'visitor_position_other' => 'cargo',
+        'has_agreement' => 'convenio con la UdeC',
+        'agreement_with' => 'institución del convenio',
+        'agreement_institution' => 'institución del convenio',
+        'additional_note' => 'observación adicional',
         'purpose' => 'objetivo de la visita',
         'country' => 'país',
         'location' => 'lugar en la Facultad',

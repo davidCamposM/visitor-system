@@ -4,25 +4,25 @@ namespace Tests\Feature\Export;
 
 use App\Actions\ExportVisits;
 use App\Enums\Role;
-use App\Models\User;
 use App\Models\Visit;
 use Database\Seeders\VolumeSeeder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Feature\Export\Concerns\ReadsExcelFiles;
+use Tests\Support\FindsBusiestAccounts;
 use Tests\TestCase;
 
 /**
- * RNF-05 y RF-10: con el volumen acordado (20.000 visitas, unas cuatro veces lo esperado), el Excel
- * de "Mis visitas" de quien tiene más visitas se arma en menos de 2 segundos. "Visitas de docentes"
- * (unas 17.000 visitas, casi todo el volumen) tiene un límite propio de 8 segundos, aceptado el
- * 19-12-2026 (medido: 5,3 s; con el volumen esperado, ~1,3 s). Las visitas se leen por bloques de 500,
- * cada uno a partir de la última leída: la memoria no crece con el número de visitas.
+ * RNF-05 y RF-10: con el volumen acordado (20.000 visitas, unas cuatro veces lo esperado), el Excel de "Mis
+ * visitas" de quien tiene más visitas se arma en menos de 2 segundos. "Visitas de docentes" (unas 17.000
+ * visitas, casi todo el volumen) tiene un límite propio de 8 segundos. Las visitas se leen por bloques de
+ * 500, cada uno a partir de la última leída: la memoria no crece con el número de visitas.
  */
 class ExportPerformanceTest extends TestCase
 {
-    use RefreshDatabase;
+    use FindsBusiestAccounts, ReadsExcelFiles, RefreshDatabase;
 
     /**
      * Meta de RNF-05, en milisegundos.
@@ -30,7 +30,7 @@ class ExportPerformanceTest extends TestCase
     private const LIMIT_MS = 2000;
 
     /**
-     * Límite de "Visitas de docentes", en milisegundos (aceptado el 19-12-2026).
+     * Límite acordado para "Visitas de docentes", en milisegundos.
      */
     private const TEACHERS_LIMIT_MS = 8000;
 
@@ -55,18 +55,18 @@ class ExportPerformanceTest extends TestCase
             $this->assertGreaterThan(self::BLOCK * 2, $expected, 'El peor caso debe ocupar varios bloques.');
 
             $visitQueries = [];
-            $path = sys_get_temp_dir().'/prueba-volumen-'.bin2hex(random_bytes(6)).'.xlsx';
+            $start = hrtime(true);
+            $path = app(ExportVisits::class)->handle($visits);
+            $elapsed = (hrtime(true) - $start) / 1e6;
 
             try {
-                $start = hrtime(true);
-                $count = app(ExportVisits::class)->handle($visits, $path);
-                $elapsed = (hrtime(true) - $start) / 1e6;
+                $rows = substr_count($this->zipEntry($path, 'xl/worksheets/sheet1.xml'), '<row ');
             } finally {
-                @unlink($path);
+                unlink($path);
             }
 
-            $this->assertSame($expected, $count, $label);
-            $this->assertLessThan($limit, $elapsed, sprintf('%s: %d visitas en %.0f ms.', $label, $count, $elapsed));
+            $this->assertSame($expected + 1, $rows, "{$label}: las visitas y los encabezados.");
+            $this->assertLessThan($limit, $elapsed, sprintf('%s: %d visitas en %.0f ms.', $label, $expected, $elapsed));
             // Un bloque por cada 500 y uno final (con las que sobran, o vacío): ninguna se lee dos veces.
             $this->assertCount(intdiv($expected, self::BLOCK) + 1, $visitQueries, $label);
 
@@ -85,13 +85,7 @@ class ExportPerformanceTest extends TestCase
      */
     private function largestFiles(): array
     {
-        $busiest = fn (Role $role) => User::query()
-            ->where('email', 'like', 'volumen-%@example.com')
-            ->where('role', $role)
-            ->withCount('visits')
-            ->orderByDesc('visits_count')
-            ->first();
-        [$teacher, $authority] = [$busiest(Role::Teacher), $busiest(Role::Authority)];
+        [$teacher, $authority] = [$this->busiest(Role::Teacher), $this->busiest(Role::Authority)];
 
         return [
             'Mis visitas, docente' => [Visit::query()->ownedBy($teacher), Visit::query()->whereBelongsTo($teacher, 'responsible')->count(), self::LIMIT_MS],

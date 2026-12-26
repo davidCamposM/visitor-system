@@ -7,23 +7,17 @@ use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 /**
- * Quién puede administrar las cuentas de usuario (RF-02).
- *
- * Laravel la asocia sola al modelo User por su nombre (UserPolicy → User). Cada acción
- * sobre las cuentas tiene aquí su método.
+ * Quién puede administrar las cuentas (RF-02). Laravel la asocia sola al modelo User por su nombre.
  */
 class UserPolicy
 {
-    /**
-     * Ver las cuentas del sistema: solo el administrador.
-     */
     public function viewAny(User $user): bool
     {
         return $user->role === Role::Admin;
     }
 
     /**
-     * Crear cuentas: solo el administrador (no hay registro público).
+     * No hay registro público.
      */
     public function create(User $user): bool
     {
@@ -31,8 +25,7 @@ class UserPolicy
     }
 
     /**
-     * Editar nombre, correo y rol de una cuenta: solo el administrador. Que no cambie
-     * su propio rol lo controla la validación (UpdateUserRequest).
+     * A qué rol puede pasar la cuenta lo dice Role::changeableTo.
      */
     public function update(User $user, User $account): bool
     {
@@ -40,9 +33,8 @@ class UserPolicy
     }
 
     /**
-     * Desactivar una cuenta: solo el administrador, y nunca la suya. Se quedaría fuera
-     * del sistema y, si es el único administrador, nadie podría volver a administrarlo.
-     * El mensaje se muestra en la página 403.
+     * Desactivar una cuenta: solo el administrador, y nunca la suya, porque se quedaría fuera del
+     * sistema. El mensaje se muestra en la página 403.
      */
     public function deactivate(User $user, User $account): Response
     {
@@ -71,9 +63,6 @@ class UserPolicy
             : Response::allow();
     }
 
-    /**
-     * Volver a activar una cuenta: solo el administrador.
-     */
     public function activate(User $user, User $account): Response
     {
         return $user->role === Role::Admin ? Response::allow() : Response::deny();

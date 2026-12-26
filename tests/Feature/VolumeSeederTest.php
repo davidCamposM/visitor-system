@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Agreement;
 use App\Enums\Role;
 use App\Enums\VisitorPosition;
 use App\Models\User;
@@ -14,9 +15,9 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * RNF-05 (paso 5.3): el volumen de prueba con el que se mide el rendimiento. Aquí se revisa con
- * pocas visitas cómo es, que cargarlo de nuevo lo reemplaza y que quitarlo no toca nada más;
- * ListPerformanceTest lo carga completo (20.000 visitas) y mide los listados.
+ * RNF-05: el volumen de prueba con el que se mide el rendimiento. Aquí se revisa con pocas visitas cómo es,
+ * que cargarlo de nuevo lo reemplaza y que quitarlo no toca nada más; ListPerformanceTest lo carga completo
+ * (20.000 visitas) y mide los listados.
  */
 class VolumeSeederTest extends TestCase
 {
@@ -116,10 +117,18 @@ class VolumeSeederTest extends TestCase
         $this->assertTrue($visits->contains(fn (Visit $visit) => $visit->types->count() === 2));
         $this->assertTrue($visits->every(fn (Visit $visit) => $visit->types->contains('code', 'postgraduate') === ($visit->postgraduate_program !== null)));
 
-        // Cada persona visitante tiene un cargo de la lista (pedido el 17-12-2026), y hay de todos.
+        // Cada persona visitante tiene un cargo de la lista, y hay de todos.
         $this->assertTrue($visits->every(fn (Visit $visit) => $visit->visitor_position !== null));
         $this->assertCount(count(VisitorPosition::cases()), $visits->pluck('visitor_position')->unique());
         $this->assertTrue($visits->every(fn (Visit $visit) => ($visit->visitor_position === VisitorPosition::Other) === ($visit->visitor_position_other !== null)));
+
+        // Cada una dice si tiene convenio, y las hay de todos los casos.
+        $this->assertTrue($visits->every(fn (Visit $visit) => $visit->agreement !== null));
+        $this->assertCount(count(Agreement::cases()), $visits->pluck('agreement')->unique());
+        $this->assertTrue($visits->every(fn (Visit $visit) => ($visit->agreement === Agreement::Other) === ($visit->agreement_institution !== null)));
+
+        // Algunas tienen una observación.
+        $this->assertCount(2, $visits->countBy(fn (Visit $visit) => $visit->additional_note === null ? 'sin' : 'con'));
 
         // Responsables y creadores del volumen; algunas las registró una autoridad para un docente.
         $this->assertTrue($visits->every(fn (Visit $visit) => $accounts->contains($visit->responsible_id) && $accounts->contains($visit->created_by)));

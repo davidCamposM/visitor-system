@@ -3,12 +3,13 @@
 namespace Tests\Feature\Export;
 
 use App\Actions\ExportVisits;
+use App\Contracts\SpreadsheetWriter;
 use App\Models\User;
 use App\Models\Visit;
 use Dom\Element;
 use Dom\HTMLDocument;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -19,9 +20,9 @@ use Tests\Feature\Visits\Concerns\ReadsVisitLists;
 use Tests\TestCase;
 
 /**
- * RF-10 (paso 7.4): "Mis visitas" ofrece descargar sus visitas en Excel. Sin filtros, un botón
- * descarga todas. Con filtros de fechas activos hay dos opciones: solo las filtradas ("Aplicar
- * filtros activos" en el diseño) o todas ("Exportar todo el entorno propio").
+ * RF-10: "Mis visitas" ofrece descargar sus visitas en Excel. Sin filtros, un botón descarga todas. Con
+ * filtros de fechas activos hay dos opciones: solo las filtradas ("Aplicar filtros activos" en el diseño) o
+ * todas ("Exportar todo el entorno propio").
  *
  * El contenido del archivo se prueba en ExportVisitsTest; aquí, los botones, la descarga y su
  * archivo temporal.
@@ -204,6 +205,22 @@ class DownloadMyVisitsTest extends TestCase
     }
 
     /**
+     * El navegador sabe que es un Excel porque el sistema se lo dice, no porque el servidor lo adivine
+     * por el contenido, que depende de cada servidor.
+     */
+    public function test_the_file_type_is_declared_and_not_guessed(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'prueba-tipo-');
+        file_put_contents($path, 'texto');
+        $this->mock(SpreadsheetWriter::class, fn (MockInterface $mock) => $mock->shouldReceive('write')->once()->andReturn($path));
+
+        $response = $this->actingAs($this->ana)->get('/mis-visitas/excel')->assertOk()->assertHeader('Content-Type', self::XLSX);
+
+        // Se envía el archivo recibido, sin saber quién lo escribió ni cómo.
+        $this->assertSame('texto', $this->send($response));
+    }
+
+    /**
      * El archivo tiene datos personales: ni el navegador ni un servidor intermedio lo guardan.
      */
     public function test_the_file_is_not_kept_in_any_cache(): void
@@ -228,7 +245,7 @@ class DownloadMyVisitsTest extends TestCase
         $path = $response->baseResponse->getFile()->getPathname();
 
         $this->assertFileExists($path);
-        $this->assertStringStartsWith(sys_get_temp_dir().DIRECTORY_SEPARATOR, $path);
+        $this->assertSame(sys_get_temp_dir(), dirname($path));
 
         $this->send($response);
 
@@ -236,31 +253,18 @@ class DownloadMyVisitsTest extends TestCase
     }
 
     /**
-     * Si el archivo no se puede armar (por ejemplo, sin la extensión zip), el error se informa y el
-     * archivo temporal tampoco queda.
+     * Si el archivo no se puede armar (por ejemplo, si no queda espacio en el servidor), la falla queda en el registro
+     * y se ve la página de error, nunca un archivo a medias.
      */
-    public function test_the_temporary_file_is_deleted_if_the_file_cannot_be_made(): void
+    public function test_if_the_file_cannot_be_made_the_failure_is_reported(): void
     {
-        $used = null;
-        $this->mock(ExportVisits::class, function (MockInterface $mock) use (&$used) {
-            $mock->shouldReceive('handle')->once()->andReturnUsing(function (Builder $visits, string $path) use (&$used) {
-                $this->assertFileExists($path);
-                $used = $path;
+        $failure = new RuntimeException('No se pudo armar el archivo.');
+        $this->mock(SpreadsheetWriter::class, fn (MockInterface $mock) => $mock->shouldReceive('write')->once()->andThrow($failure));
+        Exceptions::fake();
 
-                throw new RuntimeException('No se pudo armar el archivo.');
-            });
-        });
-        $this->withoutExceptionHandling();
+        $this->actingAs($this->ana)->get('/mis-visitas/excel')->assertInternalServerError()->assertHeaderMissing('Content-Disposition');
 
-        try {
-            $this->actingAs($this->ana)->get('/mis-visitas/excel');
-            $this->fail('El error debía informarse.');
-        } catch (RuntimeException $error) {
-            $this->assertSame('No se pudo armar el archivo.', $error->getMessage());
-        }
-
-        $this->assertIsString($used);
-        $this->assertFileDoesNotExist($used);
+        Exceptions::assertReported(fn (RuntimeException $error) => $error === $failure);
     }
 
     /**

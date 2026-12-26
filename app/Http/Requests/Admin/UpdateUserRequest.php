@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Domain\AccountData;
 use App\Enums\Role;
 use App\Http\Requests\Concerns\NormalizesEmail;
 use App\Models\User;
@@ -51,6 +52,22 @@ class UpdateUserRequest extends FormRequest
     }
 
     /**
+     * El rol de un administrador no se envía: sigue siendo el que tiene.
+     */
+    public function accountData(): AccountData
+    {
+        /** @var User $account */
+        $account = $this->route('user');
+        $role = $this->validated('role');
+
+        return new AccountData(
+            name: $this->validated('name'),
+            email: $this->validated('email'),
+            role: $role === null ? $account->role : Role::from($role),
+        );
+    }
+
+    /**
      * Una cuenta de docente o autoridad no pasa a administrador. Un valor que no es un rol ya lo
      * rechaza Rule::enum.
      */
@@ -60,7 +77,7 @@ class UpdateUserRequest extends FormRequest
         $account = $this->route('user');
         $role = is_string($value) ? Role::tryFrom($value) : null;
 
-        if ($role !== null && ! in_array($role, $account->role->changeableTo(), true)) {
+        if ($role !== null && ! $account->role->canChangeTo($role)) {
             $fail('Una cuenta de docente o autoridad no puede pasar a ser de administrador: es otro perfil. Si la persona administrará el sistema, crea una cuenta de administrador aparte.');
         }
     }

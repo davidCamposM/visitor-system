@@ -1,6 +1,8 @@
 <?php
 
+use App\Domain\VisitBeingEdited;
 use App\Http\Middleware\AddSecurityHeaders;
+use App\Http\Middleware\EnsureReadableText;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\RedirectToHttps;
 use Illuminate\Auth\AuthenticationException;
@@ -12,20 +14,18 @@ use Illuminate\Http\Request;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
-        commands: __DIR__.'/../routes/console.php',
-        // Sin la página de estado de Laravel (/up): cargaba código de otro sitio y el servidor no
-        // tiene un monitoreo que la consulte (revisión de seguridad, paso 8.4).
+        // Sin la página de estado de Laravel (/up): carga código de otro sitio y nadie la consulta.
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // En todas las respuestas, también las de error: cabeceras de seguridad (RNF-01, paso 8.4).
+        // En todas las respuestas, también las de error.
         $middleware->append(AddSecurityHeaders::class);
 
-        // En el servidor (APP_URL con https): un pedido por http va a la misma página con https,
-        // antes de abrir la sesión (paso 9.2). Va después de las cabeceras para que la
-        // redirección también las lleve.
+        // Antes de abrir la sesión, y después de las cabeceras para que la redirección también las lleve.
         $middleware->append(RedirectToHttps::class);
 
-        // En todas las páginas: una cuenta desactivada pierde su sesión abierta.
+        // Después de que Laravel quita los espacios de los extremos, para que revise todo lo que queda.
+        $middleware->append(EnsureReadableText::class);
+
         $middleware->web(append: [
             EnsureUserIsActive::class,
         ]);
@@ -39,10 +39,17 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // La sesión venció (dos horas sin usar el sistema) y la persona envió un formulario: como
-        // a cualquiera sin sesión, Laravel la lleva a la entrada y, al volver a ingresar, a la
-        // página donde estaba. Aquí además se le dice por qué y que lo enviado no se guardó
-        // (paso 8.5). Abrir una página sin sesión lleva a la entrada sin mensaje.
+        // Otra persona está editando la visita: se vuelve al detalle, que dice quién y desde cuándo. Es parte
+        // del uso normal, así que no va al registro de errores.
+        $exceptions->dontReport(VisitBeingEdited::class);
+        $exceptions->render(fn (VisitBeingEdited $busy, Request $request) => redirect()
+            ->route('visits.show', $request->route('visit'))
+            ->with($request->isMethodSafe() ? [] : ['notDone' => "No se hizo el cambio. {$busy->getMessage()}"]));
+
+        // La sesión venció (dos horas sin usar el sistema) y la persona envió un formulario: como a
+        // cualquiera sin sesión, Laravel la lleva a la entrada y, al volver a ingresar, a la página donde
+        // estaba. Aquí además se le dice por qué y que lo enviado no se guardó. Abrir una página sin sesión
+        // lleva a la entrada sin mensaje.
         $exceptions->render(function (AuthenticationException $exception, Request $request) {
             if ($request->isMethodSafe() || $request->expectsJson()) {
                 return null;

@@ -25,6 +25,20 @@ trait ReadsPages
     }
 
     /**
+     * Lo mismo, sin las partes que la página trae ocultas.
+     */
+    private function visibleText(Element $element): string
+    {
+        $copy = $element->cloneNode(true);
+
+        foreach (iterator_to_array($copy->querySelectorAll('[hidden]'), false) as $hidden) {
+            $hidden->remove();
+        }
+
+        return $this->text($copy);
+    }
+
+    /**
      * El enlace del contenido de la página con ese texto.
      */
     private function link(HTMLDocument $page, string $text): Element

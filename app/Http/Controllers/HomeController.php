@@ -14,8 +14,7 @@ class HomeController extends Controller
 {
     public function __invoke(Request $request): RedirectResponse
     {
-        // El administrador nunca es responsable de una visita: no tiene "Mis visitas" y gestiona
-        // todas las visitas. Docentes y autoridades parten por las suyas.
+        // El administrador nunca es responsable de una visita: no tiene "Mis visitas".
         if ($request->user()->can('viewAll', Visit::class)) {
             return redirect()->route('admin.visits.index');
         }

@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Response;
 
 /**
- * "Seguir conectado" (paso 8.5): el aviso de sesión por vencer (<x-session-timeout>) la renueva sin
- * salir de la página.
+ * "Seguir conectado": el aviso de sesión por vencer (<x-session-timeout>) la renueva sin salir de la
+ * página.
  */
 class SessionController extends Controller
 {

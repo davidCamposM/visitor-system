@@ -56,8 +56,9 @@ class RegisterVisitFormTest extends TestCase
         $this->assertSame(
             [
                 'Nombre de la persona visitante', 'Sexo', 'Correo electrónico', 'Desde', 'Hasta', 'Tipo',
-                'Programa', 'Institución de origen', 'Cargo en la institución de origen', 'Especifica el cargo',
-                'Objetivo de la visita', 'País', 'Lugar en la Facultad', 'Responsable',
+                'Programa (opcional)', 'Institución de origen', 'Cargo en la institución de origen', 'Especifica el cargo',
+                '¿La visita está amparada por un proyecto de colaboración con la UdeC?', '¿Con qué institución es el convenio?',
+                '¿Cuál?', 'Observación adicional', 'Objetivo de la visita', 'País', 'Lugar en la Facultad', 'Responsable',
             ],
             array_map($this->text(...), iterator_to_array($form->querySelectorAll('main form label[for], main form legend'))),
         );
@@ -93,8 +94,7 @@ class RegisterVisitFormTest extends TestCase
     }
 
     /**
-     * Sexo de la persona visitante: Hombre o Mujer, una sola opción y ninguna marcada de
-     * antemano (pedido el 14-12-2026).
+     * Sexo de la persona visitante: Hombre o Mujer, una sola opción y ninguna marcada de antemano.
      */
     public function test_visitor_sex_is_a_single_choice_between_man_and_woman(): void
     {
@@ -107,8 +107,8 @@ class RegisterVisitFormTest extends TestCase
     }
 
     /**
-     * Cargo de la persona visitante en su institución de origen (pedido el 17-12-2026): una sola
-     * opción de la lista, en este orden, y ninguna marcada de antemano al registrar.
+     * Cargo de la persona visitante en su institución de origen: una sola opción de la lista, en este
+     * orden, y ninguna marcada de antemano al registrar.
      */
     public function test_visitor_position_is_a_single_choice_from_the_list(): void
     {
@@ -130,9 +130,8 @@ class RegisterVisitFormTest extends TestCase
     }
 
     /**
-     * Al elegir "Otro" se escribe el cargo (pedido el 18-12-2026), en un campo bajo las opciones.
-     * La opción "Otro" lo muestra; sin JavaScript queda siempre visible. No lleva "required": si
-     * no se eligió "Otro", el campo no se usa.
+     * Al elegir "Otro" se escribe el cargo, en un campo bajo las opciones. La opción "Otro" lo muestra; sin
+     * JavaScript queda siempre visible. No lleva "required": si no se eligió "Otro", el campo no se usa.
      */
     public function test_other_position_reveals_a_field_to_write_it(): void
     {
@@ -157,8 +156,59 @@ class RegisterVisitFormTest extends TestCase
     }
 
     /**
-     * RF-07 (cambiado el 14-12-2026): el estado no se pide; el formulario explica, junto a las
-     * fechas, que se calcula con ellas.
+     * Convenio con la UdeC: primero Sí o No, sin ninguna marcada de antemano, para que nadie deje un "No"
+     * sin querer. "Sí" muestra con qué institución es, y "Con otra institución", el campo para escribirla.
+     * Sin JavaScript todo queda visible. Lo que depende de otra respuesta no lleva "required".
+     */
+    public function test_the_agreement_is_asked_step_by_step(): void
+    {
+        $form = $this->formFor(User::factory()->teacher()->create());
+
+        $this->assertSame(['yes' => 'Sí', 'no' => 'No'], $this->choices($form, 'has_agreement'));
+        $this->assertSame('¿La visita está amparada por un proyecto de colaboración con la UdeC?', $this->legendOf($form, 'has_agreement'));
+        $this->assertCount(2, $form->querySelectorAll('input[type="radio"][name="has_agreement"][required]'));
+
+        $this->assertSame(['origin' => 'Con su institución de origen', 'other' => 'Con otra institución'], $this->choices($form, 'agreement_with'));
+        $this->assertSame('¿Con qué institución es el convenio?', $this->legendOf($form, 'agreement_with'));
+        $this->assertCount(2, $form->querySelectorAll('input[type="radio"][name="agreement_with"]:not([required])'));
+
+        $field = $this->control($form, 'agreement_institution');
+        $this->assertSame('text', $field->getAttribute('type'));
+        $this->assertSame('255', $field->getAttribute('maxlength'));
+        $this->assertFalse($field->hasAttribute('required'));
+
+        $this->assertNull($form->querySelector('input[name="has_agreement"][checked], input[name="agreement_with"][checked]'));
+
+        // Cada sección va dentro de la pregunta que la abre, y solo la abre su opción.
+        foreach ([['has_agreement', 'yes', 'agreement_with', 'agreement_with'], ['agreement_with', 'other', 'agreement-institution', 'agreement_institution']] as [$question, $option, $id, $inside]) {
+            $section = $form->getElementById($id);
+            $this->assertNotNull($section, $id);
+            $this->assertTrue($section->contains($this->control($form, $inside)));
+            $this->assertTrue($form->getElementById($question)->contains($section));
+            $this->assertFalse($section->hasAttribute('hidden'), 'Sin JavaScript debe verse.');
+
+            $openers = $form->querySelectorAll("input[name=\"{$question}\"][data-reveals]");
+            $this->assertCount(1, $openers);
+            $this->assertSame([$option, $id, $id], array_map($openers[0]->getAttribute(...), ['value', 'data-reveals', 'aria-controls']));
+        }
+    }
+
+    /**
+     * Observación adicional: después del convenio, pero no depende de él. Se ve siempre y es opcional.
+     */
+    public function test_the_additional_note_is_optional_and_does_not_depend_on_the_agreement(): void
+    {
+        $form = $this->formFor(User::factory()->teacher()->create());
+        $note = $this->control($form, 'additional_note');
+
+        $this->assertSame('textarea', strtolower($note->tagName));
+        $this->assertFalse($note->hasAttribute('required'));
+        $this->assertSame('Opcional.', $this->text($form->getElementById($note->getAttribute('aria-describedby'))));
+        $this->assertNull($note->closest('fieldset'), 'Dentro del convenio se ocultaría con él.');
+    }
+
+    /**
+     * RF-07: el estado no se pide; el formulario explica, junto a las fechas, que se calcula con ellas.
      */
     public function test_status_is_not_asked_because_it_follows_the_dates(): void
     {
@@ -215,7 +265,7 @@ class RegisterVisitFormTest extends TestCase
         $form = $this->formFor(User::factory()->teacher()->create());
 
         $this->assertSame(
-            ['undergraduate' => 'Pregrado', 'postgraduate' => 'Postgrado', 'seminar' => 'Seminario', 'other' => 'Otros'],
+            ['undergraduate' => 'Pregrado', 'postgraduate' => 'Postgrado', 'seminar' => 'Seminario'],
             $this->choices($form, 'types[]'),
         );
         $this->assertSame('checkbox', $form->querySelector('input[name="types[]"]')->getAttribute('type'));
@@ -224,21 +274,25 @@ class RegisterVisitFormTest extends TestCase
     }
 
     /**
-     * RF-08: al marcar Postgrado se elige Magíster, Doctorado o Ambos programas. La casilla
-     * Postgrado muestra la elección; sin JavaScript queda siempre visible.
+     * RF-08: al marcar Postgrado se puede elegir Magíster, Doctorado o Ambos programas. Es opcional, así
+     * que parte en "Sin especificar": un botón de opción no se puede desmarcar, y con esa opción se corrige
+     * un programa elegido por error. La casilla Postgrado muestra la elección; sin JavaScript queda siempre
+     * visible.
      */
     public function test_program_choice_is_revealed_by_postgraduate(): void
     {
         $form = $this->formFor(User::factory()->teacher()->create());
 
         $this->assertSame(
-            ['master' => 'Magíster', 'doctorate' => 'Doctorado', 'both' => 'Ambos programas'],
+            ['' => 'Sin especificar', 'master' => 'Magíster', 'doctorate' => 'Doctorado', 'both' => 'Ambos programas'],
             $this->choices($form, 'postgraduate_program'),
         );
+        $this->assertSame('', $form->querySelector('input[name="postgraduate_program"][checked]')?->getAttribute('value'));
+        $this->assertStringContainsString('salvo el programa de Postgrado y la observación adicional.', $this->text($form->querySelector('main')));
 
         $program = $form->querySelector('input[name="postgraduate_program"]')->closest('fieldset');
         $this->assertSame('postgraduate-program', $program->getAttribute('id'));
-        $this->assertSame('Programa', $this->legendOf($form, 'postgraduate_program'));
+        $this->assertSame('Programa (opcional)', $this->legendOf($form, 'postgraduate_program'));
         $this->assertFalse($program->hasAttribute('hidden'), 'Sin JavaScript la elección debe verse.');
 
         $postgraduate = $form->querySelector('input[name="types[]"][value="postgraduate"]');

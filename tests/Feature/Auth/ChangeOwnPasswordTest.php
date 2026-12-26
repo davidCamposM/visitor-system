@@ -87,9 +87,8 @@ class ChangeOwnPasswordTest extends TestCase
     }
 
     /**
-     * RNF-01 (revisión del paso 8.4): solo cambia la contraseña. Otros datos agregados a mano al
-     * enviar el formulario (rol, estado, nombre, correo) no cambian nada: nadie se da a sí mismo el
-     * rol de administrador.
+     * RNF-01: solo cambia la contraseña. Otros datos agregados a mano al enviar el formulario (rol, estado,
+     * nombre, correo) no cambian nada: nadie se da a sí mismo el rol de administrador.
      */
     public function test_only_the_password_changes_even_with_other_data_added_by_hand(): void
     {

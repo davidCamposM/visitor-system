@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ValidatesResponsible;
-use App\Models\User;
 use App\Models\Visit;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,14 +26,6 @@ class ReassignVisitRequest extends FormRequest
         return [
             'responsible_id' => ['required', $this->assignableResponsible(...), $this->differentResponsible(...)],
         ];
-    }
-
-    /**
-     * La nueva persona responsable, ya validada.
-     */
-    public function responsible(): User
-    {
-        return User::findOrFail($this->validated('responsible_id'));
     }
 
     /**

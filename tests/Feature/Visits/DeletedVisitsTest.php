@@ -13,9 +13,8 @@ use Tests\Feature\Visits\Concerns\ReadsVisitLists;
 use Tests\TestCase;
 
 /**
- * "Visitas eliminadas" y restaurar (Fase 2, Administración; paso 6.3). Solo el administrador ve
- * las visitas eliminadas y las restaura: la visita vuelve al entorno de su responsable, como
- * antes de eliminarla.
+ * "Visitas eliminadas" y restaurar (Fase 2, Administración). Solo el administrador ve las visitas
+ * eliminadas y las restaura: la visita vuelve al entorno de su responsable, como antes de eliminarla.
  *
  * Quién puede ver la pantalla y restaurar, rol por rol, está en PermissionMatrixTest.
  */
@@ -75,9 +74,10 @@ class DeletedVisitsTest extends TestCase
         $admin = User::factory()->admin()->create(['name' => 'Alba Administradora']);
         $dean = User::factory()->authority()->create(['name' => 'Diego Decano']);
         $ana = User::factory()->teacher()->create(['name' => 'Ana Muñoz']);
-        $rosa = $this->visitOf($ana, 'Rosa Contreras', 'Universidad Austral de Chile', '2026-12-16', '2026-12-18');
-        // Pedro empieza antes que Rosa, pero se eliminó después: el orden es por la eliminación.
+        // La de Pedro se registró y empieza antes que la de Rosa, pero se eliminó después: el orden es
+        // por la eliminación.
         $pedro = $this->visitOf($dean, 'Pedro Soto', 'Universidad de Chile', '2026-11-04', '2026-11-04');
+        $rosa = $this->visitOf($ana, 'Rosa Contreras', 'Universidad Austral de Chile', '2026-12-16', '2026-12-18');
         $this->visitOf($ana, 'Marta Díaz', 'Universidad de Talca', '2026-12-20', '2026-12-21');
         $this->deleteAs($dean, $rosa, '2026-12-10 09:00');
         $this->deleteAs($admin, $pedro, '2026-12-15 16:45');

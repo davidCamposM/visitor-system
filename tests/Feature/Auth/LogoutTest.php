@@ -34,6 +34,7 @@ class LogoutTest extends TestCase
             ->post('/logout');
 
         $this->assertFalse(session()->has('dato'));
+        $this->assertNotEmpty(session()->token());
         $this->assertNotSame('token-anterior', session()->token());
     }
 

@@ -53,6 +53,7 @@
                             @csrf
                             <button
                                 type="submit"
+                                data-sending="Cerrando…"
                                 class="rounded-md border border-navy-soft/50 px-3 py-1.5 text-sm font-bold whitespace-nowrap text-white hover:border-navy-soft hover:bg-navy-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                             >
                                 Cerrar sesión
@@ -100,7 +101,6 @@
             {{ $slot }}
         </main>
 
-        {{-- Aviso antes de que venza la sesión (paso 8.5). --}}
         @auth
             <x-session-timeout />
         @endauth

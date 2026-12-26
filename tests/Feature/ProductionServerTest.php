@@ -12,8 +12,8 @@ use Symfony\Component\HttpFoundation\Cookie;
 use Tests\TestCase;
 
 /**
- * RNF-01 (paso 9.2): el sistema en el servidor de la Facultad, en https://<sitio>/visitas.
- *  - El servidor no lleva de http a https por su cuenta (comprobado el 21-12-2026): lo hace el
+ * RNF-01: el sistema en el servidor de la Facultad, en https://<sitio>/visitas.
+ *  - El servidor no lleva de http a https por su cuenta: lo hace el
  *    sistema cuando su dirección (APP_URL) es https, antes de abrir una sesión.
  *  - La cookie de la sesión solo viaja por HTTPS y solo dentro de /visitas, sin depender de que el
  *    `.env` lo diga: se deduce de APP_URL.

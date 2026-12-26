@@ -8,9 +8,9 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * Paso 9.3: las piezas fijas del paquete para el servidor de la Facultad (deploy/stubs). Allí SFTP
- * solo escribe dentro de la carpeta pública, así que el sistema ocupa dos carpetas: www/visitas
- * (pública) y www/visitas-privado (bloqueada, con el código de cada versión, el .env y storage/).
+ * Las piezas fijas del paquete para el servidor de la Facultad (deploy/stubs). Allí SFTP solo escribe
+ * dentro de la carpeta pública, así que el sistema ocupa dos carpetas: www/visitas (pública) y
+ * www/visitas-privado (bloqueada, con el código de cada versión, el .env y storage/).
  */
 class DeployStubsTest extends TestCase
 {

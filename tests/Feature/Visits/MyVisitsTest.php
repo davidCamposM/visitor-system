@@ -36,8 +36,8 @@ class MyVisitsTest extends TestCase
     }
 
     /**
-     * El administrador nunca es responsable de una visita (decisión del 14-12-2026): no tiene
-     * entorno propio, así que esta pantalla no es para él.
+     * El administrador nunca es responsable de una visita: no tiene entorno propio, así que esta pantalla
+     * no es para él.
      */
     public function test_administrators_have_no_list_of_their_own(): void
     {
@@ -188,6 +188,23 @@ class MyVisitsTest extends TestCase
             ->assertDontSee('Showing')
             ->assertDontSee('results')
             ->assertDontSee('Pagination Navigation');
+    }
+
+    /**
+     * RNF-04: con muchas páginas, la navegación muestra solo las vecinas a la actual y los extremos, para
+     * que quepa en el teléfono.
+     */
+    public function test_with_many_pages_the_navigation_stays_short(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        Visit::factory()->count(20 * 12)->for($ana, 'responsible')->for($ana, 'creator')->create();
+
+        $items = $this->page($ana, page: 6)->querySelectorAll('main nav[aria-label="Paginación"] li');
+
+        $this->assertSame(
+            ['« Anterior', 'Página 1', 'Página 2', '…', 'Página 5', 'Página 6', 'Página 7', '…', 'Página 11', 'Página 12', 'Siguiente »'],
+            array_map(fn ($item) => $this->text($item), iterator_to_array($items, false)),
+        );
     }
 
     /**

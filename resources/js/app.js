@@ -1,42 +1,37 @@
+import './send-once';
+import './edit-turn';
+
 /*
  * Secciones que dependen de una opción: <input type="checkbox|radio" data-reveals="id-de-la-sección">.
  * La sección se muestra solo con la opción marcada. Mientras está oculta, sus campos quedan
  * desactivados, así que no se envían. Sin JavaScript la sección se ve siempre y el formulario
  * funciona.
  *
- * Usos: la elección de programa aparece al marcar Postgrado (RF-08) y el campo para escribir el
- * cargo, al elegir "Otro" (pedido el 18-12-2026).
+ * Usos: el programa aparece al marcar Postgrado (RF-08); el campo para escribir el cargo, al elegir
+ * "Otro"; y con qué institución es el convenio, al responder "Sí".
  */
-for (const toggle of document.querySelectorAll('input[data-reveals]')) {
-    const section = document.getElementById(toggle.dataset.reveals);
+const toggles = [...document.querySelectorAll('input[data-reveals]')]
+    .map((toggle) => ({ toggle, section: document.getElementById(toggle.dataset.reveals) }))
+    .filter(({ section }) => section);
 
-    if (!section) {
-        continue;
-    }
+// Todas, en el orden de la página: una sección puede tener otra dentro, y primero se decide la de afuera.
+// Una opción desactivada está en una sección oculta, así que la suya tampoco se muestra.
+const syncSections = () => {
+    for (const { toggle, section } of toggles) {
+        const isShown = toggle.checked && !toggle.disabled;
 
-    const sync = () => {
-        section.hidden = !toggle.checked;
+        section.hidden = !isShown;
 
-        for (const field of section.querySelectorAll('fieldset, input, select, textarea')) {
-            field.disabled = !toggle.checked;
+        for (const field of [section, ...section.querySelectorAll('fieldset, input, select, textarea')]) {
+            field.disabled = !isShown;
         }
-
-        if (section instanceof HTMLFieldSetElement) {
-            section.disabled = !toggle.checked;
-        }
-    };
-
-    // Un botón de opción no avisa cuando se desmarca: se escucha a todo su grupo.
-    const group = toggle.type === 'radio' && toggle.form
-        ? toggle.form.querySelectorAll(`input[type="radio"][name="${CSS.escape(toggle.name)}"]`)
-        : [toggle];
-
-    for (const option of group) {
-        option.addEventListener('change', sync);
     }
+};
 
-    sync();
-}
+// Un botón de opción no avisa cuando se desmarca: se escucha cualquier cambio de la página.
+document.addEventListener('change', syncSections);
+
+syncSections();
 
 /*
  * Estado de la visita según las fechas elegidas en el formulario (RF-07). Es la misma regla que
@@ -83,13 +78,13 @@ for (const preview of document.querySelectorAll('[data-visit-status]')) {
 }
 
 /*
- * Si el formulario volvió con errores, el foco va al resumen para que se lea primero; sus
- * enlaces llevan a cada campo.
+ * Si el formulario volvió con errores, o con lo que cambió otra persona, el foco va ahí para que se lea
+ * primero; los enlaces del resumen llevan a cada campo.
  */
-document.querySelector('[data-error-summary]')?.focus();
+document.querySelector('[data-focus-on-load], [data-error-summary]')?.focus();
 
 /*
- * Aviso antes de que venza la sesión (WCAG 2.2.1, paso 8.5; diálogo <x-session-timeout>). La
+ * Aviso antes de que venza la sesión (WCAG 2.2.1; diálogo <x-session-timeout>). La
  * sesión se cierra tras data-lifetime segundos sin pedir una página; data-warn-before segundos
  * antes se abre el aviso, cuyo "Seguir conectado" la renueva (POST a data-extend-url) sin salir de
  * la página. Si nadie responde, la sesión se cierra igual y el aviso pasa a decirlo.
@@ -191,6 +186,13 @@ if (sessionTimeout) {
             extend();
         }
     });
+
+    // Escribir al editar una visita también usa el sistema (edit-turn.js).
+    document.addEventListener('session:renewed', () => {
+        remember(Date.now());
+        check();
+    });
+    document.addEventListener('session:closed', showExpired);
 
     remember(Date.now());
     setInterval(check, 15_000);

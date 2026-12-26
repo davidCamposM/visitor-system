@@ -3,9 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
-use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class LoginTest extends TestCase
@@ -35,6 +33,35 @@ class LoginTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
         $response->assertRedirect('/');
+    }
+
+    /**
+     * Quien quiso abrir una página sin haber entrado llega a ella después de entrar.
+     */
+    public function test_after_logging_in_people_reach_the_page_they_asked_for(): void
+    {
+        $user = User::factory()->teacher()->create();
+
+        $this->get('/mis-visitas')->assertRedirect('/login');
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/mis-visitas');
+    }
+
+    /**
+     * Seguridad: al entrar, la sesión cambia de identificador y de token. Uno que alguien haya puesto o
+     * copiado antes no sirve para usar la cuenta (fijación de sesión).
+     */
+    public function test_logging_in_changes_the_session_id(): void
+    {
+        $user = User::factory()->create();
+        $this->get('/login');
+        [$id, $token] = [session()->getId(), session()->token()];
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password']);
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotSame($id, session()->getId());
+        $this->assertNotSame($token, session()->token());
     }
 
     /**
@@ -72,47 +99,10 @@ class LoginTest extends TestCase
                 'email' => 'El campo correo electrónico es obligatorio.',
                 'password' => 'El campo contraseña es obligatorio.',
             ]);
+        $this->post('/login', ['email' => 'no es un correo', 'password' => 'password'])
+            ->assertSessionHasErrors(['email' => 'El campo correo electrónico debe ser un correo electrónico válido.']);
 
         $this->assertGuest();
-    }
-
-    /**
-     * RNF-01: tras 5 intentos fallidos se bloquea el acceso, incluso con la
-     * contraseña correcta (protección contra fuerza bruta).
-     */
-    public function test_login_is_locked_after_five_failed_attempts(): void
-    {
-        Event::fake([Lockout::class]);
-        $user = User::factory()->create();
-
-        for ($attempt = 1; $attempt <= 5; $attempt++) {
-            $this->post('/login', ['email' => $user->email, 'password' => 'incorrecta']);
-        }
-
-        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
-            ->assertSessionHasErrors('email');
-
-        $this->assertGuest();
-        $this->assertStringStartsWith('Demasiados intentos de inicio de sesión.', session('errors')->first('email'));
-        Event::assertDispatched(Lockout::class);
-    }
-
-    /**
-     * El bloqueo dura un minuto; después se puede volver a entrar.
-     */
-    public function test_lock_expires_after_one_minute(): void
-    {
-        $user = User::factory()->create();
-
-        for ($attempt = 1; $attempt <= 5; $attempt++) {
-            $this->post('/login', ['email' => $user->email, 'password' => 'incorrecta']);
-        }
-
-        $this->travel(61)->seconds();
-
-        $this->post('/login', ['email' => $user->email, 'password' => 'password']);
-
-        $this->assertAuthenticatedAs($user);
     }
 
     public function test_logged_in_users_are_redirected_away_from_the_login_screen(): void

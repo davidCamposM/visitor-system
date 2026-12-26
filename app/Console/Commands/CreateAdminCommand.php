@@ -2,11 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\CreateAccount;
+use App\Console\AccountSql;
+use App\Domain\AccountData;
 use App\Enums\Role;
-use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
@@ -17,8 +18,8 @@ use function Laravel\Prompts\text;
  * Crea una cuenta de administrador pidiendo los datos por la terminal, para que
  * ninguna contraseña quede escrita en el código ni en el historial de comandos.
  *
- * Con --sql no crea la cuenta aquí: escribe el SQL para importarla en la base del
- * servidor de la Facultad, que no tiene consola (phpMyAdmin → Importar, paso 9.4).
+ * Con --sql no crea la cuenta aquí: escribe el SQL para importarla en la base del servidor de la Facultad,
+ * que no tiene consola (phpMyAdmin → Importar).
  */
 class CreateAdminCommand extends Command
 {
@@ -27,7 +28,7 @@ class CreateAdminCommand extends Command
 
     protected $description = 'Crea una cuenta de administrador (pide nombre, correo y contraseña)';
 
-    public function handle(): int
+    public function handle(CreateAccount $createAccount): int
     {
         $sqlFile = $this->option('sql');
 
@@ -53,51 +54,22 @@ class CreateAdminCommand extends Command
 
         $password = $this->askPassword();
 
-        $name = trim($name);
-        $email = Str::lower(trim($email));
+        $data = new AccountData(trim($name), Str::lower(trim($email)), Role::Admin);
 
         if ($sqlFile !== null) {
             File::ensureDirectoryExists(dirname($sqlFile));
-            File::put($sqlFile, $this->insertSql($name, $email, $password));
+            File::put($sqlFile, AccountSql::insert($data, $password));
 
             $this->components->info("SQL de la cuenta escrito en {$sqlFile}. Impórtalo una sola vez en phpMyAdmin y después borra el archivo.");
 
             return self::SUCCESS;
         }
 
-        $admin = User::create([
-            'name' => $name,
-            'email' => $email,
-            'password' => $password,
-            'role' => Role::Admin,
-            'is_active' => true,
-        ]);
+        $admin = $createAccount->handle($data, $password);
 
         $this->components->info("Administrador creado: {$admin->email}. Ya puede iniciar sesión.");
 
         return self::SUCCESS;
-    }
-
-    /**
-     * El INSERT de la cuenta, con la contraseña ya cifrada. El nombre y el correo van en
-     * hexadecimal: así ningún carácter (un apóstrofo, una tilde) cambia el sentido del SQL, sea
-     * cual sea la configuración del servidor. El comentario los muestra legibles.
-     */
-    private function insertSql(string $name, string $email, string $password): string
-    {
-        $text = fn (string $value) => "CONVERT(X'".bin2hex($value)."' USING utf8mb4)";
-        $now = now()->format('Y-m-d H:i:s');
-        $hash = Hash::make($password);
-
-        return implode("\n", [
-            "-- Cuenta de administrador del Sistema de Visitas: {$name} <{$email}>.",
-            '-- Generada el '.now()->format('d-m-Y H:i').'. La contraseña va cifrada: no se puede leer.',
-            '-- En phpMyAdmin: elegir la base del sistema -> Importar. Una sola vez; después, borrar',
-            '-- este archivo. Si ya existe una cuenta con este correo, se detiene sin cambiar nada.',
-            'INSERT INTO `users` (`name`, `email`, `role`, `is_active`, `password`, `created_at`, `updated_at`)',
-            "VALUES ({$text($name)}, {$text($email)}, '".Role::Admin->value."', 1, '{$hash}', '{$now}', '{$now}');",
-            '',
-        ]);
     }
 
     /**

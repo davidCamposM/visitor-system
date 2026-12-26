@@ -177,6 +177,11 @@ class VisitFiltersTest extends TestCase
         $this->assertSame(url($url), $filtered[0]->getAttribute('href'));
 
         $this->assertSame([], $clear($this->listPage($this->people[$who], $url)));
+
+        // Basta una de las dos fechas, también si no sirve.
+        foreach (['?desde=2026-12-01', '?hasta=2026-12-31', '?desde=ayer'] as $query) {
+            $this->assertCount(1, $clear($this->listPage($this->people[$who], $url.$query)), $query);
+        }
     }
 
     /**
@@ -213,18 +218,29 @@ class VisitFiltersTest extends TestCase
     }
 
     /**
-     * Una fecha que no es fecha (solo posible escribiendo la dirección a mano) tampoco filtra.
+     * Una fecha que no es fecha (solo posible escribiendo la dirección a mano) tampoco filtra, y el
+     * error es solo de Desde: Hasta, aunque sea anterior, está bien escrita.
      */
-    public function test_rf09_an_invalid_date_is_reported_and_not_applied(): void
+    #[DataProvider('invalidDates')]
+    public function test_rf09_an_invalid_date_is_reported_and_not_applied(string $from): void
     {
-        $page = $this->listPage($this->people['ana'], '/mis-visitas?desde=31-12-2026&hasta=2026-12-31');
+        $page = $this->listPage($this->people['ana'], "/mis-visitas?{$from}&hasta=2026-02-01");
 
         $this->assertSame('Escribe una fecha válida.', $this->text($page->getElementById('desde-error')));
         $this->assertNull($page->getElementById('hasta-error'), 'Con Desde mala, no se acusa a Hasta.');
         $this->assertCount(4, $this->rows($page));
+    }
 
-        $this->actingAs($this->people['ana'])->get('/mis-visitas?desde[]=x')
-            ->assertOk()
-            ->assertSeeText('Escribe una fecha válida.');
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function invalidDates(): array
+    {
+        return [
+            'día primero' => ['desde=31-12-2026'],
+            'día que no existe' => ['desde=2026-02-30'],
+            'texto' => ['desde=ayer'],
+            'una lista' => ['desde[]=x'],
+        ];
     }
 }

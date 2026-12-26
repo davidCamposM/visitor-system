@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Visits;
 
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
 use App\Models\User;
 use App\Models\Visit;
+use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -93,6 +95,8 @@ class VisitDetailTest extends TestCase
                 'postgraduate_program' => PostgraduateProgram::Doctorate,
                 'origin_institution' => 'Universidad Austral de Chile',
                 'visitor_position' => VisitorPosition::Postdoc,
+                'agreement' => Agreement::Origin,
+                'additional_note' => 'Viene con su equipo.',
                 'purpose' => "Dictar un seminario.\nReunirse con el grupo de investigación.",
                 'country' => 'Chile',
                 'location' => 'Auditorio',
@@ -110,6 +114,8 @@ class VisitDetailTest extends TestCase
             'Tipo' => 'Postgrado (Doctorado) Seminario',
             'Institución de origen' => 'Universidad Austral de Chile',
             'Cargo en la institución de origen' => 'Postdoctorante',
+            'Convenio con la UdeC' => 'Sí, con su institución de origen',
+            'Observación adicional' => 'Viene con su equipo.',
             'Objetivo de la visita' => 'Dictar un seminario. Reunirse con el grupo de investigación.',
             'País' => 'Chile',
             'Lugar en la Facultad' => 'Auditorio',
@@ -119,8 +125,8 @@ class VisitDetailTest extends TestCase
     }
 
     /**
-     * Las visitas registradas antes de pedir el cargo (17-12-2026) no tienen uno: la página
-     * dice "Sin informar".
+     * Las visitas registradas antes de que se pidiera el cargo no tienen uno: la página dice "Sin
+     * informar".
      */
     public function test_the_page_tells_when_the_position_was_not_given(): void
     {
@@ -131,7 +137,7 @@ class VisitDetailTest extends TestCase
     }
 
     /**
-     * Con "Otro", la página muestra el cargo que se escribió (pedido el 18-12-2026).
+     * Con "Otro", la página muestra el cargo que se escribió.
      */
     public function test_the_page_shows_the_written_position_for_other(): void
     {
@@ -142,6 +148,52 @@ class VisitDetailTest extends TestCase
         ]);
 
         $this->assertSame('Gerente de operaciones', $this->details($this->page($ana, $visit))['Cargo en la institución de origen']);
+    }
+
+    /**
+     * El convenio se lee en una frase, con la institución si es otra. Las visitas registradas antes de
+     * preguntarlo dicen "Sin informar", no "No".
+     */
+    public function test_the_page_tells_if_the_visit_has_an_agreement(): void
+    {
+        $ana = User::factory()->teacher()->create();
+
+        foreach ([
+            'No' => ['agreement' => Agreement::None],
+            'Sí, con CONAF' => ['agreement' => Agreement::Other, 'agreement_institution' => 'CONAF'],
+            'Sin informar' => ['agreement' => null],
+        ] as $shown => $answer) {
+            $visit = Visit::factory()->for($ana, 'responsible')->create($answer);
+
+            $this->assertSame($shown, $this->details($this->page($ana, $visit))['Convenio con la UdeC']);
+        }
+    }
+
+    /**
+     * El objetivo y la observación conservan los saltos de línea que se escribieron, y solo esos: ninguna
+     * línea en blanco de más.
+     */
+    public function test_long_texts_keep_their_line_breaks_and_no_others(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        $purpose = "Dictar un seminario.\nReunirse con el grupo de investigación.";
+        $visit = Visit::factory()->for($ana, 'responsible')->create(['purpose' => $purpose, 'additional_note' => "Uno.\n\nDos."]);
+
+        $this->assertSame(["Uno.\n\nDos.", $purpose], array_map(
+            fn (Element $text) => $text->textContent,
+            iterator_to_array($this->page($ana, $visit)->querySelectorAll('dd.whitespace-pre-line'), false),
+        ));
+    }
+
+    /**
+     * La observación es opcional: si no hay, la página no la nombra. "Sin informar" diría que falta algo.
+     */
+    public function test_the_page_does_not_mention_an_additional_note_that_was_not_written(): void
+    {
+        $ana = User::factory()->teacher()->create();
+        $visit = Visit::factory()->for($ana, 'responsible')->create(['additional_note' => null]);
+
+        $this->assertArrayNotHasKey('Observación adicional', $this->details($this->page($ana, $visit)));
     }
 
     /**

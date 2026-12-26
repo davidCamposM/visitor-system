@@ -91,7 +91,7 @@ class TeacherVisitsTest extends TestCase
     {
         $people = $this->world();
 
-        $people['beto']->update(['role' => Role::Authority]);
+        $people['beto']->forceFill(['role' => Role::Authority])->save();
 
         $this->assertNotContains('de Beto', $this->visitorNames($this->page($people['dean'])));
     }

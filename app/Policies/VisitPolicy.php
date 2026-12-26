@@ -18,15 +18,11 @@ class VisitPolicy
 {
     /**
      * Ver "Mis visitas", el entorno propio: las visitas en las que la cuenta es responsable. Solo
-     * lo tiene quien puede ser responsable (ver assign()): docentes y autoridades, nunca el
-     * administrador. Si se agrega un rol, `match` falla en vez de abrirle la pantalla por descuido.
+     * lo tiene quien puede ser responsable.
      */
     public function viewOwn(User $user): bool
     {
-        return match ($user->role) {
-            Role::Teacher, Role::Authority => true,
-            Role::Admin => false,
-        };
+        return $user->role->canHaveVisits();
     }
 
     /**
@@ -61,9 +57,8 @@ class VisitPolicy
     }
 
     /**
-     * Descargar en Excel "Visitas de docentes" (RF-10, cambio pedido el 19-12-2026): quienes ven ese
-     * listado, las autoridades. Qué visitas trae el archivo lo decide Visit::ofTeachersFor(), como
-     * en el listado.
+     * Descargar en Excel "Visitas de docentes" (RF-10): quienes ven ese listado. Qué visitas trae el
+     * archivo lo decide Visit::ofTeachersFor(), como en el listado.
      */
     public function exportTeachers(User $user): bool
     {
@@ -81,7 +76,7 @@ class VisitPolicy
     }
 
     /**
-     * Editar una visita: en la Fase 2, cada rol edita las mismas visitas que consulta (RF-06).
+     * Editar una visita: cada rol edita las mismas que consulta (RF-06).
      */
     public function update(User $user, Visit $visit): bool
     {
@@ -89,18 +84,28 @@ class VisitPolicy
     }
 
     /**
-     * Eliminar una visita: también las mismas que consulta (RF-06). La eliminación es recuperable;
-     * recuperarla es otra acción (restore, módulo 6).
+     * Eliminar una visita: también las mismas que consulta (RF-06). Repetirlo (un doble clic) no es un error
+     * para quien ya la eliminó; para los demás, una visita eliminada no existe (404).
      */
-    public function delete(User $user, Visit $visit): bool
+    public function delete(User $user, Visit $visit): Response|bool
     {
-        return $this->view($user, $visit);
+        if ($this->view($user, $visit)) {
+            return true;
+        }
+
+        // Se busca de nuevo: el primer clic pudo eliminarla después de que el segundo leyera $visit.
+        $deleted = Visit::onlyTrashed()->find($visit->id);
+
+        return match (true) {
+            $deleted === null => false,
+            $deleted->deleted_by === $user->id => true,
+            default => Response::denyAsNotFound(),
+        };
     }
 
     /**
-     * Reasignar el responsable de una visita: solo el administrador (Fase 2, Administración), que
-     * tiene todas las visitas en su entorno. Una visita eliminada no se encuentra (404) antes de
-     * llegar aquí. A quién se reasigna lo decide assign(), como al registrar.
+     * Reasignar el responsable de una visita: solo el administrador (Fase 2, Administración), que tiene
+     * todas las visitas en su entorno. A quién se reasigna lo decide assign(), como al registrar.
      */
     public function reassign(User $user, Visit $visit): bool
     {
@@ -138,22 +143,22 @@ class VisitPolicy
     }
 
     /**
-     * Elegir a $responsible como responsable de una visita. Solo cuentas activas, y nunca un
-     * administrador (decidido el 14-12-2026):
+     * Elegir a $responsible como responsable de una visita. Entre las cuentas que pueden recibir
+     * visitas (User::canReceiveVisits):
      *  - docente: solo a sí mismo;
      *  - autoridad: a sí misma o a un docente, no a la otra autoridad;
-     *  - administrador: a un docente o a una autoridad.
+     *  - administrador: a cualquiera.
      */
     public function assign(User $user, User $responsible): bool
     {
-        if (! $responsible->is_active) {
+        if (! $responsible->canReceiveVisits()) {
             return false;
         }
 
         return match ($user->role) {
             Role::Teacher => $responsible->is($user),
             Role::Authority => $responsible->is($user) || $responsible->role === Role::Teacher,
-            Role::Admin => $responsible->role !== Role::Admin,
+            Role::Admin => true,
         };
     }
 }

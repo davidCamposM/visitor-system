@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Visits;
 
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
 use App\Enums\VisitorPosition;
@@ -9,8 +10,8 @@ use App\Enums\VisitorSex;
 use App\Enums\VisitStatus;
 use App\Models\User;
 use App\Models\Visit;
-use App\Models\VisitType;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -45,24 +46,37 @@ class VisitModelTest extends TestCase
         $assigned = Visit::factory()->for($teacher, 'responsible')->for($authority, 'creator')->create();
         $own = Visit::factory()->for($authority, 'responsible')->for($authority, 'creator')->create();
 
-        $this->assertSame([$assigned->id], $teacher->visits()->pluck('id')->all());
-        $this->assertSame([$own->id], $authority->visits()->pluck('id')->all());
+        $this->assertSame([$assigned->id], Visit::query()->ownedBy($teacher)->pluck('id')->all());
+        $this->assertSame([$own->id], Visit::query()->ownedBy($authority)->pluck('id')->all());
     }
 
     /**
-     * Reasignación (Fase 2): la cuenta que registró la visita no cambia nunca, y la que la
-     * eliminó no se puede indicar desde los datos de un formulario.
+     * Una visita no se llena con datos sueltos: solo con los que ya cumplen las reglas (fillFrom) y con
+     * un responsable permitido (assignTo). Quién la registró o eliminó nunca viene de un formulario.
+     *
+     * @param  array<string, mixed>  $looseData
      */
-    public function test_creator_and_deleter_cannot_be_set_through_form_data(): void
+    #[DataProvider('looseData')]
+    public function test_a_visit_is_never_filled_with_loose_data(array $looseData): void
     {
         $visit = Visit::factory()->create();
-        $creatorId = $visit->created_by;
-        $other = User::factory()->create();
 
-        $visit->update(['created_by' => $other->id, 'deleted_by' => $other->id]);
+        $this->expectException(MassAssignmentException::class);
 
-        $this->assertSame($creatorId, $visit->fresh()->created_by);
-        $this->assertNull($visit->fresh()->deleted_by);
+        $visit->update($looseData);
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>}>
+     */
+    public static function looseData(): array
+    {
+        return [
+            'un dato del formulario' => [['ends_on' => '2020-01-01']],
+            'el responsable' => [['responsible_id' => 1]],
+            'quién la registró' => [['created_by' => 1]],
+            'quién la eliminó' => [['deleted_by' => 1]],
+        ];
     }
 
     /**
@@ -77,7 +91,6 @@ class VisitModelTest extends TestCase
 
         $this->assertEqualsCanonicalizing(['postgraduate', 'seminar'], $visit->types->pluck('code')->all());
         $this->assertSame(PostgraduateProgram::Both, $visit->fresh()->postgraduate_program);
-        $this->assertTrue(VisitType::where('code', 'seminar')->first()->visits->contains($visit));
     }
 
     /**
@@ -99,8 +112,8 @@ class VisitModelTest extends TestCase
     }
 
     /**
-     * RF-07 (cambiado el 14-12-2026): el estado no se guarda; se calcula con las fechas y el día
-     * de hoy, así que una visita avanza sola de Próxima a En curso y a Finalizada.
+     * RF-07: el estado no se guarda; se calcula con las fechas y el día de hoy, así que una visita avanza
+     * sola de Próxima a En curso y a Finalizada.
      */
     public function test_status_follows_the_calendar_without_editing_the_visit(): void
     {
@@ -139,7 +152,7 @@ class VisitModelTest extends TestCase
     #[DataProvider('periods')]
     public function test_dates_are_written_for_reading(string $startsOn, string $endsOn, string $expected): void
     {
-        $this->assertSame($expected, (new Visit(['starts_on' => $startsOn, 'ends_on' => $endsOn]))->period_label);
+        $this->assertSame($expected, (new Visit)->forceFill(['starts_on' => $startsOn, 'ends_on' => $endsOn])->period_label);
     }
 
     /**
@@ -157,17 +170,17 @@ class VisitModelTest extends TestCase
     }
 
     /**
-     * RF-08: los tipos en el orden del catálogo, con el programa junto a Postgrado.
+     * RF-08: los tipos en el orden del catálogo, con el programa junto a Postgrado si se eligió uno.
      */
     public function test_types_are_written_in_catalog_order_with_the_program(): void
     {
         $postgraduate = Visit::factory()
             ->ofTypes('seminar', 'postgraduate')
             ->create(['postgraduate_program' => PostgraduateProgram::Both]);
-        $other = Visit::factory()->ofTypes('other', 'undergraduate')->create();
+        $withoutProgram = Visit::factory()->ofTypes('postgraduate', 'undergraduate')->create(['postgraduate_program' => null]);
 
         $this->assertSame(['Postgrado (Ambos programas)', 'Seminario'], $postgraduate->type_labels);
-        $this->assertSame(['Pregrado', 'Otros'], $other->type_labels);
+        $this->assertSame(['Pregrado', 'Postgrado'], $withoutProgram->type_labels);
     }
 
     /**
@@ -183,8 +196,8 @@ class VisitModelTest extends TestCase
     }
 
     /**
-     * El cargo de la persona visitante se lee con su nombre (Empresario/a…); en la base queda su
-     * código. Las visitas registradas antes de pedirlo (17-12-2026) no tienen cargo.
+     * El cargo de la persona visitante se lee con su nombre (Empresario/a…); en la base queda su código.
+     * Las visitas registradas antes de que se pidiera no tienen cargo.
      */
     public function test_visitor_position_is_read_as_its_enum(): void
     {
@@ -209,6 +222,37 @@ class VisitModelTest extends TestCase
         $this->assertSame('Gerente', $label(['visitor_position' => VisitorPosition::Other, 'visitor_position_other' => 'Gerente']));
         $this->assertSame('Otro', $label(['visitor_position' => VisitorPosition::Other, 'visitor_position_other' => null]));
         $this->assertNull($label(['visitor_position' => null, 'visitor_position_other' => null]));
+    }
+
+    /**
+     * El convenio se lee con su nombre; en la base queda su código. Las visitas registradas antes de
+     * preguntarlo no tienen respuesta.
+     */
+    public function test_the_agreement_is_read_as_its_enum(): void
+    {
+        $visit = Visit::factory()->create(['agreement' => Agreement::Origin])->fresh();
+
+        $this->assertSame(Agreement::Origin, $visit->agreement);
+        $this->assertDatabaseHas('visits', ['id' => $visit->id, 'agreement' => 'origin']);
+        $this->assertNull(Visit::factory()->create(['agreement' => null])->fresh()->agreement);
+    }
+
+    /**
+     * Convenio para leer, y la institución con que es: la de origen o la que se escribió. Los usan el
+     * detalle y la exportación.
+     */
+    public function test_the_agreement_label_says_with_which_institution(): void
+    {
+        $read = function (?Agreement $agreement, ?string $institution = null) {
+            $visit = Visit::factory()->make(['origin_institution' => 'INFOR', 'agreement' => $agreement, 'agreement_institution' => $institution]);
+
+            return [$visit->agreement_label, $visit->agreement_partner];
+        };
+
+        $this->assertSame(['No', null], $read(Agreement::None));
+        $this->assertSame(['Sí, con su institución de origen', 'INFOR'], $read(Agreement::Origin));
+        $this->assertSame(['Sí, con CONAF', 'CONAF'], $read(Agreement::Other, 'CONAF'));
+        $this->assertSame([null, null], $read(null));
     }
 
     /**
@@ -245,6 +289,10 @@ class VisitModelTest extends TestCase
         $this->assertNull(Visit::factory()->create(['visitor_position' => VisitorPosition::Professor])->visitor_position_other);
         $this->assertNotNull(Visit::factory()->create(['visitor_position' => VisitorPosition::Other])->visitor_position_other);
         $this->assertNotNull(Visit::factory()->create(['visitor_position' => 'other'])->visitor_position_other);
+        // Lo mismo con el convenio: solo con otra institución trae una escrita.
+        $this->assertInstanceOf(Agreement::class, $visit->agreement);
+        $this->assertNull(Visit::factory()->create(['agreement' => Agreement::Origin])->agreement_institution);
+        $this->assertNotNull(Visit::factory()->create(['agreement' => 'other'])->agreement_institution);
         $this->assertCount(1, $visit->types);
         $this->assertNotSame('postgraduate', $visit->types->first()->code);
         $this->assertNull($visit->postgraduate_program);

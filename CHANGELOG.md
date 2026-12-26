@@ -35,7 +35,7 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
   Compara lo que llegó con el paquete y lo dice en palabras simples, sin mostrar ninguna clave:
   - cada archivo, con su huella: nombra los que faltan, los distintos, los que PHP no puede leer y
     los que sobran;
-  - el `.env` de producción;
+  - el `.env` de producción, incluido que los intentos de ingreso se cuenten en la base de datos;
   - la base de datos: tablas, migraciones y una cuenta de administrador activa;
   - lo que se necesita del servidor: escribir en `storage` y en la carpeta temporal, HTTPS,
     extensiones de PHP y que OPcache note los archivos nuevos.
@@ -44,13 +44,97 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
 - `deploy/file-list.sh`: anota la huella (SHA-256) de cada archivo del paquete. Lo usa
   `deploy/package.sh`, y la lista se sube junto con el código.
 
+- Una visita la edita una persona a la vez (RF-06). Al abrir "Editar" se toma el turno. Las demás personas
+  siguen viendo la visita, con el aviso "Ana Pérez está editando esta visita desde las 10:32", y no la
+  pueden editar, eliminar ni reasignar hasta que termine.
+  - El turno termina al guardar, al cancelar, al salir de la página o tras 10 minutos sin escribir.
+  - Si la visita cambió mientras el formulario estaba abierto, no se guarda encima: el formulario dice
+    quién la cambió y qué es distinto, y conserva lo escrito.
+  - Si al guardar falla la conexión, se cerró la sesión o la visita ya no está en los listados de la
+    persona, el formulario lo dice y conserva lo escrito.
+
+  Trae dos migraciones: la tabla `edit_turns` y, en `visits`, las columnas `version`, `edited_by` y
+  `edited_at`. No cambian las visitas ya registradas.
+- Una visita no se registra dos veces (RF-04).
+  - Al enviar un formulario, su botón dice "Guardando…" y no lo envía de nuevo. Vale para todos los
+    formularios del sistema.
+  - Un formulario registra a lo más una visita, aunque llegue dos veces (un doble clic, una conexión lenta).
+  - Si ya hay una visita idéntica, no se registra otra: se muestra la que ya está.
+  - Si solo se parece (mismo correo y fechas que se cruzan), pregunta antes, con "Ver la visita" y
+    "Registrar de todas formas". Solo compara con visitas que la persona puede ver.
+
+  Trae una migración: en `visits`, la columna `form_key`, sin repetidos por cuenta, y un índice para el
+  correo.
+- Cada visita dice si está amparada por un proyecto de colaboración con la UdeC (RF-05). El formulario pide
+  "Sí" o "No", sin ninguna marcada de antemano. Con "Sí" pregunta si el convenio es con la institución de
+  origen de la persona o con otra, y en ese caso, cuál.
+  - Si la respuesta cambia, lo que ya no corresponde no se guarda: nunca queda un "No" con una institución.
+  - Aparece en la ficha de la visita, y en el Excel (RF-10) en dos columnas: "Convenio con la UdeC" e
+    "Institución del convenio".
+  - Las visitas registradas antes dicen "Sin informar", y al editarlas hay que responder.
+
+  Trae una migración: en `visits`, las columnas `agreement` y `agreement_institution`.
+- Observación adicional (RF-05): un texto opcional, después de la pregunta del convenio, con o sin convenio.
+  Aparece en la ficha, si se escribió, y en el Excel (RF-10).
+
+  Trae una migración: en `visits`, la columna `additional_note`.
+
 #### Cambiado
+- El límite de 5 intentos de ingreso es por cuenta, vengan de donde vengan (RNF-01). Antes se contaba por
+  cuenta y dirección de internet a la vez, y se podía esquivar cambiando de dirección o enviando muchos
+  intentos en el mismo instante.
+  - Tras 5 intentos fallidos se espera 1 minuto; tras 15 en una hora, hasta que se complete la hora; tras 50 en
+    un día, hasta el día siguiente. Nunca es para siempre.
+  - La página avisa cuando quedan 2 intentos, y dice cuánto hay que esperar.
+  - El navegador donde una persona ya entró lleva su propia cuenta de intentos, durante 180 días: nadie la deja
+    fuera fallando a propósito en otro lugar. Usa una cookie cifrada, `known_browser`, que no sirve para entrar.
+  - Desde una misma dirección se aceptan 30 fallas en 10 minutos, sumando todas las cuentas. Los navegadores
+    conocidos siguen entrando.
+  - Una contraseña nueva puesta por la administración termina la espera.
+  - Cada espera queda anotada en el registro del sistema, sin el correo escrito ni la contraseña.
 - La cookie de la sesión y la de los formularios se ajustan solas a la dirección del sistema: con
   `https`, solo viajan cifradas, y con el sistema en una subcarpeta (`/visitas`), solo se envían a
   esa subcarpeta y no a los demás sitios del mismo dominio. El `.env` ya no necesita
   `SESSION_PATH` ni `SESSION_SECURE_COOKIE`, aunque si los dice, mandan ellos.
+- El programa de Postgrado (Magíster, Doctorado o Ambos programas) es opcional. La elección parte en
+  "Sin especificar", que también sirve para quitar un programa elegido por error. Sin programa, la
+  ficha, los listados y el Excel dicen solo "Postgrado".
+- El código se reorganizó por dentro, sin cambiar pantallas, direcciones, permisos ni tablas. Las reglas
+  de las visitas y de las cuentas se cuidan en un solo lugar, también si falla un formulario; cada
+  controlador, formulario y servicio hace una sola cosa, y el Excel se puede escribir con otra librería
+  sin tocar el resto. `tests/Unit/ArchitectureTest.php` vigila doce reglas para que siga así.
+- El Excel ya no necesita la extensión `zip` de PHP ni una librería: lo escribe el propio sistema
+  (`XlsxWriter` y `ZipFile`), con las mismas columnas, colores, anchos y filtros. Solo pide `zlib`. La página de
+  revisión del servidor lo comprueba y arma un Excel de prueba. OpenSpout queda para las pruebas.
+
+#### Eliminado
+- El tipo de visita "Otros": quedan Pregrado, Postgrado y Seminario. Trae una migración, que se detiene
+  sin cambiar nada si alguna visita usa ese tipo.
+- Lo que traía Laravel y el sistema no usa: el comando de ejemplo `inspire` y los avisos y textos para
+  recuperar la contraseña por correo.
+
+#### Corregido
+- En el servidor de la Facultad, que no tiene la extensión `zip`, "Descargar Excel" terminaba en "Algo falló
+  en el sistema".
+- En el Excel, las fechas de los días en que cambia la hora (por ejemplo, el 6 de septiembre de 2026) llevaban
+  una hora que no se veía, y los espacios de las puntas de un texto se perdían al abrirlo.
+- Siempre queda al menos un administrador activo. Si dos se desactivaban entre sí en el mismo momento,
+  el sistema podía quedar sin ninguno, y nadie habría podido volver a administrarlo.
+- Si dos personas editaban la misma visita, la última en guardar borraba sin aviso los cambios de la otra.
+- Un doble clic en "Registrar visita" creaba dos visitas iguales, y en "Sí, eliminar la visita" terminaba en
+  "No encontramos esta página", aunque la eliminaba bien.
+- Datos que el sistema no puede leer ya no terminan en "Algo falló en el sistema":
+  - Un texto pegado, por ejemplo desde un PDF, puede traer un carácter nulo, que no se ve. Impedía crear o
+    cambiar una contraseña, y en los datos de una visita quedaba guardado. Ahora se quita.
+  - Si se altera un formulario y llega una lista donde va un texto, el error sale junto al campo y se conserva
+    lo demás que se escribió.
+  - Un texto que no está en UTF-8, que ningún navegador envía, se rechaza con una página nueva (400): "No se
+    pudo leer lo que se envió".
 
 #### Seguridad
+- El Excel se arma en un archivo temporal que solo lee la cuenta del sistema, y que se borra siempre.
+  Antes, si el archivo no se podía armar (por ejemplo, sin la extensión `zip`), quedaba una
+  copia de los datos de las visitas, que otras cuentas del mismo servidor podían leer.
 - `league/commonmark` 2.11.1 corrige un aviso publicado el 22-12-2026: un texto en formato Markdown
   podía agotar la memoria. Es una librería que trae Laravel; el sistema no procesa Markdown, así que no
   estaba expuesto.

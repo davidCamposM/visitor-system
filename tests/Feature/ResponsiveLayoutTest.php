@@ -11,11 +11,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * RNF-04: el sistema se usa en el computador y en el teléfono (paso 8.2). La revisión en el
- * navegador, pantalla por pantalla y de 320 a 1280 px de ancho, encontró que algunos textos
- * largos (un correo, una palabra sin espacios) o tablas con varias columnas no cabían en un
- * teléfono angosto y hacían que la página se moviera de lado. Estas pruebas cuidan las
- * protecciones que lo evitan.
+ * RNF-04: el sistema se usa en el computador y en el teléfono. En uno angosto (320 px), un texto largo (un
+ * correo, una palabra sin espacios) o una tabla con varias columnas no caben y harían que la página se
+ * moviera de lado. Estas pruebas cuidan las protecciones que lo evitan.
  */
 class ResponsiveLayoutTest extends TestCase
 {

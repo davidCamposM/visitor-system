@@ -6,9 +6,11 @@ use DateTimeInterface;
 use Illuminate\Testing\TestResponse;
 use OpenSpout\Reader\XLSX\Reader;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use ZipArchive;
 
 /**
- * Ayudas para leer un archivo Excel de visitas: sus filas, y lo que una descarga envía al navegador.
+ * Ayudas para leer un archivo Excel de visitas: sus filas, sus partes y lo que una descarga envía al
+ * navegador.
  */
 trait ReadsExcelFiles
 {
@@ -36,6 +38,21 @@ trait ReadsExcelFiles
         $reader->close();
 
         return $rows;
+    }
+
+    /**
+     * Contenido de un archivo interno del .xlsx (que es un .zip de archivos XML).
+     */
+    private function zipEntry(string $path, string $entry): string
+    {
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($path));
+        $content = $zip->getFromName($entry);
+        $zip->close();
+
+        $this->assertIsString($content, "Falta {$entry} en el archivo.");
+
+        return $content;
     }
 
     /**

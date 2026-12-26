@@ -11,9 +11,9 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * Paso 9.4: la revisión del servidor (deploy/server-check.php). Se sube, se abre en el navegador y
- * se borra. Compara lo que llegó al servidor con el paquete, archivo por archivo, y la base de datos
- * con la esperada, sin mostrar ninguna clave. La lista de archivos la escribe deploy/file-list.sh.
+ * La revisión del servidor (deploy/server-check.php). Se sube, se abre en el navegador y se borra. Compara
+ * lo que llegó al servidor con el paquete, archivo por archivo, y la base de datos con la esperada, sin
+ * mostrar ninguna clave. La lista de archivos la escribe deploy/file-list.sh.
  */
 class ServerCheckTest extends TestCase
 {
@@ -42,7 +42,7 @@ class ServerCheckTest extends TestCase
 
         foreach ([
             'visitas/build', 'visitas-privado/storage/framework/views', 'visitas-privado/storage/logs',
-            self::VERSION_FOLDER.'/app', 'base-de-datos',
+            self::VERSION_FOLDER.'/app', 'base-de-datos', 'temporal',
         ] as $folder) {
             File::makeDirectory("{$this->dir}/{$folder}", recursive: true);
         }
@@ -53,7 +53,7 @@ class ServerCheckTest extends TestCase
         $this->write(self::VERSION_FOLDER.'/app/Ejemplo.php', '<?php // el código');
         $this->write(self::VERSION_FOLDER.'/composer.lock', File::get(base_path('composer.lock')));
         File::copyDirectory(database_path('migrations'), $this->path(self::VERSION_FOLDER.'/database/migrations'));
-        $this->expectTables(Schema::getTableListing(schemaQualified: false));
+        $this->expectTables($this->tables());
         $this->writeFileList();
 
         // Lo que no viene en el paquete: las dependencias (aquí, un enlace a las del proyecto), la
@@ -97,16 +97,18 @@ class ServerCheckTest extends TestCase
         $private = $migrations + 3;
         $this->assertStringContainsString("Código de la versión 9.9.9: {$private} de {$private} archivos iguales a los del paquete", $output);
         $this->assertStringContainsString('Carpeta pública: 2 de 2 archivos iguales a los del paquete', $output);
-        $tables = count(Schema::getTableListing(schemaQualified: false));
+        $tables = count($this->tables());
         $this->assertStringContainsString("Tablas: {$tables} de {$tables}", $output);
         $this->assertStringContainsString("Migraciones aplicadas: {$migrations} de {$migrations}", $output);
         $this->assertStringContainsString('Hay una cuenta de administrador activa', $output);
+        $this->assertStringContainsString('El Excel funciona: se armó uno de prueba', $output);
         $this->assertStringContainsString('BORRA este archivo del servidor (www/visitas/server-check.php)', $output);
 
-        // Ninguna clave, y ningún rastro de haber probado si se puede escribir.
+        // Ninguna clave, y ningún rastro de haber probado si se puede escribir ni del Excel.
         $this->assertStringNotContainsString(trim($this->env['DB_PASSWORD'], "'"), $output);
         $this->assertStringNotContainsString($this->env['APP_KEY'], $output);
         $this->assertSame([], File::allFiles($this->path('visitas-privado/storage'), hidden: true));
+        $this->assertSame([], File::allFiles($this->path('temporal'), hidden: true));
     }
 
     public function test_it_names_each_missing_changed_unreadable_or_extra_file(): void
@@ -183,11 +185,11 @@ class ServerCheckTest extends TestCase
 
     public function test_it_detects_an_incomplete_database(): void
     {
-        $this->expectTables([...Schema::getTableListing(schemaQualified: false), 'tabla_que_falta']);
+        $this->expectTables([...$this->tables(), 'tabla_que_falta']);
         $this->write(self::VERSION_FOLDER.'/database/migrations/2099_01_01_000000_migracion_que_falta.php', '<?php');
         $this->writeFileList();
         // Un administrador inactivo no sirve, y un docente activo no lo reemplaza.
-        $this->admin->update(['is_active' => false]);
+        $this->admin->forceFill(['is_active' => false])->save();
         User::factory()->teacher()->create();
 
         $output = $this->check();
@@ -223,7 +225,7 @@ class ServerCheckTest extends TestCase
 
     public function test_it_detects_an_unsafe_configuration(): void
     {
-        $this->env = [...$this->env, 'APP_ENV' => 'local', 'APP_DEBUG' => 'true', 'APP_KEY' => '', 'APP_URL' => 'http://facultad.example/visitas'];
+        $this->env = [...$this->env, 'APP_ENV' => 'local', 'APP_DEBUG' => 'true', 'APP_KEY' => '', 'APP_URL' => 'http://facultad.example/visitas', 'CACHE_STORE' => 'array'];
         $this->writeEnv();
 
         $output = $this->check();
@@ -232,6 +234,22 @@ class ServerCheckTest extends TestCase
         $this->assertStringContainsString('- APP_DEBUG debe ser false', $output);
         $this->assertStringContainsString('- falta la llave APP_KEY', $output);
         $this->assertStringContainsString('- APP_URL debe empezar con https:// y terminar en /visitas', $output);
+        $this->assertStringContainsString('- CACHE_STORE debe ser database', $output);
+    }
+
+    public function test_login_attempts_must_be_counted_in_the_database(): void
+    {
+        // En la memoria o en archivos, el límite de intentos por cuenta dejaría de funcionar sin avisar.
+        foreach (['array', 'null', 'file', ''] as $store) {
+            $this->env['CACHE_STORE'] = $store;
+            $this->writeEnv();
+            $this->assertStringContainsString('- CACHE_STORE debe ser database', $this->check(), "CACHE_STORE={$store}");
+        }
+
+        // Escrito en el .env o sin escribir: el sistema usa la base de datos si no se le dice otra cosa.
+        $this->env['CACHE_STORE'] = 'database';
+        $this->writeEnv();
+        $this->assertStringContainsString('RESULTADO: TODO CORRECTO', $this->check());
     }
 
     public function test_it_detects_what_the_server_does_not_allow(): void
@@ -240,7 +258,7 @@ class ServerCheckTest extends TestCase
         File::deleteDirectory($this->path('visitas-privado/storage/framework/views'));
         $this->write(self::VERSION_FOLDER.'/composer.lock', json_encode(['packages' => [
             ['name' => 'uno/uno', 'require' => ['php' => '^8.4', 'ext-json' => '*', 'ext-extension_que_falta' => '*']],
-        ]]));
+        ], 'platform' => ['php' => '^8.4', 'ext-otra_que_falta' => '*']]));
         $this->writeFileList(['visitas-privado/storage/framework/views']);
 
         $output = $this->check(https: false);
@@ -249,8 +267,19 @@ class ServerCheckTest extends TestCase
         $this->assertStringContainsString('- visitas-privado/storage/framework/views', $output);
         $this->assertStringNotContainsString("- visitas-privado/storage\n", $output);
         $this->assertStringContainsString('- extension_que_falta', $output);
+        $this->assertStringContainsString('- otra_que_falta', $output);
         $this->assertStringNotContainsString('- json', $output);
         $this->assertStringContainsString('PHP no ve el HTTPS', $output);
+    }
+
+    public function test_it_detects_a_server_where_the_excel_does_not_work(): void
+    {
+        $output = $this->check(php: ['-d', 'disable_functions=deflate_init']);
+
+        $this->assertStringContainsString('RESULTADO: HAY 1 PUNTO QUE CORREGIR', $output);
+        $this->assertMatchesRegularExpression('/FALLA  El Excel no funciona en este servidor.*\n +- .*deflate_init/', $output);
+        $this->assertStringNotContainsString($this->dir, $output);
+        $this->assertSame([], File::allFiles($this->path('temporal'), hidden: true));
     }
 
     private function path(string $name): string
@@ -271,6 +300,17 @@ class ServerCheckTest extends TestCase
             array_keys($this->env),
             $this->env,
         )));
+    }
+
+    /**
+     * Las tablas de la base de estas pruebas. Sin nombrarla, Laravel da las de todas las bases del
+     * computador, y otra corrida puede estar creando o borrando las suyas.
+     *
+     * @return list<string>
+     */
+    private function tables(): array
+    {
+        return Schema::getTableListing(Schema::getCurrentSchemaName(), schemaQualified: false);
     }
 
     /**
@@ -307,11 +347,11 @@ class ServerCheckTest extends TestCase
     /**
      * Abre la página como lo haría Apache, en un PHP aparte sin las variables de las pruebas.
      */
-    private function check(string $folder = 'visitas', bool $https = true): string
+    private function check(string $folder = 'visitas', bool $https = true, array $php = []): string
     {
         $server = $https ? "\$_SERVER['HTTPS'] = 'on'; " : '';
         $result = Process::path($this->path($folder))
-            ->command(['env', '-i', 'PATH='.getenv('PATH'), PHP_BINARY, '-r', $server."require 'server-check.php';"])
+            ->command(['env', '-i', 'PATH='.getenv('PATH'), 'TMPDIR='.$this->path('temporal'), PHP_BINARY, ...$php, '-r', $server."require 'server-check.php';"])
             ->run();
         $this->assertTrue($result->successful(), $result->errorOutput().$result->output());
         $this->assertSame('', $result->errorOutput());

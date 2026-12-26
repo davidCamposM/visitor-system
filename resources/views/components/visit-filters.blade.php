@@ -24,11 +24,11 @@
     {{-- Alineado arriba: un mensaje de error bajo un campo no mueve los demás. --}}
     <div class="mt-4 flex flex-wrap items-start gap-x-4 gap-y-4">
         <div class="w-full sm:w-48">
-            <x-form.input name="desde" label="Desde" type="date" :value="$filter->typed('desde')" described-by="filtros-nota" />
+            <x-form.input name="desde" label="Desde" type="date" :value="$filter->typed('desde')" :errors="$filter->errors()" described-by="filtros-nota" />
         </div>
 
         <div class="w-full sm:w-48">
-            <x-form.input name="hasta" label="Hasta" type="date" :value="$filter->typed('hasta')" described-by="filtros-nota" />
+            <x-form.input name="hasta" label="Hasta" type="date" :value="$filter->typed('hasta')" :errors="$filter->errors()" described-by="filtros-nota" />
         </div>
 
         {{-- sm:mt-7.5 = alto de la etiqueta (24 px) más su separación (6 px): el botón queda a la altura de los campos. --}}

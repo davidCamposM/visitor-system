@@ -16,9 +16,9 @@ use Tests\Feature\Visits\Concerns\ReadsVisitLists;
 use Tests\TestCase;
 
 /**
- * RF-10 (paso 7.5): quién descarga el Excel. Lo decide VisitPolicy@export (Fase 2, "Descargar
- * Excel"): docentes y autoridades, su entorno propio; el administrador no, en la versión 1. Tanto
- * la ruta como el botón le preguntan a ese permiso. Nunca se descargan visitas eliminadas.
+ * RF-10: quién descarga el Excel. Lo decide VisitPolicy@export (Fase 2, "Descargar Excel"): docentes y
+ * autoridades, su entorno propio; el administrador no, en la versión 1. Tanto la ruta como el botón le
+ * preguntan a ese permiso. Nunca se descargan visitas eliminadas.
  *
  * La regla por rol se prueba en tests/Unit/VisitPolicyTest.php; la matriz completa, en
  * PermissionMatrixTest.

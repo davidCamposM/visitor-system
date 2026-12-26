@@ -52,7 +52,7 @@ class VisibleToScopeTest extends TestCase
     {
         $people = $this->world();
 
-        $people['beto']->update(['role' => Role::Authority]);
+        $people['beto']->forceFill(['role' => Role::Authority])->save();
 
         $this->assertNotContains('de Beto', Visit::visibleTo($people['dean'])->pluck('visitor_name')->all());
         $this->assertContains('de Beto', Visit::visibleTo($people['beto'])->pluck('visitor_name')->all());

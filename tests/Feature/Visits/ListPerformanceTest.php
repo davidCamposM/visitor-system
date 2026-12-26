@@ -11,6 +11,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Visits\Concerns\ReadsVisitLists;
+use Tests\Support\FindsBusiestAccounts;
 use Tests\TestCase;
 
 /**
@@ -22,7 +23,7 @@ use Tests\TestCase;
  */
 class ListPerformanceTest extends TestCase
 {
-    use ReadsVisitLists, RefreshDatabase;
+    use FindsBusiestAccounts, ReadsVisitLists, RefreshDatabase;
 
     /**
      * Meta de RNF-05, en milisegundos.
@@ -40,15 +41,8 @@ class ListPerformanceTest extends TestCase
         $this->seed(VolumeSeeder::class);
         $this->assertSame(20_000, Visit::withTrashed()->count());
 
-        // Las cuentas con más visitas: el peor caso de cada listado.
-        $busiest = fn (Role $role) => User::query()
-            ->where('email', 'like', 'volumen-%@example.com')
-            ->where('role', $role)
-            ->withCount('visits')
-            ->orderByDesc('visits_count')
-            ->first();
-        $teacher = $busiest(Role::Teacher);
-        $authority = $busiest(Role::Authority);
+        $teacher = $this->busiest(Role::Teacher);
+        $authority = $this->busiest(Role::Authority);
         $admin = User::factory()->admin()->create();
 
         Visit::retrieved(function () {

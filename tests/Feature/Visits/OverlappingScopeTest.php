@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Visits;
 
+use App\Domain\DateRange;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
@@ -44,10 +45,10 @@ class OverlappingScopeTest extends TestCase
      */
     private function filtered(?string $from, ?string $to): array
     {
-        return Visit::overlapping(
+        return Visit::overlapping(new DateRange(
             $from === null ? null : CarbonImmutable::parse($from),
             $to === null ? null : CarbonImmutable::parse($to),
-        )->orderBy('starts_on')->pluck('visitor_name')->all();
+        ))->orderBy('starts_on')->pluck('visitor_name')->all();
     }
 
     /**
@@ -116,13 +117,13 @@ class OverlappingScopeTest extends TestCase
             ]);
         }
 
-        $december = [CarbonImmutable::parse('2026-12-01'), CarbonImmutable::parse('2026-12-31')];
+        $december = new DateRange(CarbonImmutable::parse('2026-12-01'), CarbonImmutable::parse('2026-12-31'));
 
-        $this->assertSame(['de Ana'], Visit::visibleTo($ana)->overlapping(...$december)->pluck('visitor_name')->all());
-        $this->assertSame(['de Ana'], Visit::overlapping(...$december)->visibleTo($ana)->pluck('visitor_name')->all());
+        $this->assertSame(['de Ana'], Visit::visibleTo($ana)->overlapping($december)->pluck('visitor_name')->all());
+        $this->assertSame(['de Ana'], Visit::overlapping($december)->visibleTo($ana)->pluck('visitor_name')->all());
         $this->assertEqualsCanonicalizing(
             ['de Ana', 'de Beto', 'del Decano'],
-            Visit::overlapping(...$december)->visibleTo($dean)->pluck('visitor_name')->all(),
+            Visit::overlapping($december)->visibleTo($dean)->pluck('visitor_name')->all(),
         );
     }
 

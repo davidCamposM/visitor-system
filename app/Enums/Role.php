@@ -3,9 +3,7 @@
 namespace App\Enums;
 
 /**
- * Rol de una cuenta: define qué visitas ve cada usuario y qué puede hacer con ellas.
- *
- * El valor se guarda en la columna `users.role`; la etiqueta es lo que ve el usuario.
+ * Rol de una cuenta: define qué visitas ve cada persona y qué puede hacer con ellas (RF-03).
  */
 enum Role: string
 {
@@ -13,9 +11,6 @@ enum Role: string
     case Authority = 'authority';
     case Teacher = 'teacher';
 
-    /**
-     * Nombre del rol para mostrar en la interfaz.
-     */
     public function label(): string
     {
         return match ($this) {
@@ -38,10 +33,21 @@ enum Role: string
     }
 
     /**
-     * Roles a los que puede pasar una cuenta con este rol al editarla (decidido el 21-12-2026).
-     * Docente y autoridad se intercambian (una autoridad deja el cargo y vuelve a ser docente). El
-     * administrador es otro perfil: ninguna cuenta pasa a él ni sale de él. Si una persona necesita
-     * ambos perfiles, tiene dos cuentas. Así una visita nunca queda a cargo de un administrador.
+     * El administrador nunca tiene visitas a su cargo: gestiona las de los demás.
+     */
+    public function canHaveVisits(): bool
+    {
+        return match ($this) {
+            self::Teacher, self::Authority => true,
+            self::Admin => false,
+        };
+    }
+
+    /**
+     * Roles a los que puede pasar una cuenta al editarla. Docente y autoridad se intercambian (una
+     * autoridad deja el cargo y vuelve a ser docente). El administrador es otro perfil: ninguna cuenta pasa
+     * a él ni sale de él, así una visita nunca queda a su cargo. Si una persona necesita ambos perfiles,
+     * tiene dos cuentas.
      *
      * @return list<self>
      */
@@ -51,5 +57,13 @@ enum Role: string
             self::Teacher, self::Authority => [self::Teacher, self::Authority],
             self::Admin => [],
         };
+    }
+
+    /**
+     * Si una cuenta con este rol puede quedar con $role: el que ya tiene, u otro de su perfil.
+     */
+    public function canChangeTo(self $role): bool
+    {
+        return $role === $this || in_array($role, $this->changeableTo(), true);
     }
 }

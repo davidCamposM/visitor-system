@@ -5,13 +5,12 @@
 /*
  * Paleta del sistema. El azul marino es el del fondo del logo oficial de la Facultad
  * y el color institucional del sistema (encabezado, botones, enlaces); el logo es
- * blanco sobre transparente y toma este mismo azul como fondo. El azul oscuro
- * (al pasar el puntero) guarda la proporción de antes con el azul. El verde, color
+ * blanco sobre transparente y toma este mismo azul como fondo. El verde, color
  * forestal de la Facultad, se usa solo como acento: la línea bajo el encabezado y
  * los avisos de confirmación.
  * El gris de las líneas (line) separa filas y tarjetas; el borde de los campos (field)
  * es más oscuro, al menos 3 a 1 con el blanco y con el fondo, para que se vea dónde
- * escribir (WCAG 1.4.11; paso 8.3). ColorContrastTest calcula el contraste de la paleta.
+ * escribir (WCAG 1.4.11). ColorContrastTest calcula el contraste de la paleta.
  * Se usan como clases de Tailwind: bg-navy, text-ink, border-leaf, etc.
  */
 @theme {
@@ -27,4 +26,20 @@
     --color-line: #d4dbe6;
     --color-field: #7d889c;
     --color-danger: #b3261e;
+}
+
+/*
+ * Un botón que ya envió su formulario ("Guardando…", send-once.js).
+ */
+button[aria-disabled='true'] {
+    cursor: progress;
+    opacity: 0.7;
+}
+
+/*
+ * El aviso del turno de edición queda fijo abajo mientras se escribe: un campo que recibe el foco se
+ * detiene más arriba, para que no lo tape (WCAG 2.4.11).
+ */
+form:has([data-turn-notice]:not([hidden])) :is(input, textarea, a, button) {
+    scroll-margin-bottom: 14rem;
 }

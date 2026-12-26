@@ -3,6 +3,9 @@
 namespace Tests\Feature\Export;
 
 use App\Actions\ExportVisits;
+use App\Contracts\SpreadsheetWriter;
+use App\Domain\DateRange;
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\VisitorPosition;
 use App\Enums\VisitorSex;
@@ -10,21 +13,22 @@ use App\Models\User;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Export\Concerns\ReadsExcelFiles;
 use Tests\Feature\Visits\Concerns\BuildsVisitWorld;
 use Tests\Feature\Visits\Concerns\ReadsVisitLists;
 use Tests\TestCase;
-use ZipArchive;
 
 /**
  * RF-10: el archivo Excel de "Mis visitas" (acción ExportVisits). Tiene exactamente las visitas
- * del listado, en su orden, con o sin los filtros de fechas (RF-09), y todos sus datos. La
- * descarga desde "Mis visitas" se prueba en DownloadMyVisitsTest, y quién descarga, en
- * ExportPermissionTest.
+ * del listado, en su orden, con o sin los filtros de fechas (RF-09), y todos sus datos. Cómo se
+ * escribe el archivo se prueba en SpreadsheetWriterTest; la descarga desde "Mis visitas", en
+ * DownloadMyVisitsTest, y quién descarga, en ExportPermissionTest.
  */
 class ExportVisitsTest extends TestCase
 {
@@ -35,7 +39,8 @@ class ExportVisitsTest extends TestCase
      */
     private const HEADER = [
         'Persona visitante', 'Sexo', 'Correo electrónico', 'Desde', 'Hasta', 'Estado', 'Tipo',
-        'Institución de origen', 'Cargo en la institución de origen', 'Objetivo de la visita', 'País',
+        'Institución de origen', 'Cargo en la institución de origen', 'Convenio con la UdeC',
+        'Institución del convenio', 'Observación adicional', 'Objetivo de la visita', 'País',
         'Lugar en la Facultad', 'Responsable', 'Registrada por', 'Fecha de registro',
     ];
 
@@ -72,41 +77,37 @@ class ExportVisitsTest extends TestCase
                 'postgraduate_program' => PostgraduateProgram::Doctorate,
                 'origin_institution' => 'Universidad Austral de Chile',
                 'visitor_position' => VisitorPosition::Postdoc,
+                'agreement' => Agreement::Other,
+                'agreement_institution' => 'CONAF',
+                'additional_note' => 'Viene con su equipo.',
                 'purpose' => "Dictar un seminario.\nReunirse con el grupo de investigación.",
                 'country' => 'Chile',
                 'location' => 'Auditorio',
             ]);
 
-        [$rows, $count] = $this->export($ana);
+        $rows = $this->export($ana);
 
-        $this->assertSame(1, $count);
         $this->assertSame([self::HEADER, [
             'Rosa Contreras', 'Mujer', 'rosa@example.com', '2026-12-16', '2026-12-18', 'En curso',
-            'Postgrado (Doctorado), Seminario', 'Universidad Austral de Chile', 'Postdoctorante',
+            'Postgrado (Doctorado), Seminario', 'Universidad Austral de Chile', 'Postdoctorante', 'Sí', 'CONAF', 'Viene con su equipo.',
             "Dictar un seminario.\nReunirse con el grupo de investigación.", 'Chile', 'Auditorio',
             'Ana Muñoz', 'Diego Soto', '2026-12-17',
         ]], $rows);
     }
 
     /**
-     * Las fechas son fechas de Excel (se pueden ordenar y filtrar), mostradas como día-mes-año.
+     * La fecha de registro va sin su hora: con ella, filtrar por un día en Excel no la encontraría.
      */
-    public function test_dates_are_real_dates_shown_as_day_month_year(): void
+    public function test_the_registration_date_has_no_time(): void
     {
         $this->travelTo(Carbon::parse('2026-12-17 16:45', 'America/Santiago'));
         $ana = User::factory()->teacher()->create();
-        Visit::factory()->for($ana, 'responsible')->create(['starts_on' => '2026-03-05', 'ends_on' => '2026-03-09']);
+        Visit::factory()->for($ana, 'responsible')->create();
 
-        $path = $this->exportFile($ana);
-        $cells = $this->firstSheetRows($path, keepDates: true)[1];
+        $registered = $this->firstSheetRows($this->exportFile($ana), keepDates: true)[1][17];
 
-        foreach ([3 => '2026-03-05', 4 => '2026-03-09', 14 => '2026-12-17'] as $column => $day) {
-            $this->assertInstanceOf(DateTimeInterface::class, $cells[$column]);
-            // Solo el día: la hora no se guarda, para que filtrar por fecha en Excel funcione.
-            $this->assertSame("{$day} 00:00", $cells[$column]->format('Y-m-d H:i'));
-        }
-
-        $this->assertStringContainsString('formatCode="dd-mm-yyyy"', $this->zipEntry($path, 'xl/styles.xml'));
+        $this->assertInstanceOf(DateTimeInterface::class, $registered);
+        $this->assertSame('2026-12-17 00:00', $registered->format('Y-m-d H:i'));
     }
 
     /**
@@ -133,11 +134,10 @@ class ExportVisitsTest extends TestCase
             ...$this->visitorNames($this->listPage($owner, '/mis-visitas?page=1')),
             ...$this->visitorNames($this->listPage($owner, '/mis-visitas?page=2')),
         ];
-        [$rows, $count] = $this->export($owner);
+        $rows = $this->export($owner);
 
         $this->assertCount(24, $list, 'Las 22 visitas nuevas y las 2 del mundo.');
         $this->assertSame($list, $this->names($rows));
-        $this->assertSame(24, $count);
         $this->assertNotContains('de Ana, eliminada', $this->names($rows));
         $this->assertNotContains('de Beto', $this->names($rows));
     }
@@ -155,9 +155,8 @@ class ExportVisitsTest extends TestCase
         Visit::factory()->count(260)->for($ana, 'responsible')->create(['starts_on' => '2026-11-10', 'ends_on' => '2026-11-12']);
         Visit::query()->update(['visitor_name' => DB::raw("concat('Visita ', id)")]);
 
-        [$rows, $count] = $this->export($ana);
+        $rows = $this->export($ana);
 
-        $this->assertSame(520, $count);
         $this->assertSame(Visit::query()->ownedBy($ana)->listOrder()->pluck('visitor_name')->all(), $this->names($rows));
     }
 
@@ -192,11 +191,10 @@ class ExportVisitsTest extends TestCase
         }
 
         $query = http_build_query(array_filter(['desde' => $from, 'hasta' => $to]));
-        [$rows, $count] = $this->export($ana, $from, $to);
+        $rows = $this->export($ana, $from, $to);
 
         $this->assertSame($expected, $this->names($rows));
         $this->assertSame($this->visitorNames($this->listPage($ana, "/mis-visitas?{$query}")), $this->names($rows));
-        $this->assertSame(count($expected), $count);
     }
 
     /**
@@ -217,123 +215,119 @@ class ExportVisitsTest extends TestCase
      */
     public function test_without_visits_the_file_has_only_the_header(): void
     {
-        [$rows, $count] = $this->export(User::factory()->teacher()->create());
+        $rows = $this->export(User::factory()->teacher()->create());
 
         $this->assertSame([self::HEADER], $rows);
-        $this->assertSame(0, $count);
     }
 
     /**
      * Cargo: el escrito con "Otro", o "Sin informar" en las visitas registradas antes de pedirlo.
-     * Un tipo sin programa se escribe solo.
+     * Un tipo sin programa, también Postgrado, se escribe solo.
      */
     public function test_the_position_is_written_or_not_given(): void
     {
         $ana = User::factory()->teacher()->create();
-        Visit::factory()->for($ana, 'responsible')->ofTypes('other')->create([
+        Visit::factory()->for($ana, 'responsible')->ofTypes('postgraduate')->create([
             'starts_on' => '2026-12-02',
+            'postgraduate_program' => null,
             'visitor_position' => VisitorPosition::Other,
             'visitor_position_other' => 'Gerente de operaciones',
         ]);
         Visit::factory()->for($ana, 'responsible')->ofTypes('undergraduate')->create(['starts_on' => '2026-12-01', 'visitor_position' => null]);
 
-        [$rows] = $this->export($ana);
+        $rows = $this->export($ana);
 
         $this->assertSame(['Gerente de operaciones', 'Sin informar'], array_column(array_slice($rows, 1), 8));
-        $this->assertSame(['Otros', 'Pregrado'], array_column(array_slice($rows, 1), 6));
+        $this->assertSame(['Postgrado', 'Pregrado'], array_column(array_slice($rows, 1), 6));
     }
 
     /**
-     * Seguridad: un texto que empieza como una fórmula (=, +, -, @) se guarda como texto. Si no,
-     * Excel lo calcularía al abrir el archivo y podría, por ejemplo, abrir un enlace.
+     * Convenio: Sí o No en una columna, para filtrar y contar, y la institución en otra, también cuando es
+     * la de origen. Las visitas registradas antes de preguntarlo dicen "Sin informar", no "No".
      */
-    public function test_text_that_looks_like_a_formula_stays_text(): void
+    public function test_the_agreement_and_its_institution_have_their_own_columns(): void
     {
         $ana = User::factory()->teacher()->create();
-        $formula = '=HYPERLINK("https://example.com","Ver")';
-        Visit::factory()->for($ana, 'responsible')->create([
-            'visitor_name' => $formula,
-            'origin_institution' => '@SUM(1+1)',
-            'purpose' => '+56 9 1234 5678',
-            'location' => '-1',
-        ]);
 
-        $path = $this->exportFile($ana);
-        $row = $this->firstSheetRows($path)[1];
+        foreach ([
+            ['starts_on' => '2026-12-04', 'agreement' => Agreement::None],
+            ['starts_on' => '2026-12-03', 'agreement' => Agreement::Origin],
+            ['starts_on' => '2026-12-02', 'agreement' => Agreement::Other, 'agreement_institution' => 'CONAF'],
+            ['starts_on' => '2026-12-01', 'agreement' => null],
+        ] as $visit) {
+            Visit::factory()->for($ana, 'responsible')->create(['origin_institution' => 'INFOR', ...$visit]);
+        }
 
-        $this->assertSame([$formula, '@SUM(1+1)', '+56 9 1234 5678', '-1'], [$row[0], $row[7], $row[9], $row[11]]);
-        $this->assertStringNotContainsString('<f>', $this->zipEntry($path, 'xl/worksheets/sheet1.xml'));
+        $rows = array_slice($this->export($ana), 1);
+
+        $this->assertSame(['No', 'Sí', 'Sí', 'Sin informar'], array_column($rows, 9));
+        $this->assertSame(['', 'INFOR', 'CONAF', ''], array_column($rows, 10));
+        // Sin observación, la celda queda vacía.
+        $this->assertSame(['', '', '', ''], array_column($rows, 11));
     }
 
     /**
-     * La hoja se llama "Visitas", los encabezados (en negrita, blanco sobre el azul del sistema)
-     * quedan fijos al bajar y tienen filtros, y las columnas tienen ancho para leerse sin
-     * ajustarlas.
+     * El caso de uso dice qué lleva la hoja: su nombre, sus encabezados y un ancho para leer cada
+     * columna sin ajustarla.
      */
-    public function test_the_sheet_keeps_the_header_visible_with_filters(): void
+    public function test_it_says_what_the_sheet_has(): void
+    {
+        $this->mock(SpreadsheetWriter::class, fn (MockInterface $mock) => $mock->shouldReceive('write')->once()
+            ->withArgs(function (string $sheet, array $columns) {
+                $this->assertSame('Visitas', $sheet);
+                $this->assertSame(self::HEADER, array_keys($columns));
+                $this->assertSame([28, 9, 30, 12, 12, 12, 30, 32, 24, 22, 32, 50, 50, 14, 28, 26, 26, 16], array_values($columns));
+
+                return true;
+            })
+            ->andReturn('/tmp/visitas.xlsx'));
+
+        $this->assertSame('/tmp/visitas.xlsx', app(ExportVisits::class)->handle(Visit::query()), 'Entrega el archivo que recibe.');
+    }
+
+    /**
+     * RNF-05: cada bloque se lee cuando se necesita. Quien escribe el archivo recibe las primeras filas
+     * antes de que se lean las demás, así que nunca están todas en la memoria.
+     */
+    public function test_the_visits_are_read_while_the_file_is_written(): void
     {
         $ana = User::factory()->teacher()->create();
-        Visit::factory()->count(2)->for($ana, 'responsible')->create();
+        Visit::factory()->count(501)->for($ana, 'responsible')->create();
+        $blocksRead = 0;
+        DB::listen(function (QueryExecuted $query) use (&$blocksRead) {
+            $blocksRead += (int) str_starts_with($query->sql, 'select * from `visits`');
+        });
+        $blocksReadByRow = [];
+        $this->mock(SpreadsheetWriter::class, function (MockInterface $mock) use (&$blocksRead, &$blocksReadByRow) {
+            $mock->shouldReceive('write')->once()->andReturnUsing(function (string $sheet, array $columns, iterable $rows) use (&$blocksRead, &$blocksReadByRow) {
+                foreach ($rows as $row) {
+                    $blocksReadByRow[] = $blocksRead;
+                }
 
-        $path = $this->exportFile($ana);
-        $sheet = $this->zipEntry($path, 'xl/worksheets/sheet1.xml');
+                return '/tmp/visitas.xlsx';
+            });
+        });
 
-        $this->assertMatchesRegularExpression('/<sheet [^>]*name="Visitas"/', $this->zipEntry($path, 'xl/workbook.xml'));
-        $this->assertMatchesRegularExpression('/<pane [^>]*ySplit="1"[^>]*state="frozen"/', $sheet);
-        $this->assertStringContainsString('<autoFilter ref="A1:O3"', $sheet);
-        $styles = $this->zipEntry($path, 'xl/styles.xml');
-        preg_match_all('/<font>.*?<\/font>/', $styles, $fonts);
-        $this->assertNotEmpty(array_filter($fonts[0], fn (string $font) => str_contains($font, '<b/>') && str_contains($font, '<color rgb="FFFFFFFF"/>')));
-        $this->assertStringContainsString('<fgColor rgb="FF1C3459"/>', $styles);
-        // Por ejemplo, el nombre y el objetivo, la columna más ancha.
-        $this->assertStringContainsString('<col min="1" max="1" width="28" customWidth="true"/>', $sheet);
-        $this->assertStringContainsString('<col min="10" max="10" width="50" customWidth="true"/>', $sheet);
+        app(ExportVisits::class)->handle(Visit::query()->ownedBy($ana));
+
+        $this->assertSame([...array_fill(0, 500, 1), 2], $blocksReadByRow);
     }
 
     /**
-     * Las filas del archivo, sin las fechas como objeto: cada fecha como AAAA-MM-DD. También el
-     * número de visitas que devuelve la acción.
+     * Las filas del archivo, con cada fecha como AAAA-MM-DD.
      *
-     * @return array{list<list<mixed>>, int}
+     * @return list<list<mixed>>
      */
     private function export(User $user, ?string $from = null, ?string $to = null): array
     {
-        $path = $this->newFile();
-        $count = app(ExportVisits::class)->handle(
-            Visit::query()->ownedBy($user),
-            $path,
+        return $this->firstSheetRows($this->exportFile($user, new DateRange(
             $from === null ? null : CarbonImmutable::parse($from),
             $to === null ? null : CarbonImmutable::parse($to),
-        );
-
-        return [$this->firstSheetRows($path), $count];
+        )));
     }
 
-    private function exportFile(User $user): string
+    private function exportFile(User $user, DateRange $range = new DateRange): string
     {
-        $path = $this->newFile();
-        app(ExportVisits::class)->handle(Visit::query()->ownedBy($user), $path);
-
-        return $path;
-    }
-
-    private function newFile(): string
-    {
-        return $this->files[] = sys_get_temp_dir().'/prueba-exportacion-'.bin2hex(random_bytes(6)).'.xlsx';
-    }
-
-    /**
-     * Contenido de un archivo interno del .xlsx (que es un .zip de archivos XML).
-     */
-    private function zipEntry(string $path, string $entry): string
-    {
-        $zip = new ZipArchive;
-        $this->assertTrue($zip->open($path));
-        $content = $zip->getFromName($entry);
-        $zip->close();
-
-        $this->assertIsString($content, "Falta {$entry} en el archivo.");
-
-        return $content;
+        return $this->files[] = app(ExportVisits::class)->handle(Visit::query()->ownedBy($user), $range);
     }
 }

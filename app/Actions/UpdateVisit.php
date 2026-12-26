@@ -2,35 +2,44 @@
 
 namespace App\Actions;
 
+use App\Domain\OutdatedVisit;
+use App\Domain\VisitBeingEdited;
+use App\Domain\VisitData;
+use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitType;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Guarda los cambios de una visita (RF-06): sus datos y sus tipos (RF-08) cambian juntos en una
- * transacción; si algo falla, no queda nada a medias.
+ * Guarda los cambios de una visita (RF-06) y termina el turno de quien la editaba. Sus datos y sus tipos
+ * (RF-08) cambian juntos en una transacción; si algo falla, no queda nada a medias.
  *
- * Recibe los datos ya validados por UpdateVisitRequest. Quien la registró nunca cambia, y el
- * responsable tampoco al editar: solo el administrador lo reasigna (módulo 6).
+ * Quien la registró no cambia nunca, y la persona responsable tampoco al editar: solo con ReassignVisit.
  */
 class UpdateVisit
 {
     /**
-     * @param  array<string, mixed>  $data
+     * @param  int  $version  la que tenía la visita al abrir el formulario
+     *
+     * @throws VisitBeingEdited si otra persona la está editando
+     * @throws OutdatedVisit si cambió después de abrir el formulario
      */
-    public function handle(Visit $visit, array $data): Visit
+    public function handle(User $editor, Visit $visit, VisitData $data, int $version): Visit
     {
-        return DB::transaction(function () use ($visit, $data) {
-            $visit->fill(Arr::except($data, ['types', 'responsible_id']));
-            // Sin Postgrado, la validación descarta el programa: se borra el que tenía (RF-08).
-            $visit->postgraduate_program = $data['postgraduate_program'] ?? null;
-            // Sin "Otro", la validación descarta el cargo escrito: se borra el que tenía.
-            $visit->visitor_position_other = $data['visitor_position_other'] ?? null;
-            $visit->save();
+        return DB::transaction(function () use ($editor, $visit, $data, $version) {
+            $visit = $visit->reserveFor($editor);
 
-            // Los tipos llegan por su código (estable), no por su id.
-            $visit->types()->sync(VisitType::query()->whereIn('code', $data['types'])->pluck('id'));
+            // Si ya está guardado lo mismo (doble clic, o nada que cambiar), no hay nada que hacer ni que avisar.
+            if ($visit->differencesFrom($data) !== []) {
+                if ($visit->version !== $version) {
+                    throw new OutdatedVisit;
+                }
+
+                $visit->fillFrom($data)->markAsEditedBy($editor)->save();
+                $visit->types()->sync(VisitType::idsOf($data->types));
+            }
+
+            $visit->editTurn()->delete();
 
             return $visit;
         });

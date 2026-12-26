@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Arma en este computador el paquete para subir por SFTP al servidor de la Facultad (paso 9.3).
+# Arma en este computador el paquete para subir por SFTP al servidor de la Facultad.
 # El servidor no tiene consola: aquí se instalan las dependencias, se compilan los estilos y se
 # genera el SQL de las tablas; allá solo se suben carpetas y se importa el SQL en phpMyAdmin.
 # Instrucciones completas: docs/DESPLIEGUE.md.
@@ -94,7 +94,7 @@ step "2/6 Dependencias de PHP, sin las de desarrollo"
 
 step "3/6 CSS, JavaScript y letra, para $SUBFOLDER"
 # La letra se escribe dentro de cada página con su dirección completa: hay que compilarla con la
-# subcarpeta (paso 9.2).
+# subcarpeta.
 (cd "$SRC" && npm ci --no-audit --no-fund --loglevel=error >/dev/null \
     && ASSET_URL="$SUBFOLDER" npm run build >/dev/null)
 grep -q "url(\"$SUBFOLDER/build/assets/" "$SRC"/public/build/assets/fonts-*.css \

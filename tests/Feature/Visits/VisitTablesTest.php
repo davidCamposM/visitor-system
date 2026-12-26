@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class VisitTablesTest extends TestCase
@@ -32,11 +33,17 @@ class VisitTablesTest extends TestCase
         'database/migrations/2026_12_15_155540_add_list_order_index_to_visits_table.php',
         'database/migrations/2026_12_17_120000_add_visitor_position_to_visits_table.php',
         'database/migrations/2026_12_18_120000_add_visitor_position_other_to_visits_table.php',
+        'database/migrations/2026_12_22_120000_remove_other_from_visit_types.php',
+        'database/migrations/2026_12_22_200000_create_edit_turns_table.php',
+        'database/migrations/2026_12_22_200001_add_version_to_visits_table.php',
+        'database/migrations/2026_12_22_210000_add_form_key_to_visits_table.php',
+        'database/migrations/2026_12_23_100000_add_agreement_to_visits_table.php',
+        'database/migrations/2026_12_23_140000_add_additional_note_to_visits_table.php',
     ];
 
     /**
-     * RF-05: una columna obligatoria por cada dato del formulario, más el sexo de la persona
-     * visitante (pedido el 14-12-2026); las fechas guardan solo el día.
+     * RF-05: una columna obligatoria por cada dato del formulario, más el sexo de la persona visitante; las
+     * fechas guardan solo el día.
      */
     public function test_visits_table_has_a_required_column_for_each_field_of_the_form(): void
     {
@@ -53,12 +60,13 @@ class VisitTablesTest extends TestCase
         $this->assertSame('date', $this->column('visits', 'ends_on')['type_name']);
         $this->assertSame('text', $this->column('visits', 'purpose')['type_name']);
 
-        // RF-07 (cambiado el 14-12-2026): el estado se calcula con las fechas, no se guarda.
+        // RF-07: el estado se calcula con las fechas, no se guarda.
         $this->assertFalse(Schema::hasColumn('visits', 'status'));
     }
 
     /**
-     * RF-08: el programa (Magíster, Doctorado o Ambos) solo se llena en visitas de Postgrado.
+     * RF-08: el programa (Magíster, Doctorado o Ambos) solo se llena en visitas de Postgrado, y es
+     * opcional.
      */
     public function test_postgraduate_program_is_optional(): void
     {
@@ -66,14 +74,34 @@ class VisitTablesTest extends TestCase
     }
 
     /**
-     * Cargo en la institución de origen (pedido el 17-12-2026): las visitas registradas antes no
-     * lo tienen, así que la columna admite vacío; el formulario lo exige en las nuevas.
+     * Cargo en la institución de origen: las visitas registradas antes no lo tienen, así que la columna
+     * admite vacío; el formulario lo exige en las nuevas.
      */
     public function test_visitor_position_is_empty_for_visits_registered_before(): void
     {
         $this->assertTrue($this->column('visits', 'visitor_position')['nullable']);
-        // El cargo escrito con "Otro" (pedido el 18-12-2026).
+        // El cargo escrito con "Otro".
         $this->assertTrue($this->column('visits', 'visitor_position_other')['nullable']);
+    }
+
+    /**
+     * Convenio con la UdeC: igual que el cargo, vacío en las visitas registradas antes de preguntarlo.
+     */
+    public function test_the_agreement_is_empty_for_visits_registered_before(): void
+    {
+        $this->assertTrue($this->column('visits', 'agreement')['nullable']);
+        $this->assertSame('NULL', $this->column('visits', 'agreement')['default'], 'No se da por hecho que no tenían convenio.');
+        // La institución, cuando no es la de origen.
+        $this->assertTrue($this->column('visits', 'agreement_institution')['nullable']);
+    }
+
+    /**
+     * La observación adicional es opcional, y puede ser larga, como el objetivo.
+     */
+    public function test_the_additional_note_is_an_optional_long_text(): void
+    {
+        $this->assertTrue($this->column('visits', 'additional_note')['nullable']);
+        $this->assertSame('text', $this->column('visits', 'additional_note')['type_name']);
     }
 
     /**
@@ -87,7 +115,7 @@ class VisitTablesTest extends TestCase
 
         $keys = $this->foreignKeys('visits');
 
-        foreach (['responsible_id', 'created_by', 'deleted_by'] as $column) {
+        foreach (['responsible_id', 'created_by', 'edited_by', 'deleted_by'] as $column) {
             $this->assertArrayHasKey($column, $keys, "visits.{$column} debe apuntar a una cuenta.");
             $this->assertSame('users', $keys[$column]['foreign_table']);
             $this->assertSame(['id'], $keys[$column]['foreign_columns']);
@@ -102,6 +130,47 @@ class VisitTablesTest extends TestCase
     {
         $this->assertTrue($this->column('visits', 'deleted_at')['nullable']);
         $this->assertTrue($this->column('visits', 'deleted_by')['nullable']);
+    }
+
+    /**
+     * RF-06: las visitas registradas antes parten en la versión 1, sin nadie que las haya editado.
+     */
+    public function test_visits_have_a_version_and_who_edited_them_last(): void
+    {
+        $this->assertFalse($this->column('visits', 'version')['nullable']);
+        $this->assertSame('1', $this->column('visits', 'version')['default']);
+        $this->assertTrue($this->column('visits', 'edited_by')['nullable']);
+        $this->assertTrue($this->column('visits', 'edited_at')['nullable']);
+    }
+
+    /**
+     * RF-04: una sola visita por formulario y cuenta. Ese índice sirve también a la clave foránea de quien la
+     * registró. El del correo es para buscar visitas parecidas.
+     */
+    public function test_a_form_registers_only_one_visit(): void
+    {
+        $this->assertTrue($this->column('visits', 'form_key')['nullable']);
+        $this->assertTrue(Schema::hasIndex('visits', ['created_by', 'form_key'], 'unique'));
+        $this->assertSame('users', $this->foreignKeys('visits')['created_by']['foreign_table']);
+        $this->assertTrue(Schema::hasIndex('visits', ['visitor_email']));
+    }
+
+    /**
+     * RF-06: la base de datos admite un solo turno por visita. Se va con la visita o la cuenta, si se
+     * borran. Sus fechas no cambian solas: MariaDB lo haría con una columna timestamp.
+     */
+    public function test_a_visit_has_only_one_edit_turn(): void
+    {
+        $this->assertTrue(Schema::hasIndex('edit_turns', ['visit_id'], 'primary'));
+
+        foreach (['visit_id' => 'visits', 'user_id' => 'users'] as $column => $table) {
+            $this->assertSame($table, $this->foreignKeys('edit_turns')[$column]['foreign_table']);
+            $this->assertSame('cascade', $this->foreignKeys('edit_turns')[$column]['on_delete']);
+        }
+
+        foreach (['started_at', 'expires_at'] as $column) {
+            $this->assertSame('datetime', $this->column('edit_turns', $column)['type_name']);
+        }
     }
 
     /**
@@ -130,9 +199,8 @@ class VisitTablesTest extends TestCase
     }
 
     /**
-     * RNF-05: índices para los filtros por fecha y para las visitas de cada responsable, en el
-     * orden de "Mis visitas" (paso 5.3). Ese índice sirve también a la clave foránea, así que no
-     * queda otro solo para ella.
+     * RNF-05: índices para los filtros por fecha y para las visitas de cada responsable, en el orden de
+     * "Mis visitas". Ese índice sirve también a la clave foránea, así que no queda otro solo para ella.
      */
     public function test_visits_are_indexed_for_the_date_filters_and_the_responsible(): void
     {
@@ -150,7 +218,7 @@ class VisitTablesTest extends TestCase
         $this->assertSame(0, Artisan::call('migrate:rollback', ['--path' => self::MIGRATIONS]));
 
         try {
-            foreach (['visit_visit_type', 'visits', 'visit_types'] as $table) {
+            foreach (['edit_turns', 'visit_visit_type', 'visits', 'visit_types'] as $table) {
                 $this->assertFalse(Schema::hasTable($table), "La tabla {$table} debió eliminarse.");
             }
 
@@ -160,11 +228,45 @@ class VisitTablesTest extends TestCase
             $this->assertSame(0, Artisan::call('migrate', ['--path' => self::MIGRATIONS]));
         }
 
-        foreach (['visit_types', 'visits', 'visit_visit_type'] as $table) {
+        foreach (['visit_types', 'visits', 'visit_visit_type', 'edit_turns'] as $table) {
             $this->assertTrue(Schema::hasTable($table), "La tabla {$table} debió volver a crearse.");
         }
 
-        $this->assertSame(4, DB::table('visit_types')->count(), 'El catálogo debió volver a cargarse.');
+        $this->assertSame(3, DB::table('visit_types')->count(), 'El catálogo debió volver a cargarse.');
+    }
+
+    /**
+     * También se puede volver atrás solo una, sin tocar el resto de la tabla. Se usa el archivo y no el
+     * comando, que la anotaría en otro grupo: las pruebas siguientes ya no podrían revertir las demás.
+     *
+     * @param  list<string>  $added
+     */
+    #[DataProvider('migrationsThatAddColumns')]
+    public function test_the_added_columns_can_be_rolled_back_alone(string $file, array $added): void
+    {
+        $columns = Schema::getColumnListing('visits');
+        $migration = require database_path("migrations/{$file}.php");
+
+        $migration->down();
+
+        try {
+            $this->assertSame($added, array_values(array_diff($columns, Schema::getColumnListing('visits'))));
+        } finally {
+            $migration->up();
+        }
+
+        $this->assertSame($columns, Schema::getColumnListing('visits'));
+    }
+
+    /**
+     * @return array<string, array{string, list<string>}>
+     */
+    public static function migrationsThatAddColumns(): array
+    {
+        return [
+            'convenio' => ['2026_12_23_100000_add_agreement_to_visits_table', ['agreement', 'agreement_institution']],
+            'observación' => ['2026_12_23_140000_add_additional_note_to_visits_table', ['additional_note']],
+        ];
     }
 
     /**

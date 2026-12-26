@@ -19,12 +19,11 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * RNF-01 (paso 8.4): cabeceras de seguridad. Cada respuesta del sistema le dice al navegador que
- * ejecute solo el código del propio sistema (Content-Security-Policy), que ningún otro sitio puede
- * mostrarlo dentro de un marco (para engañar a alguien con clics), que no adivine el tipo de un
- * archivo, que no avise a otros sitios desde qué página se llegó a ellos, y que no guarde ninguna
- * página: en un computador compartido, quien llega después no ve con "Atrás" las visitas de quien
- * cerró su sesión.
+ * RNF-01: cabeceras de seguridad. Cada respuesta del sistema le dice al navegador que ejecute solo el
+ * código del propio sistema (Content-Security-Policy), que ningún otro sitio puede mostrarlo dentro de un
+ * marco (para engañar a alguien con clics), que no adivine el tipo de un archivo, que no avise a otros
+ * sitios desde qué página se llegó a ellos, y que no guarde ninguna página: en un computador compartido,
+ * quien llega después no ve con "Atrás" las visitas de quien cerró su sesión.
  */
 class SecurityHeadersTest extends TestCase
 {
@@ -249,10 +248,9 @@ class SecurityHeadersTest extends TestCase
     }
 
     /**
-     * La página de diagnóstico de errores de Laravel (solo con APP_DEBUG activo, nunca en
-     * producción) trae su propio código sin la marca: ahí se omite la política, para que se pueda
-     * leer. Las páginas de error del sistema (paso 8.5) la llevan siempre, y en producción un error
-     * 500 también.
+     * La página de diagnóstico de errores de Laravel (solo con APP_DEBUG activo, nunca en producción) trae
+     * su propio código sin la marca: ahí se omite la política, para que se pueda leer. Las páginas de error
+     * del sistema la llevan siempre, y en producción un error 500 también.
      */
     public function test_the_debug_page_still_works_and_production_errors_keep_the_policy(): void
     {

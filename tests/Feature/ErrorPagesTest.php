@@ -15,9 +15,8 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Páginas de error en español (paso 8.5). Antes eran las de Laravel: en inglés ("Not Found",
- * "Forbidden"), sin el diseño del sistema y sin un enlace para seguir. Cada una dice qué pasó en
- * palabras simples y cómo seguir, sin detalles técnicos.
+ * Páginas de error en español, en vez de las de Laravel. Cada una dice qué pasó en palabras simples y cómo
+ * seguir, sin detalles técnicos.
  *
  * También: si la sesión vence (dos horas sin usar el sistema) y la persona envía un formulario,
  * Laravel la lleva a la entrada; la entrada le dice por qué y que lo enviado no se guardó.
@@ -29,7 +28,7 @@ class ErrorPagesTest extends TestCase
     /**
      * Los títulos de las páginas de Laravel, que ya no deben aparecer.
      */
-    private const LARAVEL_TITLES = ['Not Found', 'Forbidden', 'Unauthorized', 'Page Expired', 'Too Many Requests', 'Server Error', 'Service Unavailable', 'Method Not Allowed'];
+    private const LARAVEL_TITLES = ['Not Found', 'Forbidden', 'Unauthorized', 'Page Expired', 'Too Many Requests', 'Server Error', 'Service Unavailable', 'Method Not Allowed', 'Bad Request'];
 
     protected function setUp(): void
     {
@@ -65,6 +64,10 @@ class ErrorPagesTest extends TestCase
             'acción que no existe en esa dirección' => [
                 fn (self $test) => $test->actingAs(User::factory()->teacher()->create())->get('/logout'),
                 405, 'No se pudo completar lo que pediste', 'La dirección no sirve para esta acción.',
+            ],
+            'texto que no se puede leer' => [
+                fn (self $test) => $test->get('/login?volver=%FF'),
+                400, 'No se pudo leer lo que se envió', 'No se guardó nada.',
             ],
             'página vencida' => [
                 fn (self $test) => $test->get('/prueba/vencida'),
@@ -139,8 +142,8 @@ class ErrorPagesTest extends TestCase
     }
 
     /**
-     * Las páginas de error cumplen la política de contenido (paso 8.4): sus estilos y scripts
-     * llevan la marca de la respuesta. Las de Laravel no la llevaban y se veían sin formato.
+     * Las páginas de error cumplen la política de contenido: sus estilos y scripts llevan la marca de la
+     * respuesta. Sin ella se verían sin formato.
      *
      * @param  Closure(self): TestResponse  $request
      */

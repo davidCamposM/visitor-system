@@ -8,11 +8,9 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Si la dirección del sistema (APP_URL) es https, un pedido por http se lleva a la misma página
- * con https antes de hacer cualquier otra cosa: sin abrir sesión ni procesar formularios (RNF-01,
- * paso 9.2). El servidor de la Facultad responde por http sin redirigir (comprobado el
- * 21-12-2026). En el computador de desarrollo y en la base de pruebas, APP_URL es http y no pasa
- * nada.
+ * Si la dirección del sistema (APP_URL) es https, un pedido por http se lleva a la misma página con https
+ * antes de hacer cualquier otra cosa: sin abrir sesión ni procesar formularios (RNF-01). El servidor de la
+ * Facultad responde por http sin redirigir. En el computador de desarrollo APP_URL es http y no pasa nada.
  *
  * La dirección de destino sale de APP_URL, no de lo que diga el navegador, para que nadie pueda
  * hacer que el sistema redirija a otro sitio.

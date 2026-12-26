@@ -31,16 +31,15 @@ class PermissionMatrixTest extends TestCase
     use BuildsVisitWorld, ReadsExcelFiles, RefreshDatabase;
 
     /**
-     * Rutas que trae Laravel y no son del sistema. Ninguna desde el paso 8.4 (revisión de
-     * seguridad): el estado del servidor (/up) cargaba código de otro sitio, y los archivos con
-     * enlace firmado (storage/{path}) el sistema no los usa; ambas se quitaron.
+     * Rutas que trae Laravel y no son del sistema. Ninguna: ni el estado del servidor (/up), que carga
+     * código de otro sitio, ni los archivos con enlace firmado (storage/{path}), que no se usan.
      */
     private const FRAMEWORK_ROUTES = [];
 
     /**
-     * Rutas sin permiso propio (can:), abiertas a quien aún no entra (la entrada) o a cualquier
-     * cuenta: salir, la pantalla principal (lleva a cada rol a la suya), la propia contraseña y
-     * "Seguir conectado" (renueva la propia sesión, paso 8.5).
+     * Rutas sin permiso propio (can:), abiertas a quien aún no entra (la entrada) o a cualquier cuenta:
+     * salir, la pantalla principal (lleva a cada rol a la suya), la propia contraseña y "Seguir conectado"
+     * (renueva la propia sesión).
      */
     private const OPEN_TO_ANY_ACCOUNT = [
         'GET /login', 'POST /login', 'POST /logout', 'GET /', 'GET /mi-contrasena', 'PUT /mi-contrasena',
@@ -64,6 +63,8 @@ class PermissionMatrixTest extends TestCase
     ];
 
     private const NEW_PASSWORD = 'ClaveNueva2026';
+
+    private const FORM_KEY = '0d4f6b1e-6c4e-4b2c-9a55-3f1f5c3a7b10';
 
     /**
      * La matriz del diseño (Fase 2). Acción => [método, dirección, docente, autoridad,
@@ -94,6 +95,8 @@ class PermissionMatrixTest extends TestCase
         $visitActions = [
             'consultar' => ['GET', '/visitas/{visit}'],
             'abrir la edición de' => ['GET', '/visitas/{visit}/editar'],
+            'tomar el turno para editar' => ['PUT', '/visitas/{visit}/turno'],
+            'soltar el turno para editar' => ['DELETE', '/visitas/{visit}/turno'],
             'guardar cambios en' => ['PUT', '/visitas/{visit}'],
             'abrir la eliminación de' => ['GET', '/visitas/{visit}/eliminar'],
             'eliminar' => ['DELETE', '/visitas/{visit}'],
@@ -199,7 +202,8 @@ class PermissionMatrixTest extends TestCase
             return;
         }
 
-        $response->assertRedirect()->assertSessionHasNoErrors();
+        // El turno lo pide el navegador mientras se escribe: no lleva a otra página.
+        str_contains($action, 'el turno') ? $response->assertSuccessful() : $response->assertRedirect()->assertSessionHasNoErrors();
         $this->assertTookEffect($action, $actor, $people, $visit);
     }
 
@@ -245,7 +249,7 @@ class PermissionMatrixTest extends TestCase
             }
         }
 
-        $this->assertSame(13, $checked, 'Rutas con una visita (8) o una cuenta (5).');
+        $this->assertSame(15, $checked, 'Rutas con una visita (10) o una cuenta (5).');
     }
 
     /**
@@ -341,6 +345,7 @@ class PermissionMatrixTest extends TestCase
             'types' => ['seminar'],
             'origin_institution' => 'Universidad Austral de Chile',
             'visitor_position' => 'researcher',
+            'has_agreement' => 'no',
             'purpose' => 'Dictar un seminario.',
             'country' => 'Chile',
             'location' => 'Auditorio',
@@ -349,8 +354,9 @@ class PermissionMatrixTest extends TestCase
 
         return match (true) {
             // El administrador no puede ser responsable: registra la visita a nombre de un docente.
-            $action === 'registrar una visita' => [...$visit, 'visitor_name' => 'Visita de la matriz', 'responsible_id' => $actor->role === Role::Admin ? $people['ana']->id : $actor->id],
-            str_starts_with($action, 'guardar cambios en una visita') => [...$visit, 'visitor_name' => 'Nombre cambiado'],
+            $action === 'registrar una visita' => [...$visit, 'visitor_name' => 'Visita de la matriz', 'form_key' => self::FORM_KEY, 'responsible_id' => $actor->role === Role::Admin ? $people['ana']->id : $actor->id],
+            str_contains($action, 'el turno') => ['form_key' => self::FORM_KEY, 'version' => 1],
+            str_starts_with($action, 'guardar cambios en una visita') => [...$visit, 'visitor_name' => 'Nombre cambiado', 'version' => 1],
             str_starts_with($action, 'reasignar una visita') => ['responsible_id' => $this->newResponsible($target, $people)->id],
             $action === 'cambiar su contraseña' => ['current_password' => 'password', ...$password],
             $action === 'crear una cuenta' => ['name' => 'Cuenta Nueva', 'email' => 'cuenta.nueva@example.com', 'role' => Role::Teacher->value, ...$password],
@@ -384,6 +390,8 @@ class PermissionMatrixTest extends TestCase
                 Visit::where('visitor_name', 'Visita de la matriz')->where('created_by', $actor->id)->exists(),
             ),
             str_starts_with($action, 'guardar cambios en una visita') => $this->assertSame('Nombre cambiado', $visit->fresh()->visitor_name),
+            str_starts_with($action, 'tomar el turno') => $this->assertTrue($visit->editTurn->isOf($actor)),
+            str_starts_with($action, 'soltar el turno') => $this->assertNull($visit->editTurn),
             str_starts_with($action, 'eliminar una visita') => $this->assertSame($actor->id, Visit::withTrashed()->findOrFail($visit->id)->deleted_by),
             str_starts_with($action, 'reasignar una visita') => $this->assertTrue($visit->fresh()->responsible->is($this->newResponsible($visit, $people))),
             str_starts_with($action, 'restaurar una visita') => $this->assertNotSoftDeleted($visit),
@@ -415,6 +423,7 @@ class PermissionMatrixTest extends TestCase
         return [
             'users' => array_map(fn (array $user) => array_diff_key($user, ['remember_token' => true]), $rows('users', ['id'])),
             'visits' => $rows('visits', ['id']),
+            'edit_turns' => $rows('edit_turns', ['visit_id']),
             'visit_visit_type' => $rows('visit_visit_type', ['visit_id', 'visit_type_id']),
         ];
     }

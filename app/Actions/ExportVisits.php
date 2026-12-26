@@ -2,29 +2,25 @@
 
 namespace App\Actions;
 
+use App\Contracts\SpreadsheetWriter;
+use App\Domain\DateRange;
+use App\Enums\Agreement;
 use App\Enums\VisitStatus;
 use App\Models\Visit;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
-use OpenSpout\Common\Entity\Cell;
-use OpenSpout\Common\Entity\Row;
-use OpenSpout\Common\Entity\Style\Style;
-use OpenSpout\Writer\AutoFilter;
-use OpenSpout\Writer\XLSX\Entity\SheetView;
-use OpenSpout\Writer\XLSX\Options;
-use OpenSpout\Writer\XLSX\Writer;
 
 /**
  * Archivo Excel de un listado de visitas (RF-10): "Mis visitas" (Visit::ownedBy) o "Visitas de
  * docentes" (Visit::ofTeachersFor). Recibe la consulta del listado, sin orden ni filtros, y le
- * aplica los mismos del listado: su orden (Visit::listOrder) y, si se indican, los filtros de
- * fechas (Visit::overlapping, RF-09). Así el archivo y el listado nunca difieren. Una fila por
+ * aplica los mismos del listado: su orden (Visit::listOrder) y, si se indica, el período de los
+ * filtros (Visit::overlapping, RF-09). Así el archivo y el listado nunca difieren. Una fila por
  * visita, con todos sus datos.
  *
- * Las visitas se leen por bloques y el archivo se escribe fila a fila (OpenSpout), así que la
- * memoria no crece con el número de visitas (RNF-05). Quién puede descargar cada listado lo deciden
- * la ruta y VisitPolicy.
+ * Dice qué lleva el archivo; lo escribe SpreadsheetWriter. Las visitas se leen por bloques mientras se
+ * escribe, así que la memoria no crece con el número de visitas (RNF-05). Quién puede descargar cada
+ * listado lo deciden la ruta y VisitPolicy.
  */
 class ExportVisits
 {
@@ -41,6 +37,9 @@ class ExportVisits
         'Tipo' => 30,
         'Institución de origen' => 32,
         'Cargo en la institución de origen' => 24,
+        'Convenio con la UdeC' => 22,
+        'Institución del convenio' => 32,
+        'Observación adicional' => 50,
         'Objetivo de la visita' => 50,
         'País' => 14,
         'Lugar en la Facultad' => 28,
@@ -49,66 +48,37 @@ class ExportVisits
         'Fecha de registro' => 16,
     ];
 
-    /**
-     * Visitas que se leen de una vez.
-     */
     private const BLOCK = 500;
 
-    /**
-     * Las fechas son fechas de Excel (se ordenan y filtran como fechas), mostradas como en Chile.
-     */
-    private const DATE_FORMAT = 'dd-mm-yyyy';
+    public function __construct(private readonly SpreadsheetWriter $spreadsheet) {}
 
     /**
-     * Escribe en $path las visitas de la consulta $visits y devuelve cuántas son.
+     * Devuelve la ruta del archivo temporal. Lo borra quien lo pide, después de usarlo.
      *
      * @param  Builder<Visit>  $visits
      */
-    public function handle(Builder $visits, string $path, ?CarbonInterface $from = null, ?CarbonInterface $to = null): int
+    public function handle(Builder $visits, DateRange $range = new DateRange): string
     {
-        // Letra de Excel por defecto en todas las celdas, también en las que tienen estilo propio.
-        $base = new Style(fontName: 'Calibri', fontSize: 11);
-        $options = new Options(FALLBACK_STYLE: $base);
-        foreach (array_values(self::COLUMNS) as $index => $width) {
-            $options->setColumnWidth($width, $index + 1);
-        }
-
-        $writer = new Writer($options);
-        $writer->openToFile($path);
-
-        try {
-            $sheet = $writer->getCurrentSheet();
-            $sheet->setName('Visitas');
-            // Los encabezados quedan a la vista al bajar por la hoja.
-            $sheet->setSheetView((new SheetView)->withFreezeRow(2));
-
-            // Negrita, blanco sobre el azul del sistema (en ARGB: opaco).
-            $header = $base->withFontBold(true)->withFontColor('FFFFFF')->withBackgroundColor('FF1C3459');
-            $writer->addRow($this->row(array_keys(self::COLUMNS), $header));
-
-            $date = $base->withFormat(self::DATE_FORMAT);
-            // El estado se calcula con el mismo día para todo el archivo.
-            $today = CarbonImmutable::now();
-            $count = 0;
-
-            foreach ($this->inBlocks($visits->overlapping($from, $to)) as $visit) {
-                $writer->addRow($this->row($this->values($visit, $today), dateStyle: $date));
-                $count++;
-            }
-
-            // Filtros en los encabezados, sobre todas las filas escritas.
-            $sheet->setAutoFilter(new AutoFilter(0, 1, count(self::COLUMNS) - 1, $count + 1));
-        } finally {
-            $writer->close();
-        }
-
-        return $count;
+        return $this->spreadsheet->write('Visitas', self::COLUMNS, $this->rows($visits->overlapping($range)));
     }
 
     /**
-     * Las visitas de la consulta, en el orden del listado, leídas por bloques de BLOCK: cada bloque
-     * empieza después de la última visita leída (Visit::afterInListOrder), así que ninguna se lee
-     * dos veces y la memoria no crece con el número de visitas.
+     * @param  Builder<Visit>  $visits
+     * @return iterable<list<string|CarbonInterface>>
+     */
+    private function rows(Builder $visits): iterable
+    {
+        // El estado se calcula con el mismo día para todo el archivo.
+        $today = CarbonImmutable::now();
+
+        foreach ($this->inBlocks($visits) as $visit) {
+            yield $this->values($visit, $today);
+        }
+    }
+
+    /**
+     * En el orden del listado. Cada bloque empieza después de la última visita leída, así que ninguna se
+     * lee dos veces.
      *
      * @param  Builder<Visit>  $visits
      * @return iterable<Visit>
@@ -132,8 +102,8 @@ class ExportVisits
     }
 
     /**
-     * Datos de una visita, en el orden de las columnas. Los textos son los del detalle. Cada fecha
-     * se lee una sola vez: convertirla cuesta, y son miles de visitas.
+     * En el orden de las columnas, con los textos del detalle. Cada fecha se lee una sola vez: convertirla
+     * cuesta, y son miles de visitas.
      *
      * @return list<string|CarbonInterface>
      */
@@ -150,8 +120,15 @@ class ExportVisits
             VisitStatus::forDates($startsOn, $endsOn, $today)->label(),
             implode(', ', $visit->type_labels),
             $visit->origin_institution,
-            // Las visitas registradas antes de pedir el cargo (17-12-2026) no lo tienen.
             $visit->position_label ?? 'Sin informar',
+            // Sí o No, y la institución aparte, para poder filtrar y contar en Excel.
+            match ($visit->agreement) {
+                null => 'Sin informar',
+                Agreement::None => 'No',
+                Agreement::Origin, Agreement::Other => 'Sí',
+            },
+            $visit->agreement_partner ?? '',
+            $visit->additional_note ?? '',
             $visit->purpose,
             $visit->country,
             $visit->location,
@@ -159,23 +136,5 @@ class ExportVisits
             $visit->creator->name,
             $visit->created_at->startOfDay(),
         ];
-    }
-
-    /**
-     * Una fila. Los textos se escriben siempre como texto: uno que empieza con "=" no se convierte
-     * en fórmula, que Excel calcularía al abrir el archivo (los datos los escribieron personas).
-     *
-     * @param  list<string|CarbonInterface>  $values
-     */
-    private function row(array $values, ?Style $style = null, ?Style $dateStyle = null): Row
-    {
-        return new Row(array_map(
-            fn (string|CarbonInterface $value) => Cell::fromValue(
-                $value,
-                $value instanceof CarbonInterface ? $dateStyle : $style,
-                detectFormulas: false,
-            ),
-            $values,
-        ));
     }
 }

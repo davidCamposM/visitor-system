@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Visit;
-use App\Providers\AppServiceProvider;
+use App\Providers\PerformanceServiceProvider;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\LazyLoadingViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,7 +53,7 @@ class PerformanceSafeguardsTest extends TestCase
     {
         Visit::factory()->count(2)->create();
         $this->app['env'] = 'production';
-        (new AppServiceProvider($this->app))->boot();
+        (new PerformanceServiceProvider($this->app))->boot();
         Log::spy();
 
         $names = Visit::all()->map(fn (Visit $visit) => $visit->responsible->name);

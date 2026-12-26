@@ -92,8 +92,7 @@ class CreateAccountTest extends TestCase
     }
 
     /**
-     * RNF-01 (revisión del paso 8.4): la cuenta nace activa aunque alguien agregue a mano otro
-     * estado al enviar el formulario.
+     * RNF-01: la cuenta nace activa aunque alguien agregue a mano otro estado al enviar el formulario.
      */
     public function test_a_new_account_is_active_even_with_a_status_added_by_hand(): void
     {

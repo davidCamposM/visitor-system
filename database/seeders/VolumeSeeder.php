@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Agreement;
 use App\Enums\PostgraduateProgram;
 use App\Enums\Role;
 use App\Enums\VisitorPosition;
@@ -23,10 +24,9 @@ use Random\Randomizer;
 use RuntimeException;
 
 /**
- * Volumen de prueba para medir el rendimiento (RNF-05, paso 5.3): 20.000 visitas de los últimos
- * 10 años y los próximos 6 meses, unas cuatro veces lo que la Facultad espera registrar en ese
- * tiempo (volumen acordado el 15-12-2026). Van repartidas entre 50 cuentas propias: 48 docentes
- * (3 con la cuenta desactivada) y 2 autoridades.
+ * Volumen de prueba para medir el rendimiento (RNF-05): 20.000 visitas de los últimos 10 años y los
+ * próximos 6 meses, unas cuatro veces lo que la Facultad espera registrar en ese tiempo. Van repartidas
+ * entre 50 cuentas propias: 48 docentes (3 con la cuenta desactivada) y 2 autoridades.
  *
  * Los datos se parecen a los reales para que las mediciones valgan: la mayoría de las visitas
  * dura pocos días y algunas, meses; tienen uno o dos tipos; unas pocas están eliminadas; y el
@@ -115,6 +115,15 @@ class VolumeSeeder extends Seeder
     private const OTHER_POSITIONS = [
         'Gerente de operaciones', 'Consultora independiente', 'Funcionario público', 'Guardaparques',
     ];
+
+    /**
+     * La mayoría no tiene convenio.
+     */
+    private const AGREEMENTS = [Agreement::None, Agreement::None, Agreement::Origin, Agreement::None, Agreement::Other];
+
+    private const AGREEMENT_INSTITUTIONS = ['CONAF', 'Instituto Forestal', 'Universidad de Freiburg'];
+
+    private const ADDITIONAL_NOTE = 'Viene con parte de su equipo y necesita un proyector.';
 
     private Randomizer $random;
 
@@ -282,6 +291,9 @@ class VolumeSeeder extends Seeder
                 ? $chilean[$this->random->getInt(0, count($chilean) - 1)]
                 : $foreign[$this->random->getInt(0, count($foreign) - 1)];
 
+            // Por turnos, como el cargo (people).
+            $agreement = self::AGREEMENTS[$i % count(self::AGREEMENTS)];
+
             $rows[] = [
                 'visitor_name' => $name,
                 'visitor_sex' => $sex,
@@ -292,6 +304,9 @@ class VolumeSeeder extends Seeder
                 'origin_institution' => "Universidad de {$city}",
                 'visitor_position' => $position,
                 'visitor_position_other' => $positionOther,
+                'agreement' => $agreement->value,
+                'agreement_institution' => $agreement === Agreement::Other ? self::AGREEMENT_INSTITUTIONS[$i % count(self::AGREEMENT_INSTITUTIONS)] : null,
+                'additional_note' => $i % 4 === 0 ? self::ADDITIONAL_NOTE : null,
                 'purpose' => self::PURPOSES[$this->random->getInt(0, count(self::PURPOSES) - 1)],
                 'country' => self::CITIES[$city],
                 'location' => self::LOCATIONS[$this->random->getInt(0, count(self::LOCATIONS) - 1)],
