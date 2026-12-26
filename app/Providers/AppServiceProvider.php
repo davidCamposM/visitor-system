@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Adapters\OpenSpoutWriter;
+use App\Adapters\XlsxWriter;
 use App\Contracts\SpreadsheetWriter;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Number;
@@ -16,7 +16,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(SpreadsheetWriter::class, fn () => new OpenSpoutWriter(sys_get_temp_dir()));
+        $this->app->bind(SpreadsheetWriter::class, fn () => new XlsxWriter(sys_get_temp_dir()));
     }
 
     public function boot(): void

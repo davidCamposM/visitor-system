@@ -253,7 +253,7 @@ class DownloadMyVisitsTest extends TestCase
     }
 
     /**
-     * Si el archivo no se puede armar (por ejemplo, sin la extensión zip), la falla queda en el registro
+     * Si el archivo no se puede armar (por ejemplo, si no queda espacio en el servidor), la falla queda en el registro
      * y se ve la página de error, nunca un archivo a medias.
      */
     public function test_if_the_file_cannot_be_made_the_failure_is_reported(): void

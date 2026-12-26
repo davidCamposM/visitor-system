@@ -246,7 +246,7 @@ class ArchitectureTest extends TestCase
 
             foreach ($this->code->dependencies($path) as $class) {
                 if (! array_any($libraries, fn (string $library) => str_starts_with($class, $library))) {
-                    // De una librería externa basta su nombre: OpenSpout son varias clases.
+                    // De una librería externa basta su nombre, aunque se usen varias de sus clases.
                     $broken[] = "{$path}: ".(str_starts_with($class, 'Illuminate\\') ? $class : strtok($class, '\\'));
                 }
             }

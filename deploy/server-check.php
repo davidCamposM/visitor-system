@@ -8,12 +8,14 @@
  *   - cada archivo, con la huella anotada en archivos.sha256 (la escribe deploy/file-list.sh);
  *   - la configuración: el .env de la carpeta privada;
  *   - la base de datos: tablas, migraciones y cuenta de administrador;
- *   - el servidor: HTTPS, permisos para escribir, extensiones y OPcache.
+ *   - el servidor: HTTPS, permisos para escribir, extensiones, un Excel de prueba y OPcache.
  *
  * Arriba va el resultado. Cada punto es "bien", "AVISO" (funciona, pero hay algo que saber) o
  * "FALLA" (hay que corregirlo).
  */
 
+use App\Adapters\XlsxWriter;
+use Carbon\CarbonImmutable;
 use Dotenv\Dotenv;
 use Dotenv\Exception\ExceptionInterface;
 
@@ -231,21 +233,41 @@ $say('Servidor', $tempWorks ? 'bien' : 'FALLA', $tempWorks
     ? 'PHP puede escribir en la carpeta temporal'
     : 'PHP no puede escribir en la carpeta temporal del servidor (la necesita el Excel)');
 
-// Las extensiones que piden las dependencias de esta versión, y la de la base de datos.
+// Las extensiones que piden esta versión y sus dependencias, y la de la base de datos.
 $extensions = ['pdo_mysql'];
-foreach (json_decode((string) @file_get_contents($code.'/composer.lock'), true)['packages'] ?? [] as $package) {
-    foreach (array_keys($package['require'] ?? []) as $name) {
+$lock = json_decode((string) @file_get_contents($code.'/composer.lock'), true);
+foreach ([$lock['platform'] ?? [], ...array_column($lock['packages'] ?? [], 'require')] as $needed) {
+    foreach (array_keys($needed) as $name) {
         if (str_starts_with($name, 'ext-')) {
             $extensions[] = substr($name, strlen('ext-'));
         }
     }
 }
 $missing = array_values(array_unique(array_filter($extensions, fn (string $name) => ! extension_loaded($name))));
-if (in_array('zip', $missing, true)) {
-    $say('Servidor', 'AVISO', 'Falta la extensión zip: no se podrá descargar el Excel; todo lo demás funciona');
-}
-$missing = array_values(array_diff($missing, ['zip']));
 $say('Servidor', $missing === [] ? 'bien' : 'FALLA', $missing === [] ? 'PHP '.PHP_VERSION.' tiene las extensiones necesarias' : 'Faltan extensiones de PHP', $missing);
+
+// Un Excel de verdad, con lo mismo que usa "Descargar Excel". Si faltan archivos del código, ya se dijo arriba.
+if (class_exists(XlsxWriter::class)) {
+    $excel = null;
+    try {
+        $excel = (new XlsxWriter(sys_get_temp_dir()))->write('Revisión', ['Fecha' => 12, 'Texto' => 30], [[CarbonImmutable::today(), 'Ñandú']]);
+        // La primera pieza, leída como la lee Excel: su ficha dice cuánto ocupa comprimida.
+        $bytes = (string) file_get_contents($excel);
+        $piece = unpack('a4mark/x14/Vsize/x4/vname', $bytes);
+        $problem = $piece['mark'] === "PK\x03\x04" && str_starts_with((string) @gzinflate(substr($bytes, 30 + $piece['name'], $piece['size'])), '<?xml')
+            ? null
+            : 'el archivo quedó mal armado';
+    } catch (Throwable $error) {
+        $problem = $error->getMessage();
+    } finally {
+        if ($excel !== null) {
+            @unlink($excel);
+        }
+    }
+    $say('Servidor', $problem === null ? 'bien' : 'FALLA', $problem === null
+        ? 'El Excel funciona: se armó uno de prueba'
+        : 'El Excel no funciona en este servidor', array_filter([$problem]));
+}
 
 if (! ini_get('opcache.enable') || ini_get('opcache.validate_timestamps')) {
     $say('Servidor', 'bien', 'PHP nota los archivos nuevos: se podrá actualizar cambiando la carpeta (espera de '.(int) ini_get('opcache.revalidate_freq').' segundos)');

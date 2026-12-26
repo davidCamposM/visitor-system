@@ -42,7 +42,7 @@ class ServerCheckTest extends TestCase
 
         foreach ([
             'visitas/build', 'visitas-privado/storage/framework/views', 'visitas-privado/storage/logs',
-            self::VERSION_FOLDER.'/app', 'base-de-datos',
+            self::VERSION_FOLDER.'/app', 'base-de-datos', 'temporal',
         ] as $folder) {
             File::makeDirectory("{$this->dir}/{$folder}", recursive: true);
         }
@@ -101,12 +101,14 @@ class ServerCheckTest extends TestCase
         $this->assertStringContainsString("Tablas: {$tables} de {$tables}", $output);
         $this->assertStringContainsString("Migraciones aplicadas: {$migrations} de {$migrations}", $output);
         $this->assertStringContainsString('Hay una cuenta de administrador activa', $output);
+        $this->assertStringContainsString('El Excel funciona: se armó uno de prueba', $output);
         $this->assertStringContainsString('BORRA este archivo del servidor (www/visitas/server-check.php)', $output);
 
-        // Ninguna clave, y ningún rastro de haber probado si se puede escribir.
+        // Ninguna clave, y ningún rastro de haber probado si se puede escribir ni del Excel.
         $this->assertStringNotContainsString(trim($this->env['DB_PASSWORD'], "'"), $output);
         $this->assertStringNotContainsString($this->env['APP_KEY'], $output);
         $this->assertSame([], File::allFiles($this->path('visitas-privado/storage'), hidden: true));
+        $this->assertSame([], File::allFiles($this->path('temporal'), hidden: true));
     }
 
     public function test_it_names_each_missing_changed_unreadable_or_extra_file(): void
@@ -256,7 +258,7 @@ class ServerCheckTest extends TestCase
         File::deleteDirectory($this->path('visitas-privado/storage/framework/views'));
         $this->write(self::VERSION_FOLDER.'/composer.lock', json_encode(['packages' => [
             ['name' => 'uno/uno', 'require' => ['php' => '^8.4', 'ext-json' => '*', 'ext-extension_que_falta' => '*']],
-        ]]));
+        ], 'platform' => ['php' => '^8.4', 'ext-otra_que_falta' => '*']]));
         $this->writeFileList(['visitas-privado/storage/framework/views']);
 
         $output = $this->check(https: false);
@@ -265,8 +267,19 @@ class ServerCheckTest extends TestCase
         $this->assertStringContainsString('- visitas-privado/storage/framework/views', $output);
         $this->assertStringNotContainsString("- visitas-privado/storage\n", $output);
         $this->assertStringContainsString('- extension_que_falta', $output);
+        $this->assertStringContainsString('- otra_que_falta', $output);
         $this->assertStringNotContainsString('- json', $output);
         $this->assertStringContainsString('PHP no ve el HTTPS', $output);
+    }
+
+    public function test_it_detects_a_server_where_the_excel_does_not_work(): void
+    {
+        $output = $this->check(php: ['-d', 'disable_functions=deflate_init']);
+
+        $this->assertStringContainsString('RESULTADO: HAY 1 PUNTO QUE CORREGIR', $output);
+        $this->assertMatchesRegularExpression('/FALLA  El Excel no funciona en este servidor.*\n +- .*deflate_init/', $output);
+        $this->assertStringNotContainsString($this->dir, $output);
+        $this->assertSame([], File::allFiles($this->path('temporal'), hidden: true));
     }
 
     private function path(string $name): string
@@ -334,11 +347,11 @@ class ServerCheckTest extends TestCase
     /**
      * Abre la página como lo haría Apache, en un PHP aparte sin las variables de las pruebas.
      */
-    private function check(string $folder = 'visitas', bool $https = true): string
+    private function check(string $folder = 'visitas', bool $https = true, array $php = []): string
     {
         $server = $https ? "\$_SERVER['HTTPS'] = 'on'; " : '';
         $result = Process::path($this->path($folder))
-            ->command(['env', '-i', 'PATH='.getenv('PATH'), PHP_BINARY, '-r', $server."require 'server-check.php';"])
+            ->command(['env', '-i', 'PATH='.getenv('PATH'), 'TMPDIR='.$this->path('temporal'), PHP_BINARY, ...$php, '-r', $server."require 'server-check.php';"])
             ->run();
         $this->assertTrue($result->successful(), $result->errorOutput().$result->output());
         $this->assertSame('', $result->errorOutput());

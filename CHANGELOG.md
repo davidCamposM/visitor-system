@@ -103,6 +103,9 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
   de las visitas y de las cuentas se cuidan en un solo lugar, también si falla un formulario; cada
   controlador, formulario y servicio hace una sola cosa, y el Excel se puede escribir con otra librería
   sin tocar el resto. `tests/Unit/ArchitectureTest.php` vigila doce reglas para que siga así.
+- El Excel ya no necesita la extensión `zip` de PHP ni una librería: lo escribe el propio sistema
+  (`XlsxWriter` y `ZipFile`), con las mismas columnas, colores, anchos y filtros. Solo pide `zlib`. La página de
+  revisión del servidor lo comprueba y arma un Excel de prueba. OpenSpout queda para las pruebas.
 
 #### Eliminado
 - El tipo de visita "Otros": quedan Pregrado, Postgrado y Seminario. Trae una migración, que se detiene
@@ -111,6 +114,10 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
   recuperar la contraseña por correo.
 
 #### Corregido
+- En el servidor de la Facultad, que no tiene la extensión `zip`, "Descargar Excel" terminaba en "Algo falló
+  en el sistema".
+- En el Excel, las fechas de los días en que cambia la hora (por ejemplo, el 6 de septiembre de 2026) llevaban
+  una hora que no se veía, y los espacios de las puntas de un texto se perdían al abrirlo.
 - Siempre queda al menos un administrador activo. Si dos se desactivaban entre sí en el mismo momento,
   el sistema podía quedar sin ninguno, y nadie habría podido volver a administrarlo.
 - Si dos personas editaban la misma visita, la última en guardar borraba sin aviso los cambios de la otra.
@@ -125,8 +132,8 @@ Las versiones siguen la numeración del plan: 0.1, 0.2, 0.3 … 1.0 (sistema com
     pudo leer lo que se envió".
 
 #### Seguridad
-- El Excel se arma en una carpeta temporal que solo lee la cuenta del sistema, y esa carpeta se borra
-  siempre. Antes, si el archivo no se podía armar (por ejemplo, sin la extensión `zip`), quedaba una
+- El Excel se arma en un archivo temporal que solo lee la cuenta del sistema, y que se borra siempre.
+  Antes, si el archivo no se podía armar (por ejemplo, sin la extensión `zip`), quedaba una
   copia de los datos de las visitas, que otras cuentas del mismo servidor podían leer.
 - `league/commonmark` 2.11.1 corrige un aviso publicado el 22-12-2026: un texto en formato Markdown
   podía agotar la memoria. Es una librería que trae Laravel; el sistema no procesa Markdown, así que no
